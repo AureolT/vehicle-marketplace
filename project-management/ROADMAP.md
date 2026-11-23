@@ -1,0 +1,20 @@
+# ROADMAP
+
+Chaque phase est découpée en modules : Design → Frontend → Backend → DevOps → Intégration → Git.
+Une phase n'est terminée que lorsque tous ses critères de validation sont remplis.
+
+| Phase | Nom | Contenu principal | Statut |
+|-------|-----|-------------------|--------|
+| 0 | Initialisation | Environnement, dépôt, Docker, squelettes frontend/backend, design system, CI | 🟡 En cours |
+| 1 | Comptes & authentification | Inscription, connexion, OTP SMS, rôles (locataire, propriétaire, agence, admin), profils | ⚪ À venir |
+| 2 | Vérification (KYC) | Pièce d'identité, selfie, permis de conduire, validation par l'admin | ⚪ À venir |
+| 3 | Véhicules | Annonces, photos, caractéristiques, tarifs, documents du véhicule, option chauffeur | ⚪ À venir |
+| 4 | Disponibilités & recherche | Calendrier, recherche par ville / catégorie / budget / dates, filtres | ⚪ À venir |
+| 5 | Réservations | Demande, validation du propriétaire, annulation, expiration | ⚪ À venir |
+| 6 | Paiements | Mobile Money et carte, caution, commissions, versements aux propriétaires | ⚪ À venir |
+| 7 | Contrats & états des lieux | Contrat numérique, état des lieux photo avant/après | ⚪ À venir |
+| 8 | Avis & notifications | Avis croisés, notifications email / SMS / in-app | ⚪ À venir |
+| 9 | Administration & litiges | Tableau de bord admin, modération, gestion des incidents et litiges | ⚪ À venir |
+| 10 | Pré-production | Audit sécurité, performances, déploiement, version bêta | ⚪ À venir |
+
+Légende : ⚪ À venir · 🟡 En cours · 🟢 Terminée

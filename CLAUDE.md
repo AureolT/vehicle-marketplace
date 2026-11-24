@@ -27,7 +27,7 @@ Règles de travail :
 - Backend : **NestJS**, API REST versionnée `/api/v1`. **Monolithe modulaire** (pas de microservices).
 - Base : **PostgreSQL + Prisma** (migrations versionnées).
 - **Redis + BullMQ** (cache, files : notifications, SMS, expiration de réservations, versements).
-- Stockage compatible **S3** (MinIO en local).
+- Stockage compatible **S3** (RustFS en local ; MinIO abandonné : plus d'images Docker publiées depuis fin 2025).
 - Paiement : agrégateur béninois (**FedaPay** ou **KKiaPay**, choix en phase Paiements), Mobile Money MTN / Moov / Celtiis + carte.
 - Tests : Vitest/Jest, Testing Library, Playwright.
 - DevOps : Docker, docker-compose, GitHub Actions.
@@ -57,8 +57,8 @@ Fins de ligne **LF** imposées (`.gitattributes`, `.editorconfig`, `core.autocrl
 | 0.1 | Gestion | Structure de dossiers, Git initialisé | ✅ |
 | 0.2 | Gestion | README, .gitignore, .gitattributes, .editorconfig, ROADMAP, checklist, branche develop | ✅ |
 | 0.2b | Gestion | Dépôt GitHub privé, main + develop poussées, develop par défaut | ✅ |
-| 0.3 | DevOps | docker-compose (PostgreSQL, Redis, MinIO) + `.env.example`, sur `feature/devops-docker-compose` | ⏭️ prochaine |
-| 0.4 | Backend | NestJS + Prisma + config validée + `GET /api/v1/health` testé | |
+| 0.3 | DevOps | docker-compose (PostgreSQL, Redis, RustFS) + `.env.example`, sur `feature/devops-docker-compose` | ✅ |
+| 0.4 | Backend | NestJS + Prisma + config validée + `GET /api/v1/health` testé | ⏭️ prochaine |
 | 0.5 | Frontend | Next.js + Tailwind + ESLint/Prettier + Vitest | |
 | 0.6 | Designer | Identité visuelle, espace Figma, design system initial, personas | |
 | 0.7 | DevOps | CI GitHub Actions (lint + tests), protection de `main` | |

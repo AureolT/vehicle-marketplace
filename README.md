@@ -19,7 +19,7 @@ contrats numériques, états des lieux photographiés et système d'avis.
 | Backend       | NestJS, TypeScript                           |
 | Base de données | PostgreSQL + Prisma                        |
 | Cache / files | Redis + BullMQ                               |
-| Stockage      | Compatible S3 (MinIO en local)               |
+| Stockage      | Compatible S3 (RustFS en local)              |
 | Tests         | Vitest / Jest, Testing Library, Playwright   |
 | DevOps        | Docker, docker-compose, GitHub Actions       |
 | Design        | Figma                                        |
@@ -45,7 +45,16 @@ vehicle-marketplace/
 
 ## Démarrage
 
-Les instructions d'installation et de lancement seront ajoutées au fur et à mesure de la phase 0.
+### Infrastructure locale (PostgreSQL, Redis, stockage S3)
+
+```bash
+cp devops/docker/.env.example devops/docker/.env   # puis changer les mots de passe
+docker compose -f devops/docker/docker-compose.yml up -d
+```
+
+Détails et commandes utiles : [`devops/docker/README.md`](devops/docker/README.md).
+
+Les instructions du backend et du frontend seront ajoutées au fur et à mesure de la phase 0.
 
 ## Stratégie Git
 

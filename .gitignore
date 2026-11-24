@@ -11,6 +11,7 @@ out/
 
 # ===== Code généré =====
 backend/src/generated/
+backend/openapi.json
 
 # ===== Variables d'environnement (secrets) =====
 .env

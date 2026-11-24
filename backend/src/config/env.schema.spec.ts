@@ -9,7 +9,32 @@ const validEnv = {
 describe('validateEnv', () => {
   it('accepte une configuration valide et convertit PORT en nombre', () => {
     const env = validateEnv(validEnv);
-    expect(env).toEqual({ ...validEnv, PORT: 3001 });
+    expect(env).toEqual({ ...validEnv, PORT: 3001, SWAGGER_ENABLED: true });
+  });
+
+  it('active Swagger par défaut hors production et le désactive en production', () => {
+    expect(validateEnv({ ...validEnv, NODE_ENV: 'development' }).SWAGGER_ENABLED).toBe(true);
+    expect(validateEnv({ ...validEnv, NODE_ENV: 'production' }).SWAGGER_ENABLED).toBe(false);
+  });
+
+  it('respecte SWAGGER_ENABLED quand il est fourni', () => {
+    expect(
+      validateEnv({ ...validEnv, NODE_ENV: 'production', SWAGGER_ENABLED: 'true' }).SWAGGER_ENABLED,
+    ).toBe(true);
+    expect(validateEnv({ ...validEnv, SWAGGER_ENABLED: 'false' }).SWAGGER_ENABLED).toBe(false);
+  });
+
+  it('traite une variable vide comme absente', () => {
+    const env = validateEnv({ ...validEnv, NODE_ENV: 'production', PORT: '', SWAGGER_ENABLED: '' });
+    expect(env.PORT).toBe(3000);
+    expect(env.SWAGGER_ENABLED).toBe(false);
+    expect(() => validateEnv({ ...validEnv, DATABASE_URL: '' })).toThrow(/DATABASE_URL/);
+  });
+
+  it('refuse un SWAGGER_ENABLED non booléen', () => {
+    expect(() => validateEnv({ ...validEnv, SWAGGER_ENABLED: 'peut-etre' })).toThrow(
+      /SWAGGER_ENABLED/,
+    );
   });
 
   it('applique les valeurs par défaut de NODE_ENV et PORT', () => {

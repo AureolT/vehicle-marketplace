@@ -11,6 +11,7 @@ Monolithe modulaire : un module NestJS par domaine (`auth`, `users`, `vehicles`,
 | Base           | PostgreSQL 17 via **Prisma 7** (adaptateur `@prisma/adapter-pg`) |
 | Configuration  | `@nestjs/config` + schéma **Zod** validé au démarrage           |
 | Santé          | `@nestjs/terminus`                                              |
+| Documentation  | `@nestjs/swagger` (OpenAPI 3), schémas Zod publiés tels quels   |
 | Tests          | **Vitest** (unitaires + e2e avec Supertest)                     |
 | Qualité        | oxlint (lint typé), Prettier                                    |
 
@@ -28,6 +29,10 @@ pnpm dev:backend                                 # http://localhost:3000/api/v1
 
 Vérification : `curl http://localhost:3000/api/v1/health` → `{"status":"ok",…}`.
 
+Documentation interactive : http://localhost:3000/api/docs (conventions : [`documentation/API_DOCUMENTATION.md`](../documentation/API_DOCUMENTATION.md)).
+
+Documentation interactive : http://localhost:3000/api/docs (conventions : [`documentation/API_DOCUMENTATION.md`](../documentation/API_DOCUMENTATION.md)).
+
 ## Scripts (`pnpm --filter backend <script>` ou depuis `backend/`)
 
 | Script            | Rôle                                                   |
@@ -41,6 +46,7 @@ Vérification : `curl http://localhost:3000/api/v1/health` → `{"status":"ok",�
 | `prisma:generate` | Régénère le client Prisma (aussi lancé au `postinstall`) |
 | `prisma:migrate`  | Crée et applique une migration en développement        |
 | `prisma:studio`   | Explorateur de données dans le navigateur              |
+| `openapi:export`  | Compile puis écrit la spécification dans `openapi.json` |
 
 ## Configuration
 
@@ -52,6 +58,7 @@ invalide, l'API refuse de démarrer et liste les erreurs.
 | `NODE_ENV`     | non         | `development` | `development`, `test`, `production` |
 | `PORT`         | non         | `3000`        | Port HTTP                           |
 | `DATABASE_URL` | **oui**     | —             | URL `postgresql://…`                |
+| `SWAGGER_ENABLED` | non      | `true` hors production, `false` en production | Expose `/api/docs` et `/api/docs-json` |
 
 Fichier chargé : `.env`, ou `.env.test` quand `NODE_ENV=test` (cas de Vitest).
 Les variables déjà définies dans l'environnement sont prioritaires.
@@ -64,3 +71,4 @@ Les variables déjà définies dans l'environnement sont prioritaires.
 - Le client Prisma est généré dans `src/generated/` (non versionné).
 - Toute modification du schéma passe par une migration versionnée (`prisma:migrate`).
 - `GET /api/v1/health` est public : il ne renvoie que des statuts, jamais de détail d'erreur.
+- Toute route est documentée dans Swagger (`@ApiTags`, `@ApiOperation`, toutes les réponses) ; `test/openapi.e2e-spec.ts` le vérifie.

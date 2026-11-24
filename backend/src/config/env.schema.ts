@@ -1,21 +1,23 @@
 import { z } from 'zod';
 
-/**
- * Schéma des variables d'environnement du backend.
- * Validé au démarrage : si une variable manque ou est invalide, l'API refuse de démarrer
- * avec un message explicite, plutôt que d'échouer plus tard au premier appel.
- */
-export const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, error: 'doit être une URL postgresql://…' }),
-});
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, error: 'doit être une URL postgresql://…' }),
+    SWAGGER_ENABLED: z.stringbool().optional(),
+  })
+  .transform((env) => ({
+    ...env,
+    SWAGGER_ENABLED: env.SWAGGER_ENABLED ?? env.NODE_ENV !== 'production',
+  }));
 
-export type Env = z.infer<typeof envSchema>;
+export type Env = z.output<typeof envSchema>;
 
-/** Fonction de validation branchée sur ConfigModule.forRoot({ validate }). */
 export function validateEnv(config: Record<string, unknown>): Env {
-  const result = envSchema.safeParse(config);
+  // Une variable définie mais vide (ex. `${VAR}` non résolu en déploiement) vaut « absente ».
+  const defined = Object.fromEntries(Object.entries(config).filter(([, value]) => value !== ''));
+  const result = envSchema.safeParse(defined);
   if (!result.success) {
     const details = result.error.issues
       .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)

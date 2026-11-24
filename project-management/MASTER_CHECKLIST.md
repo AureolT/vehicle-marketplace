@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 0.2b
+Dernière mise à jour : tâche 0.3
 
 ## PHASE 0 — INITIALISATION
 
@@ -12,8 +12,8 @@ Dernière mise à jour : tâche 0.2b
 - [x] 0.2b Créer le dépôt GitHub et pousser main + develop
 
 ### DevOps
-- [ ] 0.3 docker-compose : PostgreSQL, Redis, MinIO
-- [ ] 0.3 Fichiers .env.example
+- [x] 0.3 docker-compose : PostgreSQL, Redis, RustFS (remplace MinIO)
+- [x] 0.3 Fichiers .env.example
 - [ ] 0.7 Pipeline GitHub Actions (lint + tests)
 - [ ] 0.7 Protection de la branche main
 
@@ -44,6 +44,15 @@ Dernière mise à jour : tâche 0.2b
 |-------|---------|---------|
 | 0.2 | main | chore(repo): initialize project structure and base configuration |
 | 0.2b | develop | docs(project): update master checklist after GitHub setup |
+| 0.2b | develop | docs(project): add CLAUDE.md project context |
+| 0.3 | feature/devops-docker-compose | feat(devops): add docker-compose for postgres, redis and rustfs |
+| 0.3 | develop | Merge pull request #1 (feature/devops-docker-compose → develop) |
 
 ## Blocages
-Aucun.
+| Date | Tâche | Blocage | Résolution |
+|------|-------|---------|------------|
+| 2026-11-24 | 0.3 | Docker Desktop ne démarrait pas : virtualisation AMD-V désactivée dans le BIOS (WSL2 impossible) | Virtualisation activée dans le BIOS + `wsl --install --no-distribution` |
+| 2026-11-24 | 0.3 | MinIO ne publie plus d'images Docker (Docker Hub 404, Quay.io 401) | Remplacé par RustFS 1.0.6 (décision validée) ; CLAUDE.md et README mis à jour |
+| 2026-11-24 | 0.3 | Bootstrap de buckets intégré à RustFS 1.0.6 cassé (Public Access Block non supporté) | Service `rustfs-init` séparé avec la CLI `rc` |
+
+Aucun blocage en cours.

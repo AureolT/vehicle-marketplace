@@ -1,15 +1,15 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 0.2
+Dernière mise à jour : tâche 0.2b
 
 ## PHASE 0 — INITIALISATION
 
 ### Gestion de projet
 - [x] 0.0 Vérifier l'environnement de développement (Git, Node, pnpm, Docker)
 - [x] 0.1 Créer la structure de dossiers et initialiser Git
-- [ ] 0.2 Créer README, .gitignore, .gitattributes, .editorconfig, ROADMAP, MASTER_CHECKLIST
-- [ ] 0.2 Premier commit et création de la branche develop
-- [ ] 0.2b Créer le dépôt GitHub et pousser main + develop
+- [x] 0.2 Créer README, .gitignore, .gitattributes, .editorconfig, ROADMAP, MASTER_CHECKLIST
+- [x] 0.2 Premier commit et création de la branche develop
+- [x] 0.2b Créer le dépôt GitHub et pousser main + develop
 
 ### DevOps
 - [ ] 0.3 docker-compose : PostgreSQL, Redis, MinIO
@@ -43,6 +43,7 @@ Dernière mise à jour : tâche 0.2
 | Tâche | Branche | Message |
 |-------|---------|---------|
 | 0.2 | main | chore(repo): initialize project structure and base configuration |
+| 0.2b | develop | docs(project): update master checklist after GitHub setup |
 
 ## Blocages
 Aucun.

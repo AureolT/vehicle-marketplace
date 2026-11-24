@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 0.4
+Dernière mise à jour : tâche 0.4b (Swagger)
 
 ## PHASE 0 — INITIALISATION
 
@@ -22,6 +22,7 @@ Dernière mise à jour : tâche 0.4
 - [x] 0.4 Configurer PostgreSQL + Prisma
 - [x] 0.4 Valider les variables d'environnement au démarrage
 - [x] 0.4 Endpoint GET /api/v1/health + tests
+- [x] 0.4b Documentation Swagger (OpenAPI 3) + test garde-fou des routes
 
 ### Frontend
 - [ ] 0.5 Initialiser Next.js + TypeScript
@@ -49,8 +50,11 @@ Dernière mise à jour : tâche 0.4
 | 0.3 | develop | docs(project): update master checklist after task 0.3 |
 | 0.4 | feature/backend-nestjs-setup | feat(backend): bootstrap NestJS API with Prisma, validated config and health check |
 | 0.4 | feature/backend-nestjs-setup | chore(repo): stop tracking local assistant files |
-| 0.4 | develop | docs(project): clean up master checklist journal after history rewrite |
 | 0.4 | develop | Merge pull request #2 (feature/backend-nestjs-setup → develop) |
+| 0.4 | develop | docs(project): update checklist after task 0.4 |
+| 0.4b | feature/backend-swagger | refactor: remove redundant comments |
+| 0.4b | feature/backend-swagger | feat(backend): add Swagger documentation with OpenAPI guard test |
+| 0.4b | develop | Merge pull request #3 (feature/backend-swagger → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -59,5 +63,6 @@ Dernière mise à jour : tâche 0.4
 | 2026-11-24 | 0.3 | MinIO ne publie plus d'images Docker (Docker Hub 404, Quay.io 401) | Remplacé par RustFS 1.0.6 (décision validée) ; README mis à jour |
 | 2026-11-24 | 0.3 | Bootstrap de buckets intégré à RustFS 1.0.6 cassé (Public Access Block non supporté) | Service `rustfs-init` séparé avec la CLI `rc` |
 | 2026-11-24 | 0.4 | Historique Git réécrit (messages nettoyés, fichier local retiré) et force push de develop | Sauvegarde bundle créée avant ; main non modifiée |
+| 2026-11-24 | 0.4b | API refusait de démarrer avec une variable d'environnement vide (`SWAGGER_ENABLED=`) | Variable vide traitée comme absente |
 
 Aucun blocage en cours.

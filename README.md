@@ -54,7 +54,28 @@ docker compose -f devops/docker/docker-compose.yml up -d
 
 Détails et commandes utiles : [`devops/docker/README.md`](devops/docker/README.md).
 
-Les instructions du backend et du frontend seront ajoutées au fur et à mesure de la phase 0.
+### Backend (API NestJS)
+
+```bash
+pnpm install
+cp backend/.env.example backend/.env
+cp backend/.env.test.example backend/.env.test
+pnpm dev:backend          # http://localhost:3000/api/v1/health
+```
+
+Détails : [`backend/README.md`](backend/README.md).
+
+### Commandes globales (racine)
+
+| Commande         | Rôle                                   |
+|------------------|----------------------------------------|
+| `pnpm infra:up`  | Démarre PostgreSQL, Redis et RustFS    |
+| `pnpm infra:stop`| Arrête l'infrastructure (données conservées) |
+| `pnpm lint`      | Lint de tous les paquets               |
+| `pnpm test`      | Tests unitaires de tous les paquets    |
+| `pnpm test:e2e`  | Tests e2e de tous les paquets          |
+
+Les instructions du frontend seront ajoutées en tâche 0.5.
 
 ## Stratégie Git
 

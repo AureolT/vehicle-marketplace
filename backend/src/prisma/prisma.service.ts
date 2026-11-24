@@ -4,10 +4,6 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import type { Env } from '../config/env.schema.js';
 import { PrismaClient } from '../generated/prisma/client.js';
 
-/**
- * Client Prisma partagé par toute l'application.
- * La connexion passe par l'adaptateur PostgreSQL officiel (driver `pg`).
- */
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor(config: ConfigService<Env, true>) {

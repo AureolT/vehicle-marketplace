@@ -1,7 +1,3 @@
-// Schéma de la base de données. Les modèles seront ajoutés module par module
-// (users, vehicles, bookings…) avec une migration versionnée à chaque fois.
-// L'URL de connexion est définie dans prisma.config.ts.
-
 generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"

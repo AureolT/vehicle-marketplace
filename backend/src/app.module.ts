@@ -9,8 +9,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
-      // En test (Vitest définit NODE_ENV=test), on lit .env.test pour viser la base de test.
-      // Les variables déjà présentes dans l'environnement restent prioritaires.
+      // Vitest définit NODE_ENV=test : les tests visent la base de test.
       envFilePath: process.env.NODE_ENV === 'test' ? ['.env.test'] : ['.env'],
       validate: validateEnv,
     }),

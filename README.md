@@ -63,19 +63,30 @@ cp backend/.env.test.example backend/.env.test
 pnpm dev:backend          # http://localhost:3000/api/v1/health
 ```
 
-Détails : [`backend/README.md`](backend/README.md).
+Détails : [`backend/README.md`](backend/README.md). Documentation de l'API : http://localhost:3000/api/docs.
+
+### Frontend (Next.js)
+
+```bash
+pnpm dev:frontend -p 3100      # http://localhost:3100 (le port 3000 est pris par l'API)
+```
+
+Détails : [`frontend/README.md`](frontend/README.md).
 
 ### Commandes globales (racine)
 
-| Commande         | Rôle                                   |
-|------------------|----------------------------------------|
-| `pnpm infra:up`  | Démarre PostgreSQL, Redis et RustFS    |
-| `pnpm infra:stop`| Arrête l'infrastructure (données conservées) |
-| `pnpm lint`      | Lint de tous les paquets               |
-| `pnpm test`      | Tests unitaires de tous les paquets    |
-| `pnpm test:e2e`  | Tests e2e de tous les paquets          |
-
-Les instructions du frontend seront ajoutées en tâche 0.5.
+| Commande            | Rôle                                         |
+|---------------------|----------------------------------------------|
+| `pnpm infra:up`     | Démarre PostgreSQL, Redis et RustFS          |
+| `pnpm infra:stop`   | Arrête l'infrastructure (données conservées) |
+| `pnpm dev:backend`  | API en mode développement                    |
+| `pnpm dev:frontend` | Application web en mode développement        |
+| `pnpm lint`         | Lint de tous les paquets                     |
+| `pnpm typecheck`    | Vérification des types de tous les paquets   |
+| `pnpm format:check` | Vérification du formatage                    |
+| `pnpm test`         | Tests unitaires de tous les paquets          |
+| `pnpm test:e2e`     | Tests e2e (backend, base de test)            |
+| `pnpm build`        | Build de tous les paquets                    |
 
 ## Stratégie Git
 

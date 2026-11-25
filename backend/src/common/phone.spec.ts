@@ -1,4 +1,4 @@
-import { mobilePhoneSchema, normalizeMobilePhone } from './phone.js';
+import { mobilePhoneSchema, normalizeMobilePhone, phoneNumberSchema } from './phone.js';
 
 describe('normalizeMobilePhone', () => {
   it.each([
@@ -27,5 +27,17 @@ describe('mobilePhoneSchema', () => {
     const result = mobilePhoneSchema.safeParse('123');
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.message).toBe('numéro de mobile invalide');
+  });
+});
+
+describe('phoneNumberSchema', () => {
+  it('accepte un numéro fixe béninois', () => {
+    expect(phoneNumberSchema.parse('01 21 30 00 00')).toBe('+2290121300000');
+  });
+
+  it('refuse un numéro invalide', () => {
+    expect(phoneNumberSchema.safeParse('123').error?.issues[0]?.message).toBe(
+      'numéro de téléphone invalide',
+    );
   });
 });

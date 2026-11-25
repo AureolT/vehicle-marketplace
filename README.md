@@ -90,12 +90,19 @@ Détails : [`frontend/README.md`](frontend/README.md).
 
 ## Stratégie Git
 
-- `main` : version stable (protégée)
+- `main` : version stable, mise à jour uniquement par Pull Request fusionnée sur GitHub
 - `develop` : intégration du développement
 - `feature/design-*`, `feature/frontend-*`, `feature/backend-*`, `feature/devops-*` : fonctionnalités
 - `fix/*` : corrections
 
 Messages de commit au format [Conventional Commits](https://www.conventionalcommits.org/fr/).
+
+Chaque Pull Request passe par la CI (lint, types, tests, build, e2e) : voir [`devops/ci-cd/README.md`](devops/ci-cd/README.md).
+
+**Garde-fou local** : GitHub Free ne permet pas de protéger les branches d'un dépôt privé. Le hook
+[`.githooks/pre-push`](.githooks/pre-push), activé automatiquement par `pnpm install`, refuse tout push
+vers `main` et toute réécriture ou suppression de `develop`. Dérogation exceptionnelle, après accord :
+`ALLOW_PROTECTED_PUSH=1 git push …`. Activation manuelle si besoin : `pnpm run prepare`.
 
 ## Suivi du projet
 

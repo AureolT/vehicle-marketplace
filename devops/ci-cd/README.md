@@ -13,7 +13,7 @@ Pipeline GitHub Actions : [`.github/workflows/ci.yml`](../../.github/workflows/c
 | Job       | Étapes                                                                                   |
 |-----------|------------------------------------------------------------------------------------------|
 | `quality` | installation (`--frozen-lockfile`) → `lint` → `typecheck` → `format:check` → `test` → `build` |
-| `e2e`     | PostgreSQL 17 en service → `prisma migrate deploy` → `test:e2e` → export `openapi.json`    |
+| `e2e`     | PostgreSQL 17 et Redis 7.4 en service → `prisma migrate deploy` → `test:e2e` → export `openapi.json` |
 
 La spécification OpenAPI est publiée comme **artefact `openapi`** (conservé 30 jours), téléchargeable
 depuis la page de l'exécution dans l'onglet *Actions* de GitHub.

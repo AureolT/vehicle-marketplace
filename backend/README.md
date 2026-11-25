@@ -57,6 +57,9 @@ invalide, l'API refuse de démarrer et liste les erreurs.
 | `PORT`         | non         | `3000`        | Port HTTP                           |
 | `DATABASE_URL` | **oui**     | —             | URL `postgresql://…`                |
 | `SWAGGER_ENABLED` | non      | `true` hors production, `false` en production | Expose `/api/docs` et `/api/docs-json` |
+| `REDIS_URL`    | **oui**     | —             | URL `redis://…` (base 0 en développement, 1 pour les tests) |
+| `OTP_SECRET`   | **oui**     | —             | Clé secrète des codes SMS, 32 caractères minimum |
+| `SMS_PROVIDER` | non         | `console`     | Fournisseur SMS ; `console` affiche les codes dans les logs et est interdit en production |
 
 Fichier chargé : `.env`, ou `.env.test` quand `NODE_ENV=test` (cas de Vitest).
 Les variables déjà définies dans l'environnement sont prioritaires.

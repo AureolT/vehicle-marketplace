@@ -1,63 +1,80 @@
-import { validateEnv } from './env.schema.js';
+import { applyDefaults, validateEnv } from './env.schema.js';
 
 const validEnv = {
   NODE_ENV: 'test',
   PORT: '3001',
   DATABASE_URL: 'postgresql://user:pass@127.0.0.1:5432/db?schema=public',
+  REDIS_URL: 'redis://:secret@127.0.0.1:6379/1',
+  OTP_SECRET: 'x'.repeat(32),
+};
+
+const rawDefaults = {
+  PORT: 3000,
+  DATABASE_URL: validEnv.DATABASE_URL,
+  REDIS_URL: validEnv.REDIS_URL,
+  OTP_SECRET: validEnv.OTP_SECRET,
+  SMS_PROVIDER: 'console' as const,
 };
 
 describe('validateEnv', () => {
-  it('accepte une configuration valide et convertit PORT en nombre', () => {
-    const env = validateEnv(validEnv);
-    expect(env).toEqual({ ...validEnv, PORT: 3001, SWAGGER_ENABLED: true });
-  });
-
-  it('active Swagger par défaut hors production et le désactive en production', () => {
-    expect(validateEnv({ ...validEnv, NODE_ENV: 'development' }).SWAGGER_ENABLED).toBe(true);
-    expect(validateEnv({ ...validEnv, NODE_ENV: 'production' }).SWAGGER_ENABLED).toBe(false);
-  });
-
-  it('respecte SWAGGER_ENABLED quand il est fourni', () => {
-    expect(
-      validateEnv({ ...validEnv, NODE_ENV: 'production', SWAGGER_ENABLED: 'true' }).SWAGGER_ENABLED,
-    ).toBe(true);
-    expect(validateEnv({ ...validEnv, SWAGGER_ENABLED: 'false' }).SWAGGER_ENABLED).toBe(false);
-  });
-
-  it('traite une variable vide comme absente', () => {
-    const env = validateEnv({ ...validEnv, NODE_ENV: 'production', PORT: '', SWAGGER_ENABLED: '' });
-    expect(env.PORT).toBe(3000);
-    expect(env.SWAGGER_ENABLED).toBe(false);
-    expect(() => validateEnv({ ...validEnv, DATABASE_URL: '' })).toThrow(/DATABASE_URL/);
-  });
-
-  it('refuse un SWAGGER_ENABLED non booléen', () => {
-    expect(() => validateEnv({ ...validEnv, SWAGGER_ENABLED: 'peut-etre' })).toThrow(
-      /SWAGGER_ENABLED/,
-    );
+  it('accepte une configuration valide et applique les valeurs par défaut', () => {
+    expect(validateEnv(validEnv)).toEqual({
+      ...validEnv,
+      PORT: 3001,
+      SWAGGER_ENABLED: true,
+      SMS_PROVIDER: 'console',
+    });
   });
 
   it('applique les valeurs par défaut de NODE_ENV et PORT', () => {
-    const env = validateEnv({ DATABASE_URL: validEnv.DATABASE_URL });
+    const { NODE_ENV: _nodeEnv, PORT: _port, ...rest } = validEnv;
+    const env = validateEnv(rest);
     expect(env.NODE_ENV).toBe('development');
     expect(env.PORT).toBe(3000);
   });
 
-  it('refuse une configuration sans DATABASE_URL', () => {
-    expect(() => validateEnv({ NODE_ENV: 'test' })).toThrow(/DATABASE_URL/);
+  it('respecte SWAGGER_ENABLED quand il est fourni', () => {
+    expect(validateEnv({ ...validEnv, SWAGGER_ENABLED: 'false' }).SWAGGER_ENABLED).toBe(false);
   });
 
-  it('refuse une DATABASE_URL qui ne pointe pas vers PostgreSQL', () => {
-    expect(() =>
-      validateEnv({ ...validEnv, DATABASE_URL: 'mysql://user:pass@localhost/db' }),
-    ).toThrow(/DATABASE_URL/);
+  it('traite une variable vide comme absente', () => {
+    const env = validateEnv({ ...validEnv, PORT: '', SWAGGER_ENABLED: '' });
+    expect(env.PORT).toBe(3000);
+    expect(env.SWAGGER_ENABLED).toBe(true);
+    expect(() => validateEnv({ ...validEnv, DATABASE_URL: '' })).toThrow(/DATABASE_URL/);
   });
 
-  it('refuse un NODE_ENV inconnu', () => {
-    expect(() => validateEnv({ ...validEnv, NODE_ENV: 'staging' })).toThrow(/NODE_ENV/);
+  it.each([
+    ['DATABASE_URL', { DATABASE_URL: undefined }],
+    ['DATABASE_URL', { DATABASE_URL: 'mysql://user:pass@localhost/db' }],
+    ['NODE_ENV', { NODE_ENV: 'staging' }],
+    ['PORT', { PORT: '70000' }],
+    ['SWAGGER_ENABLED', { SWAGGER_ENABLED: 'peut-etre' }],
+    ['REDIS_URL', { REDIS_URL: undefined }],
+    ['REDIS_URL', { REDIS_URL: 'http://127.0.0.1:6379' }],
+    ['OTP_SECRET', { OTP_SECRET: 'trop-court' }],
+    ['SMS_PROVIDER', { SMS_PROVIDER: 'inconnu' }],
+  ])('refuse une valeur invalide pour %s', (name, override) => {
+    expect(() => validateEnv({ ...validEnv, ...override })).toThrow(new RegExp(name));
   });
 
-  it('refuse un PORT hors limites', () => {
-    expect(() => validateEnv({ ...validEnv, PORT: '70000' })).toThrow(/PORT/);
+  it('interdit le fournisseur SMS « console » en production', () => {
+    expect(() => validateEnv({ ...validEnv, NODE_ENV: 'production' })).toThrow(
+      /SMS_PROVIDER: le fournisseur « console » est interdit en production/,
+    );
+  });
+});
+
+describe('applyDefaults', () => {
+  it('active Swagger hors production et le désactive en production', () => {
+    expect(applyDefaults({ ...rawDefaults, NODE_ENV: 'development' }).SWAGGER_ENABLED).toBe(true);
+    expect(applyDefaults({ ...rawDefaults, NODE_ENV: 'production' }).SWAGGER_ENABLED).toBe(false);
+  });
+
+  it('respecte une valeur explicite en production', () => {
+    expect(
+      applyDefaults({ ...rawDefaults, NODE_ENV: 'production', SWAGGER_ENABLED: true })
+        .SWAGGER_ENABLED,
+    ).toBe(true);
   });
 });

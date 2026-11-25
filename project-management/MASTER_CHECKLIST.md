@@ -45,13 +45,16 @@ Dernière mise à jour : tâche 1.1
 Décisions : identifiant = téléphone (E.164, vérifié par SMS), e-mail facultatif ; connexion par mot de passe (argon2) ;
 code SMS pour la vérification du numéro et la réinitialisation ; sessions opaques en base + cookie httpOnly ;
 fournisseur SMS réel choisi avant la mise en ligne (fournisseur de développement en attendant).
+Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoire et vérifié ; Apple reporté
+(application iPhone ou demande de la diaspora).
 
 ### Backend
 - [x] 1.1 Modèle de données (utilisateurs, rôles, sessions, codes SMS, audit) + première migration
 - [x] 1.1 Format d'erreur commun et validation des entrées (Zod)
 - [ ] 1.2 Envoi de SMS (interface + fournisseur de développement) et codes de vérification
 - [ ] 1.2 Limitation des abus (Redis)
-- [ ] 1.3 Inscription, connexion, déconnexion, mot de passe oublié, `GET /me`
+- [ ] 1.3 Inscription, connexion, déconnexion, mot de passe oublié, `GET /me` (mot de passe facultatif, table des identités externes)
+- [ ] 1.3b Connexion avec Google (OpenID Connect), puis vérification du téléphone
 - [ ] 1.4 Rôles et autorisations, profil, compte administrateur initial
 - [ ] 1.5 Comptes Agence (création, gestionnaires)
 

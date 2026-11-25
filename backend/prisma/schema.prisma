@@ -19,6 +19,10 @@ enum UserStatus {
   SUSPENDED
 }
 
+enum AuthProvider {
+  GOOGLE
+}
+
 enum OtpPurpose {
   SIGNUP
   PASSWORD_RESET
@@ -30,7 +34,7 @@ model User {
   phoneVerifiedAt DateTime   @map("phone_verified_at") @db.Timestamptz(3)
   email           String?    @unique @db.VarChar(254)
   emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(3)
-  passwordHash    String     @map("password_hash")
+  passwordHash    String?    @map("password_hash")
   firstName       String     @map("first_name") @db.VarChar(80)
   lastName        String     @map("last_name") @db.VarChar(80)
   countryCode     String     @default("BJ") @map("country_code") @db.Char(2)
@@ -39,8 +43,9 @@ model User {
   createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  roles    UserRole[]
-  sessions Session[]
+  roles      UserRole[]
+  sessions   Session[]
+  identities AuthIdentity[]
 
   @@map("users")
 }
@@ -54,6 +59,21 @@ model UserRole {
 
   @@id([userId, role])
   @@map("user_roles")
+}
+
+model AuthIdentity {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  userId    String       @map("user_id") @db.Uuid
+  provider  AuthProvider
+  subject   String       @db.VarChar(255)
+  email     String?      @db.VarChar(254)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@index([userId])
+  @@map("auth_identities")
 }
 
 model Session {

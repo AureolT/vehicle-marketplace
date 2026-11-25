@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { z } from 'zod';
 import { AppModule } from '../src/app.module.js';
+import { Public } from '../src/auth/auth.decorators.js';
 import { errorResponseSchema } from '../src/common/http/error-response.schema.js';
 import { configureApp } from '../src/configure-app.js';
 
@@ -12,6 +13,7 @@ const probeSchema = z.object({
   age: z.number().int().min(18, 'âge minimum : 18 ans'),
 });
 
+@Public()
 @Controller('validation-probe')
 class ValidationProbeController {
   @Post()

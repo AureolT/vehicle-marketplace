@@ -73,6 +73,18 @@ export class OtpService {
     return { expiresAt };
   }
 
+  async notify({ phone, purpose, ipAddress }: OtpRequest, message: string): Promise<void> {
+    await this.enforceLimits(phone, purpose, ipAddress);
+    await this.sms.send(phone, message);
+    await this.audit.record({
+      action: 'otp.notice',
+      targetType: 'phone',
+      targetId: phone,
+      ipAddress,
+      metadata: { purpose },
+    });
+  }
+
   async verify({ phone, purpose, code }: OtpRequest & { code: string }): Promise<string> {
     if (!/^\d{6}$/.test(code)) throw new BadRequestException(INVALID_CODE);
 

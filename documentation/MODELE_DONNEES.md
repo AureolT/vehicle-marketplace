@@ -9,11 +9,12 @@ versionnées de [`backend/prisma/migrations/`](../backend/prisma/migrations/).
 erDiagram
     users ||--o{ user_roles : "a"
     users ||--o{ sessions : "ouvre"
+    users ||--o{ auth_identities : "se connecte via"
     users {
         uuid id PK
         varchar phone UK "E.164, vérifié par SMS"
         varchar email UK "facultatif, en minuscules"
-        text password_hash "argon2"
+        text password_hash "argon2id, facultatif (compte Google)"
         varchar first_name
         varchar last_name
         char country_code "BJ par défaut"
@@ -29,6 +30,12 @@ erDiagram
         char token_hash UK "SHA-256 du jeton"
         timestamptz expires_at
         timestamptz revoked_at
+    }
+    auth_identities {
+        uuid id PK
+        uuid user_id FK
+        enum provider "GOOGLE"
+        varchar subject "identifiant chez le fournisseur"
     }
     otp_challenges {
         uuid id PK
@@ -54,6 +61,7 @@ erDiagram
 | `users`          | Un compte par numéro de téléphone vérifié                                     |
 | `user_roles`     | Rôles cumulables : un utilisateur peut être à la fois locataire et propriétaire |
 | `sessions`       | Sessions de connexion révocables (déconnexion, compte suspendu)               |
+| `auth_identities`| Comptes externes liés (Google), unicité fournisseur + identifiant              |
 | `otp_challenges` | Codes de vérification envoyés par SMS (inscription, mot de passe oublié)      |
 | `audit_events`   | Journal des actions sensibles (connexion, changement de rôle, suspension…)    |
 

@@ -5,7 +5,7 @@ import { AuditModule } from './audit/audit.module.js';
 import { HttpExceptionFilter } from './common/http/http-exception.filter.js';
 import { validateEnv } from './config/env.schema.js';
 import { HealthModule } from './health/health.module.js';
-import { OtpModule } from './otp/otp.module.js';
+import { AuthModule } from './auth/auth.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
 
@@ -21,7 +21,7 @@ import { RedisModule } from './redis/redis.module.js';
     PrismaModule,
     RedisModule,
     AuditModule,
-    OtpModule,
+    AuthModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],

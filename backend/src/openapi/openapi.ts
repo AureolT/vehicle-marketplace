@@ -6,6 +6,7 @@ import {
   SwaggerModule,
 } from '@nestjs/swagger';
 import type { z } from 'zod';
+import { SESSION_COOKIE } from '../auth/auth.constants.js';
 import { errorResponseSchema } from '../common/http/error-response.schema.js';
 
 export const SWAGGER_PATH = 'api/docs';
@@ -20,7 +21,9 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
       'API REST de la plateforme de location de véhicules. Conventions : voir documentation/API_DOCUMENTATION.md.',
     )
     .setVersion('1')
+    .addTag('Authentification', 'Inscription, connexion, sessions et mot de passe')
     .addTag('Santé', "État de l'API et de ses dépendances")
+    .addCookieAuth(SESSION_COOKIE)
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

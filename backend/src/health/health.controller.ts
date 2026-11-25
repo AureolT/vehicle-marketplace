@@ -12,10 +12,12 @@ import {
   type HealthIndicatorResult,
   PrismaHealthIndicator,
 } from '@nestjs/terminus';
+import { Public } from '../auth/auth.decorators.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { healthErrorSchema, healthOkSchema } from './health.schemas.js';
 import { RedisHealthIndicator } from './redis.health.js';
 
+@Public()
 @ApiTags('Santé')
 @Controller('health')
 export class HealthController {

@@ -25,6 +25,17 @@ export class RateLimiter {
     return { allowed: false, retryAfterSeconds: Math.max(ttl, 1) };
   }
 
+  async isExhausted(key: string, limit: number): Promise<RateLimitResult> {
+    const redisKey = `ratelimit:${key}`;
+    const [count, ttl] = await Promise.all([this.redis.get(redisKey), this.redis.ttl(redisKey)]);
+    if (Number(count ?? 0) < limit) return { allowed: true, retryAfterSeconds: 0 };
+    return { allowed: false, retryAfterSeconds: Math.max(ttl, 1) };
+  }
+
+  async reset(key: string): Promise<void> {
+    await this.redis.del(`ratelimit:${key}`);
+  }
+
   async cooldown(key: string, seconds: number): Promise<RateLimitResult> {
     const redisKey = `cooldown:${key}`;
     const set = await this.redis.set(redisKey, '1', 'EX', seconds, 'NX');

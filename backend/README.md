@@ -45,6 +45,7 @@ Documentation interactive : http://localhost:3000/api/docs (conventions : [`docu
 | `prisma:migrate`  | Crée et applique une migration en développement        |
 | `prisma:studio`   | Explorateur de données dans le navigateur              |
 | `openapi:export`  | Compile puis écrit la spécification dans `openapi.json` |
+| `admin:create`    | Crée ou promeut un administrateur (voir `documentation/AUTHENTIFICATION.md`) |
 
 ## Configuration
 

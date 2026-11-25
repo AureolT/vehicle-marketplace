@@ -22,6 +22,6 @@ import { SessionService } from './session.service.js';
     { provide: GoogleIdentityProvider, useClass: OpenIdGoogleProvider },
     { provide: APP_GUARD, useClass: SessionGuard },
   ],
-  exports: [SessionService],
+  exports: [SessionService, PasswordService],
 })
 export class AuthModule {}

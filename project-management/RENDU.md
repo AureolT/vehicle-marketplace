@@ -1,11 +1,12 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-25 (fin de la tâche 0.5)
+Dernière mise à jour : 2026-11-25 (fin de la tâche 0.6)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
 
-> **Où en est-on ?** Le socle technique est en place (infrastructure, API, application web).
+> **Où en est-on ?** Le socle technique est en place (infrastructure, API, application web)
+> et la marque **Dohoun** a son identité et son design system.
 > Aucune fonctionnalité métier n'est encore développée : comptes, véhicules et réservations
 > commencent en phase 1. Le back-office d'administration est prévu en phase 9.
 
@@ -33,11 +34,23 @@ Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche es
 ## Frontend — tâche 0.5
 
 - Application **Next.js 16** + **Tailwind CSS 4**, en français, mobile-first.
-- Pages : accueil temporaire (présentation des engagements de confiance) et page 404.
+- Pages : accueil temporaire aux couleurs de Dohoun (logo, engagements de confiance) et page 404.
 - Sobriété en données : polices système, pages statiques. Poids de l'accueil (gzip) :
-  HTML 2,5 Ko, CSS 2 Ko, JS 174 Ko.
-- Tests : 3 tests de composants, tous réussis.
+  HTML 2,5 Ko, CSS 3 Ko, JS 174 Ko.
+- Tests : 14 tests (pages et composants), tous réussis.
 - Démarrage : `pnpm dev:frontend` — détails dans [`frontend/README.md`](../frontend/README.md).
+
+## Design — tâche 0.6
+
+- **Nom** : Dohoun. **Couleurs** : vert profond (confiance) et ocre (soleil), contrastes
+  vérifiés (texte ≥ 4,5:1). **Typographie** : polices système, aucun téléchargement.
+- **Logo** : symbole « d » vert avec point ocre (aussi favicon) et logotype « dohoun ».
+- **Design system dans le code** : jetons de couleurs, typographie et arrondis ; composants
+  Bouton et Champ de saisie, accessibles et testés. Aperçu en développement : `/design-system`.
+- **Personas** (5) et **parcours** (location, mise en location, vérification d'identité, litige).
+- **Figma** : fichier Design System (variables, styles de texte, planche d'identité) et tableau
+  FigJam créés ; finalisation en attente (limite de la formule gratuite).
+- Détails : [`designer/README.md`](../designer/README.md).
 
 ## Qualité et règles du dépôt
 
@@ -51,6 +64,5 @@ Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche es
 
 | Tâche | Contenu                                                            | Statut      |
 |-------|--------------------------------------------------------------------|-------------|
-| 0.6   | Identité visuelle, espace Figma, design system initial, personas  | ⏭️ prochaine |
-| 0.7   | Intégration continue GitHub Actions, protection de la branche `main` | à venir     |
+| 0.7   | Intégration continue GitHub Actions, protection de la branche `main` | ⏭️ prochaine |
 | 0.8   | Clôture : fusion `develop` → `main`, version v0.0.1                | à venir     |

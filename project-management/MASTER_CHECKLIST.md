@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 0.5
+Dernière mise à jour : tâche 0.6
 
 ## PHASE 0 — INITIALISATION
 
@@ -31,10 +31,10 @@ Dernière mise à jour : tâche 0.5
 - [x] 0.5 Configurer les tests (Vitest + Testing Library + happy-dom)
 
 ### Designer
-- [ ] 0.6 Définir l'identité visuelle (nom, couleurs, typographies)
-- [ ] 0.6 Configurer l'espace Figma
-- [ ] 0.6 Créer le design system initial (couleurs, typographie, boutons, champs)
-- [ ] 0.6 Définir les personas et les parcours principaux
+- [x] 0.6 Définir l'identité visuelle (nom Dohoun, couleurs, typographies)
+- [x] 0.6 Configurer l'espace Figma (fichier Design System + tableau FigJam)
+- [x] 0.6 Créer le design system initial (couleurs, typographie, boutons, champs) — dans le code ; composants Figma à compléter
+- [x] 0.6 Définir les personas et les parcours principaux
 
 ### Clôture de la phase 0
 - [ ] 0.8 Tous les critères de validation remplis
@@ -60,6 +60,12 @@ Dernière mise à jour : tâche 0.5
 | 0.5 | feature/frontend-nextjs-setup | chore: add shared typecheck and format scripts |
 | 0.5 | feature/frontend-nextjs-setup | feat(frontend): set up Next.js app with Tailwind, ESLint, Prettier and Vitest |
 | 0.5 | develop | Merge pull request #4 (feature/frontend-nextjs-setup → develop) |
+| 0.5 | develop | docs(project): add delivery summary and update checklist after task 0.5 |
+| 0.6 | feature/design-system | chore: rename project to Dohoun |
+| 0.6 | feature/design-system | feat(design): add Dohoun identity, personas and user journeys |
+| 0.6 | feature/design-system | test: run workspace tests sequentially and cap frontend workers |
+| 0.6 | feature/design-system | feat(frontend): add design tokens and base components |
+| 0.6 | develop | Merge pull request #5 (feature/design-system → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -72,5 +78,9 @@ Dernière mise à jour : tâche 0.5
 | 2026-11-24 | 0.5 | Workers Vitest dépassant leur délai de démarrage (jsdom + forks, poste lent) | happy-dom + pool `threads` |
 | 2026-11-24 | 0.5 | Tests e2e backend : démarrage de l'app > 10 s sous charge | `hookTimeout` e2e porté à 60 s |
 | 2026-11-24 | 0.5 | `next dev` générait un fichier non désiré à la racine du frontend | Désactivé dans `next.config.ts` et ignoré par Git |
+| 2026-11-25 | 0.6 | Formule Figma Starter : 3 pages par fichier, 1 mode par collection, quota d'appels atteint | Personas dans un FigJam séparé, mode clair seul ; design system finalisé dans le code |
+| 2026-11-25 | 0.6 | Logotype SVG en texte : rendu dépendant des polices | Logotype en composant HTML/CSS ; version vectorisée à exporter depuis Figma |
+| 2026-11-25 | 0.6 | Docker ne démarrait plus après redémarrage (erreur WSL) | `wsl --shutdown` puis relance de Docker Desktop |
+| 2026-11-25 | 0.6 | Tests frontend instables sous charge | Paquets testés l'un après l'autre, 2 workers Vitest max |
 
-Aucun blocage en cours.
+En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

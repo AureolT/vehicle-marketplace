@@ -1,9 +1,9 @@
-# Vehicle Marketplace
+# Dohoun
 
 Plateforme de location de véhicules entre particuliers et agences, inspirée du modèle Airbnb / Turo.
 Marché cible initial : **Bénin**, avec une architecture prévue pour l'expansion vers d'autres pays africains.
 
-> Nom commercial provisoire — l'identité de marque sera définie en phase 0 (Designer).
+> Identité visuelle, personas et parcours : [`designer/README.md`](designer/README.md).
 
 ## Mission
 

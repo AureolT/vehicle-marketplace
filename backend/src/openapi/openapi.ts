@@ -15,7 +15,7 @@ const sharedSchemas: z.ZodType[] = [errorResponseSchema];
 
 export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
-    .setTitle('Vehicle Marketplace API')
+    .setTitle('Dohoun API')
     .setDescription(
       'API REST de la plateforme de location de véhicules. Conventions : voir documentation/API_DOCUMENTATION.md.',
     )

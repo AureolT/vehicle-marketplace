@@ -1,4 +1,4 @@
-# Frontend — Application web Vehicle Marketplace
+# Frontend — Application web Dohoun
 
 Application **Next.js 16** (App Router, React 19, TypeScript), mobile-first et économe en données.
 
@@ -37,6 +37,7 @@ avec `pnpm dev:frontend -p 3100`.
 
 - Routes dans `src/app/` (App Router) ; textes de l'interface en français.
 - Mobile-first : styles de base pour mobile, variantes `sm:` / `md:` pour les écrans plus larges.
+- Design system : jetons dans `src/app/globals.css` (classes `bg-brand`, `text-secondary`, `text-h1`…), composants dans `src/components/` ; la palette Tailwind par défaut est désactivée. Aperçu : `/design-system` (développement uniquement). Règles : [`designer/design-system/IDENTITE.md`](../designer/design-system/IDENTITE.md).
 - Sobriété en données : polices système (aucune police téléchargée), pages statiques quand c'est possible.
   Référence actuelle de la page d'accueil : HTML 2,5 Ko et JS 174 Ko (gzip).
 - Tests à côté des composants (`*.test.tsx`), requêtes par rôle accessible (`getByRole`).

@@ -1,7 +1,7 @@
 {
   "name": "backend",
   "version": "0.0.1",
-  "description": "API REST de la plateforme Vehicle Marketplace",
+  "description": "API REST de la plateforme Dohoun",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",

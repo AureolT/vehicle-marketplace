@@ -14,6 +14,7 @@ const rawDefaults = {
   REDIS_URL: validEnv.REDIS_URL,
   OTP_SECRET: validEnv.OTP_SECRET,
   SMS_PROVIDER: 'console' as const,
+  FRONTEND_URL: 'http://localhost:3000',
 };
 
 describe('validateEnv', () => {
@@ -23,6 +24,7 @@ describe('validateEnv', () => {
       PORT: 3001,
       SWAGGER_ENABLED: true,
       SMS_PROVIDER: 'console',
+      FRONTEND_URL: 'http://localhost:3000',
     });
   });
 
@@ -76,5 +78,27 @@ describe('applyDefaults', () => {
       applyDefaults({ ...rawDefaults, NODE_ENV: 'production', SWAGGER_ENABLED: true })
         .SWAGGER_ENABLED,
     ).toBe(true);
+  });
+});
+
+describe('validateEnv — connexion Google', () => {
+  const google = {
+    GOOGLE_CLIENT_ID: 'client-id.apps.googleusercontent.com',
+    GOOGLE_CLIENT_SECRET: 'secret',
+    GOOGLE_REDIRECT_URI: 'http://localhost:3000/api/v1/auth/google/callback',
+  };
+
+  it('accepte une configuration sans Google', () => {
+    expect(validateEnv(validEnv).GOOGLE_CLIENT_ID).toBeUndefined();
+  });
+
+  it('accepte une configuration Google complète', () => {
+    expect(validateEnv({ ...validEnv, ...google }).GOOGLE_CLIENT_ID).toBe(google.GOOGLE_CLIENT_ID);
+  });
+
+  it('refuse une configuration Google partielle en nommant les variables manquantes', () => {
+    expect(() => validateEnv({ ...validEnv, GOOGLE_CLIENT_ID: google.GOOGLE_CLIENT_ID })).toThrow(
+      /GOOGLE_CLIENT_SECRET: obligatoire[\s\S]*GOOGLE_REDIRECT_URI: obligatoire/,
+    );
   });
 });

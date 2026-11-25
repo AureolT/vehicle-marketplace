@@ -19,7 +19,7 @@ export interface AuthenticatedUser {
   createdAt: Date;
 }
 
-const userSelect = {
+export const userSelect = {
   id: true,
   phone: true,
   email: true,

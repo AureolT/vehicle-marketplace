@@ -3,8 +3,8 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Vehicle Marketplace — Location de véhicules au Bénin',
-    template: '%s · Vehicle Marketplace',
+    default: 'Dohoun — Location de véhicules au Bénin',
+    template: '%s · Dohoun',
   },
   description:
     'Louez un véhicule, avec ou sans chauffeur, auprès de particuliers et d’agences vérifiés au Bénin.',
@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  themeColor: '#0f5d4a',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

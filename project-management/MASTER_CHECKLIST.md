@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : lancement de la phase 1
+Dernière mise à jour : tâche 1.1
 
 ## PHASE 0 — INITIALISATION
 
@@ -47,8 +47,8 @@ code SMS pour la vérification du numéro et la réinitialisation ; sessions opa
 fournisseur SMS réel choisi avant la mise en ligne (fournisseur de développement en attendant).
 
 ### Backend
-- [ ] 1.1 Modèle de données (utilisateurs, rôles, sessions, codes SMS, audit) + première migration
-- [ ] 1.1 Format d'erreur commun et validation des entrées (Zod)
+- [x] 1.1 Modèle de données (utilisateurs, rôles, sessions, codes SMS, audit) + première migration
+- [x] 1.1 Format d'erreur commun et validation des entrées (Zod)
 - [ ] 1.2 Envoi de SMS (interface + fournisseur de développement) et codes de vérification
 - [ ] 1.2 Limitation des abus (Redis)
 - [ ] 1.3 Inscription, connexion, déconnexion, mot de passe oublié, `GET /me`
@@ -98,6 +98,12 @@ fournisseur SMS réel choisi avant la mise en ligne (fournisseur de développeme
 | 0.7 | develop | Merge pull request #7 (feature/devops-main-guard → develop) |
 | 0.7 | develop | docs(project): update checklist and delivery summary after task 0.7 |
 | 0.8 | main | Merge pull request #8: release v0.0.1 (develop → main), tag v0.0.1 |
+| 1.0 | develop | docs(project): close phase 0 after v0.0.1 release |
+| 1.0 | develop | docs(project): plan phase 1 |
+| 1.1 | feature/backend-accounts-model | feat(backend): add accounts data model and initial migrations |
+| 1.1 | feature/backend-accounts-model | feat(backend): add global error filter and input validation |
+| 1.1 | feature/backend-accounts-model | test(frontend): run tests in a single shared worker |
+| 1.1 | develop | Merge pull request #9 (feature/backend-accounts-model → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -115,5 +121,7 @@ fournisseur SMS réel choisi avant la mise en ligne (fournisseur de développeme
 | 2026-11-25 | 0.6 | Docker ne démarrait plus après redémarrage (erreur WSL) | `wsl --shutdown` puis relance de Docker Desktop |
 | 2026-11-25 | 0.6 | Tests frontend instables sous charge | Paquets testés l'un après l'autre, 2 workers Vitest max |
 | 2026-11-25 | 0.7 | Protection de branche refusée par GitHub (dépôt privé, compte Free) | Garde-fou local `.githooks/pre-push` (option C) ; GitHub Pro à envisager avec d'autres contributeurs |
+| 2026-11-25 | 1.1 | Tests frontend : démarrage d'un worker Vitest > 60 s à froid (délai non configurable) sur poste saturé (CPU 100 %, 1 Go libre) | 1 worker à environnement partagé ; CI de référence ; exclusion Defender proposée |
+| 2026-11-25 | 1.1 | Processus `nest start --watch` resté actif et relancé en arrière-plan | Processus arrêtés ; arrêt par le surveillant, pas seulement par le port |
 
 En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

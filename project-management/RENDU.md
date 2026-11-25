@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-25 (fin de la phase 0 — version **v0.0.1**)
+Dernière mise à jour : 2026-11-25 (tâche 1.1 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -81,9 +81,17 @@ Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche es
 |---------|------------|-------------------------------------------|
 | v0.0.1  | 2026-11-25 | Phase 0 : initialisation (socle technique) |
 
-## Prochaine étape
+## Phase 1 — Comptes et authentification (en cours)
 
-**Phase 1 — Comptes et authentification** : inscription, connexion, code par SMS, rôles
-(locataire, propriétaire, agence, administrateur) et profils.
+Choix retenus : identifiant = numéro de téléphone vérifié par SMS (e-mail facultatif),
+connexion par mot de passe, sessions révocables en base avec cookie sécurisé, fournisseur SMS
+réel choisi avant la mise en ligne.
+
+- **1.1 — Modèle de données** ✅ : tables des utilisateurs, rôles, sessions, codes SMS et journal
+  d'audit ; aucun secret stocké en clair ; contraintes en base (téléphone international, e-mail
+  normalisé). Format d'erreur unique et validation des formulaires (liste des champs invalides).
+  Détails : [`documentation/MODELE_DONNEES.md`](../documentation/MODELE_DONNEES.md).
+- À venir : envoi de SMS et codes (1.2), inscription et connexion (1.3), rôles et profil (1.4),
+  comptes Agence (1.5), écrans (1.6), tests de bout en bout (1.7), version v0.1.0 (1.8).
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

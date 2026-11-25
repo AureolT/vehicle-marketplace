@@ -16,14 +16,14 @@ const healthCheckResultSchema = (status: 'ok' | 'error', example: Record<string,
 
 export const healthOkSchema = healthCheckResultSchema('ok', {
   status: 'ok',
-  info: { database: { status: 'up' } },
+  info: { database: { status: 'up' }, redis: { status: 'up' } },
   error: {},
-  details: { database: { status: 'up' } },
+  details: { database: { status: 'up' }, redis: { status: 'up' } },
 }).meta({ id: 'HealthOk' });
 
 export const healthErrorSchema = healthCheckResultSchema('error', {
   status: 'error',
-  info: {},
+  info: { redis: { status: 'up' } },
   error: { database: { status: 'down' } },
-  details: { database: { status: 'down' } },
+  details: { database: { status: 'down' }, redis: { status: 'up' } },
 }).meta({ id: 'HealthError' });

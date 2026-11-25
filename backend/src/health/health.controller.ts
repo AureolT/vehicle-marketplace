@@ -14,6 +14,7 @@ import {
 } from '@nestjs/terminus';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { healthErrorSchema, healthOkSchema } from './health.schemas.js';
+import { RedisHealthIndicator } from './redis.health.js';
 
 @ApiTags('Santé')
 @Controller('health')
@@ -22,6 +23,7 @@ export class HealthController {
     private readonly health: HealthCheckService,
     private readonly prismaHealth: PrismaHealthIndicator,
     private readonly prisma: PrismaService,
+    private readonly redisHealth: RedisHealthIndicator,
   ) {}
 
   @Get()
@@ -43,6 +45,7 @@ export class HealthController {
     try {
       return await this.health.check([
         () => this.prismaHealth.pingCheck('database', this.prisma).withTimeout(1500),
+        () => this.redisHealth.pingCheck('redis'),
       ]);
     } catch (error) {
       if (error instanceof ServiceUnavailableException) {

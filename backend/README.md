@@ -1,4 +1,4 @@
-# Backend — API Vehicle Marketplace
+# Backend — API Dohoun
 
 API REST **NestJS 12** (TypeScript, ESM), servie sous `/api/v1`.
 Monolithe modulaire : un module NestJS par domaine (`auth`, `users`, `vehicles`, `bookings`…).
@@ -28,8 +28,6 @@ pnpm dev:backend                                 # http://localhost:3000/api/v1
 ```
 
 Vérification : `curl http://localhost:3000/api/v1/health` → `{"status":"ok",…}`.
-
-Documentation interactive : http://localhost:3000/api/docs (conventions : [`documentation/API_DOCUMENTATION.md`](../documentation/API_DOCUMENTATION.md)).
 
 Documentation interactive : http://localhost:3000/api/docs (conventions : [`documentation/API_DOCUMENTATION.md`](../documentation/API_DOCUMENTATION.md)).
 

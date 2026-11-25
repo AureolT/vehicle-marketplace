@@ -17,7 +17,7 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev",
+    "prisma:migrate": "prisma migrate dev && prisma generate",
     "prisma:studio": "prisma studio",
     "openapi:export": "nest build && node dist/openapi/export-openapi.js",
     "admin:create": "nest build && node dist/cli/create-admin.js",

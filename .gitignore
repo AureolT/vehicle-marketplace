@@ -9,10 +9,16 @@ build/
 out/
 *.tsbuildinfo
 
+# ===== Code généré =====
+backend/src/generated/
+backend/openapi.json
+frontend/next-env.d.ts
+
 # ===== Variables d'environnement (secrets) =====
 .env
 .env.*
 !.env.example
+!.env.*.example
 
 # ===== Tests et couverture =====
 coverage/
@@ -30,9 +36,16 @@ devops/docker/data/
 
 # ===== Système / éditeurs =====
 .DS_Store
+*.pem
+.vercel/
 Thumbs.db
 desktop.ini
 .idea/
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+# ===== Fichiers locaux d'assistant de code (jamais versionnés) =====
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/

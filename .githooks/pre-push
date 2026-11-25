@@ -1,0 +1,35 @@
+#!/bin/sh
+# Garde-fou local : GitHub Free ne permet pas de protéger les branches d'un dépôt privé.
+# - main n'évolue que par Pull Request fusionnée sur GitHub ;
+# - l'historique de develop ne doit jamais être réécrit.
+# Dérogation ponctuelle, après accord : ALLOW_PROTECTED_PUSH=1 git push ...
+
+if [ "${ALLOW_PROTECTED_PUSH:-0}" = "1" ]; then
+  exit 0
+fi
+
+zero=0000000000000000000000000000000000000000
+status=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main)
+      echo "Push refusé vers main : passez par une Pull Request fusionnée sur GitHub." >&2
+      status=1
+      ;;
+    refs/heads/develop)
+      if [ "$local_sha" = "$zero" ]; then
+        echo "Push refusé : suppression de la branche develop." >&2
+        status=1
+      elif [ "$remote_sha" != "$zero" ] && ! git cat-file -e "$remote_sha" 2>/dev/null; then
+        echo "Push refusé : develop a évolué sur GitHub. Faites d'abord : git pull --ff-only" >&2
+        status=1
+      elif [ "$remote_sha" != "$zero" ] && ! git merge-base --is-ancestor "$remote_sha" "$local_sha"; then
+        echo "Push refusé : réécriture de l'historique de develop (force push)." >&2
+        status=1
+      fi
+      ;;
+  esac
+done
+
+exit $status

@@ -1,9 +1,9 @@
-# Vehicle Marketplace
+# Dohoun
 
 Plateforme de location de véhicules entre particuliers et agences, inspirée du modèle Airbnb / Turo.
 Marché cible initial : **Bénin**, avec une architecture prévue pour l'expansion vers d'autres pays africains.
 
-> Nom commercial provisoire — l'identité de marque sera définie en phase 0 (Designer).
+> Identité visuelle, personas et parcours : [`designer/README.md`](designer/README.md).
 
 ## Mission
 
@@ -19,7 +19,7 @@ contrats numériques, états des lieux photographiés et système d'avis.
 | Backend       | NestJS, TypeScript                           |
 | Base de données | PostgreSQL + Prisma                        |
 | Cache / files | Redis + BullMQ                               |
-| Stockage      | Compatible S3 (MinIO en local)               |
+| Stockage      | Compatible S3 (RustFS en local)              |
 | Tests         | Vitest / Jest, Testing Library, Playwright   |
 | DevOps        | Docker, docker-compose, GitHub Actions       |
 | Design        | Figma                                        |
@@ -45,16 +45,64 @@ vehicle-marketplace/
 
 ## Démarrage
 
-Les instructions d'installation et de lancement seront ajoutées au fur et à mesure de la phase 0.
+### Infrastructure locale (PostgreSQL, Redis, stockage S3)
+
+```bash
+cp devops/docker/.env.example devops/docker/.env   # puis changer les mots de passe
+docker compose -f devops/docker/docker-compose.yml up -d
+```
+
+Détails et commandes utiles : [`devops/docker/README.md`](devops/docker/README.md).
+
+### Backend (API NestJS)
+
+```bash
+pnpm install
+cp backend/.env.example backend/.env
+cp backend/.env.test.example backend/.env.test
+pnpm dev:backend          # http://localhost:3000/api/v1/health
+```
+
+Détails : [`backend/README.md`](backend/README.md). Documentation de l'API : http://localhost:3000/api/docs.
+
+### Frontend (Next.js)
+
+```bash
+pnpm dev:frontend -p 3100      # http://localhost:3100 (le port 3000 est pris par l'API)
+```
+
+Détails : [`frontend/README.md`](frontend/README.md).
+
+### Commandes globales (racine)
+
+| Commande            | Rôle                                         |
+|---------------------|----------------------------------------------|
+| `pnpm infra:up`     | Démarre PostgreSQL, Redis et RustFS          |
+| `pnpm infra:stop`   | Arrête l'infrastructure (données conservées) |
+| `pnpm dev:backend`  | API en mode développement                    |
+| `pnpm dev:frontend` | Application web en mode développement        |
+| `pnpm lint`         | Lint de tous les paquets                     |
+| `pnpm typecheck`    | Vérification des types de tous les paquets   |
+| `pnpm format:check` | Vérification du formatage                    |
+| `pnpm test`         | Tests unitaires de tous les paquets          |
+| `pnpm test:e2e`     | Tests e2e (backend, base de test)            |
+| `pnpm build`        | Build de tous les paquets                    |
 
 ## Stratégie Git
 
-- `main` : version stable (protégée)
+- `main` : version stable, mise à jour uniquement par Pull Request fusionnée sur GitHub
 - `develop` : intégration du développement
 - `feature/design-*`, `feature/frontend-*`, `feature/backend-*`, `feature/devops-*` : fonctionnalités
 - `fix/*` : corrections
 
 Messages de commit au format [Conventional Commits](https://www.conventionalcommits.org/fr/).
+
+Chaque Pull Request passe par la CI (lint, types, tests, build, e2e) : voir [`devops/ci-cd/README.md`](devops/ci-cd/README.md).
+
+**Garde-fou local** : GitHub Free ne permet pas de protéger les branches d'un dépôt privé. Le hook
+[`.githooks/pre-push`](.githooks/pre-push), activé automatiquement par `pnpm install`, refuse tout push
+vers `main` et toute réécriture ou suppression de `develop`. Dérogation exceptionnelle, après accord :
+`ALLOW_PROTECTED_PUSH=1 git push …`. Activation manuelle si besoin : `pnpm run prepare`.
 
 ## Suivi du projet
 

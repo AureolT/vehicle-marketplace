@@ -1,0 +1,23 @@
+{
+  "name": "vehicle-marketplace",
+  "private": true,
+  "description": "Plateforme de location de véhicules entre particuliers et agences (Bénin).",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
+    "infra:up": "docker compose -f devops/docker/docker-compose.yml up -d",
+    "infra:stop": "docker compose -f devops/docker/docker-compose.yml stop",
+    "infra:ps": "docker compose -f devops/docker/docker-compose.yml ps -a",
+    "dev:backend": "pnpm --filter backend start:dev",
+    "dev:frontend": "pnpm --filter frontend dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "format:check": "pnpm -r format:check",
+    "test": "pnpm -r --workspace-concurrency=1 test",
+    "test:e2e": "pnpm -r --workspace-concurrency=1 test:e2e"
+  }
+}

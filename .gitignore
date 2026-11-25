@@ -12,6 +12,7 @@ out/
 # ===== Code généré =====
 backend/src/generated/
 backend/openapi.json
+frontend/next-env.d.ts
 
 # ===== Variables d'environnement (secrets) =====
 .env
@@ -35,6 +36,8 @@ devops/docker/data/
 
 # ===== Système / éditeurs =====
 .DS_Store
+*.pem
+.vercel/
 Thumbs.db
 desktop.ini
 .idea/
@@ -44,4 +47,5 @@ desktop.ini
 # ===== Fichiers locaux d'assistant de code (jamais versionnés) =====
 CLAUDE.md
 CLAUDE.local.md
+AGENTS.md
 .claude/

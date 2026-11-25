@@ -65,8 +65,44 @@ erDiagram
 | `otp_challenges` | Codes de vérification envoyés par SMS (inscription, mot de passe oublié)      |
 | `audit_events`   | Journal des actions sensibles (connexion, changement de rôle, suspension…)    |
 
-Rôles : `RENTER` (à l'inscription), `OWNER` (sur demande), `ADMIN` (commande `admin:create`). Les comptes Agence
-(organisation, gestionnaires) arrivent en tâche 1.5.
+Rôles : `RENTER` (à l'inscription), `OWNER` (sur demande), `ADMIN` (commande `admin:create`).
+
+## Agences (phase 1)
+
+```mermaid
+erDiagram
+    agencies ||--o{ agency_members : "compte"
+    users ||--o{ agency_members : "appartient à"
+    agencies ||--o{ agency_invitations : "envoie"
+    agencies {
+        uuid id PK
+        varchar name
+        varchar phone "E.164, fixe ou mobile"
+        varchar city
+        char country_code
+        enum status "PENDING_VERIFICATION | VERIFIED | SUSPENDED"
+        uuid created_by_id
+    }
+    agency_members {
+        uuid agency_id PK
+        uuid user_id PK
+        enum role "MANAGER | STAFF"
+    }
+    agency_invitations {
+        uuid id PK
+        uuid agency_id FK
+        varchar phone "mobile invité"
+        enum role
+        timestamptz expires_at "7 jours"
+        timestamptz accepted_at
+        timestamptz declined_at
+        timestamptz revoked_at
+    }
+```
+
+- Une seule invitation **en attente** par agence et par numéro (index unique partiel).
+- Une invitation a au plus une issue : acceptée, refusée ou annulée (contrainte `CHECK`).
+- Une agence n'est pas supprimée avec le compte de son créateur. Règles métier : [`AGENCES.md`](AGENCES.md).
 
 ## Règles
 

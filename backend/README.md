@@ -40,7 +40,7 @@ Documentation interactive : http://localhost:3000/api/docs (conventions : [`docu
 | `lint`            | oxlint avec vérification des types                     |
 | `format` / `format:check` | Prettier (écriture / vérification)             |
 | `test`            | Tests unitaires (`src/**/*.spec.ts`)                   |
-| `test:e2e`        | Tests e2e (`test/**/*.e2e-spec.ts`) sur la base de test |
+| `test:e2e`        | Tests e2e (`test/**/*.e2e-spec.ts`) sur la base de test, migrations appliquées automatiquement |
 | `prisma:generate` | Régénère le client Prisma (aussi lancé au `postinstall`) |
 | `prisma:migrate`  | Crée et applique une migration en développement        |
 | `prisma:studio`   | Explorateur de données dans le navigateur              |
@@ -67,6 +67,8 @@ Les variables déjà définies dans l'environnement sont prioritaires.
 - Tests unitaires à côté du code (`*.spec.ts`), tests e2e dans `test/`. Mocks : `vi.fn()`.
 - Les tests e2e passent par `configureApp()` pour vérifier les routes réelles (`/api/v1/…`).
 - Le client Prisma est généré dans `src/generated/` (non versionné).
-- Toute modification du schéma passe par une migration versionnée (`prisma:migrate`).
+- Toute modification du schéma passe par une migration versionnée (`prisma:migrate`) ; modèle décrit dans [`documentation/MODELE_DONNEES.md`](../documentation/MODELE_DONNEES.md).
+- Erreurs : un filtre global renvoie toujours le format `ErrorResponse` ; une erreur inattendue (500) ne divulgue aucun détail.
+- Validation : schémas Zod passés à `@Body({ schema })` / `@Query({ schema })` ; les erreurs listent chaque champ invalide (400).
 - `GET /api/v1/health` est public : il ne renvoie que des statuts, jamais de détail d'erreur.
 - Toute route est documentée dans Swagger (`@ApiTags`, `@ApiOperation`, toutes les réponses) ; `test/openapi.e2e-spec.ts` le vérifie.

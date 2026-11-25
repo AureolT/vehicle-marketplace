@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 0.6
+Dernière mise à jour : tâche 0.7
 
 ## PHASE 0 — INITIALISATION
 
@@ -14,8 +14,8 @@ Dernière mise à jour : tâche 0.6
 ### DevOps
 - [x] 0.3 docker-compose : PostgreSQL, Redis, RustFS (remplace MinIO)
 - [x] 0.3 Fichiers .env.example
-- [ ] 0.7 Pipeline GitHub Actions (lint + tests)
-- [ ] 0.7 Protection de la branche main
+- [x] 0.7 Pipeline GitHub Actions (lint, types, format, tests, build, e2e, export OpenAPI)
+- [x] 0.7 Protection de la branche main — garde-fou local (protection serveur impossible en GitHub Free sur dépôt privé)
 
 ### Backend
 - [x] 0.4 Initialiser NestJS + TypeScript
@@ -66,6 +66,11 @@ Dernière mise à jour : tâche 0.6
 | 0.6 | feature/design-system | test: run workspace tests sequentially and cap frontend workers |
 | 0.6 | feature/design-system | feat(frontend): add design tokens and base components |
 | 0.6 | develop | Merge pull request #5 (feature/design-system → develop) |
+| 0.6 | develop | docs(project): update checklist and delivery summary after task 0.6 |
+| 0.7 | feature/devops-ci | ci: add GitHub Actions pipeline |
+| 0.7 | develop | Merge pull request #6 (feature/devops-ci → develop) |
+| 0.7 | feature/devops-main-guard | chore: add local pre-push guard for main and develop |
+| 0.7 | develop | Merge pull request #7 (feature/devops-main-guard → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -82,5 +87,6 @@ Dernière mise à jour : tâche 0.6
 | 2026-11-25 | 0.6 | Logotype SVG en texte : rendu dépendant des polices | Logotype en composant HTML/CSS ; version vectorisée à exporter depuis Figma |
 | 2026-11-25 | 0.6 | Docker ne démarrait plus après redémarrage (erreur WSL) | `wsl --shutdown` puis relance de Docker Desktop |
 | 2026-11-25 | 0.6 | Tests frontend instables sous charge | Paquets testés l'un après l'autre, 2 workers Vitest max |
+| 2026-11-25 | 0.7 | Protection de branche refusée par GitHub (dépôt privé, compte Free) | Garde-fou local `.githooks/pre-push` (option C) ; GitHub Pro à envisager avec d'autres contributeurs |
 
 En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-25 (fin de la tâche 0.6)
+Dernière mise à jour : 2026-11-25 (fin de la tâche 0.7)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -52,11 +52,24 @@ Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche es
   FigJam créés ; finalisation en attente (limite de la formule gratuite).
 - Détails : [`designer/README.md`](../designer/README.md).
 
+## Intégration continue — tâche 0.7
+
+- **GitHub Actions** sur chaque Pull Request et chaque push vers `develop` et `main` :
+  lint, types, format, tests unitaires, build, puis tests e2e de l'API sur une vraie base
+  PostgreSQL. Durée : environ 1 minute par job.
+- La documentation de l'API (`openapi.json`) est exportée à chaque exécution et téléchargeable
+  depuis l'onglet *Actions* de GitHub.
+- **Protection de `main`** : impossible côté GitHub avec un dépôt privé en formule gratuite.
+  Un garde-fou installé automatiquement sur le poste refuse tout envoi direct vers `main`
+  et toute réécriture de l'historique de `develop`.
+- Détails : [`devops/ci-cd/README.md`](../devops/ci-cd/README.md).
+
 ## Qualité et règles du dépôt
 
 - Contrôles disponibles à la racine pour tout le monorepo : `pnpm lint`, `pnpm typecheck`,
   `pnpm format:check`, `pnpm test`, `pnpm test:e2e`, `pnpm build`.
-- Commits courts au format Conventional Commits, passage par Pull Request vers `develop`.
+- Commits courts au format Conventional Commits, passage par Pull Request vers `develop`,
+  fusion uniquement avec la CI au vert.
 - Secrets jamais versionnés (seuls les fichiers `.env.example` le sont).
 - Télémétries tierces désactivées (NestJS Observe, Next.js, Scarf).
 
@@ -64,5 +77,4 @@ Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche es
 
 | Tâche | Contenu                                                            | Statut      |
 |-------|--------------------------------------------------------------------|-------------|
-| 0.7   | Intégration continue GitHub Actions, protection de la branche `main` | ⏭️ prochaine |
-| 0.8   | Clôture : fusion `develop` → `main`, version v0.0.1                | à venir     |
+| 0.8   | Clôture : fusion `develop` → `main`, version v0.0.1                | ⏭️ prochaine |

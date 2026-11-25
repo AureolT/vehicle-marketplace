@@ -87,3 +87,63 @@ un oubli ne peut pas exposer une route. `SameSite=Lax` empêche l'envoi du cooki
 
 `auth.signup`, `auth.login`, `auth.login.failed`, `auth.logout`, `auth.password.reset`,
 `otp.requested`, `otp.notice`, `otp.verified` — avec l'adresse IP et le navigateur, jamais de mot de passe ni de code.
+
+## Connexion avec Google
+
+Flux OpenID Connect « code d'autorisation » avec PKCE, `state` et `nonce` (bibliothèque `openid-client`).
+Le numéro de téléphone reste **obligatoire et vérifié par SMS**.
+
+```mermaid
+flowchart TD
+    A[GET /auth/google] --> B[Google : choix du compte]
+    B --> C[GET /auth/google/callback]
+    C --> D{Compte Google déjà lié ?}
+    D -- Oui --> E[Session ouverte → accueil]
+    D -- Non --> F[Écran « Vérifiez votre téléphone »]
+    F --> G[POST /auth/google/request-code]
+    G --> H[POST /auth/google/complete avec le code]
+    H --> I{Numéro déjà inscrit ?}
+    I -- Oui --> J[Google rattaché au compte existant]
+    I -- Non --> K[Nouveau compte locataire sans mot de passe]
+    J --> E
+    K --> E
+```
+
+| Route                             | Effet                                                                  |
+|-----------------------------------|------------------------------------------------------------------------|
+| `GET /auth/google`                | Redirige vers Google ; 404 si la connexion Google n'est pas configurée |
+| `GET /auth/google/callback`       | Retour de Google, puis redirection vers l'application web              |
+| `GET /auth/google/pending`        | Nom et e-mail fournis par Google (pré-remplissage)                     |
+| `POST /auth/google/request-code`  | Code SMS pour vérifier le téléphone                                    |
+| `POST /auth/google/complete`      | Vérifie le code, crée ou rattache le compte, ouvre la session          |
+
+Redirections après le retour de Google (`FRONTEND_URL`) : `/` (connecté), `/inscription/google`
+(téléphone à vérifier), `/connexion?erreur=google` ou `/connexion?erreur=compte-suspendu`.
+
+Sécurité :
+- `state`, `nonce` et vérificateur PKCE conservés 10 minutes dans Redis, lus une seule fois
+  (une réponse de Google ne peut pas être rejouée) ;
+- `state` lié au navigateur par le cookie `dohoun_oauth_state` (empêche de connecter quelqu'un
+  au compte d'un attaquant) ;
+- inscription en attente conservée 30 minutes (cookie `dohoun_google_pending`) ;
+- l'e-mail Google n'est repris que s'il est vérifié par Google et libre chez Dohoun ;
+- un compte Dohoun ne peut être lié qu'à un seul compte Google.
+
+### Créer les identifiants Google (une fois par environnement)
+
+1. Ouvrir https://console.cloud.google.com/ et créer un projet « Dohoun ».
+2. **Google Auth Platform → Branding** : nom de l'application « Dohoun », e-mail d'assistance.
+3. **Audience** : type « Externe », statut « Test » ; ajouter son adresse Gmail dans « Utilisateurs test ».
+4. **Data access** : portées `openid`, `email`, `profile` (non sensibles, aucune validation Google requise).
+5. **Clients → Créer un client** : type « Application Web », nom « Dohoun (développement) ».
+   - Origines JavaScript autorisées : `http://localhost:3000`
+   - URI de redirection autorisés : `http://localhost:3000/api/v1/auth/google/callback`
+6. Copier l'ID client et le code secret **dans `backend/.env`** (jamais dans un fichier versionné) :
+
+```dotenv
+GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=xxxxxxxx
+GOOGLE_REDIRECT_URI=http://localhost:3000/api/v1/auth/google/callback
+```
+
+Sans ces trois variables, l'API fonctionne normalement et la connexion Google répond « indisponible ».

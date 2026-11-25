@@ -7,6 +7,7 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { REDIS } from '../src/redis/redis.constants.js';
 
 async function createApp(
   override?: (builder: ReturnType<typeof Test.createTestingModule>) => void,
@@ -37,11 +38,11 @@ describe('GET /api/v1/health (e2e)', () => {
       expect(row?.db).toBe('vehicle_marketplace_test');
     });
 
-    it('répond 200 avec la base de données « up »', async () => {
+    it('répond 200 avec la base de données et Redis « up »', async () => {
       const res = await request(app.getHttpServer()).get('/api/v1/health').expect(200);
       expect(res.body).toMatchObject({
         status: 'ok',
-        info: { database: { status: 'up' } },
+        info: { database: { status: 'up' }, redis: { status: 'up' } },
         error: {},
       });
     });
@@ -74,9 +75,9 @@ describe('GET /api/v1/health (e2e)', () => {
       const res = await request(app.getHttpServer()).get('/api/v1/health').expect(503);
       expect(res.body).toEqual({
         status: 'error',
-        info: {},
+        info: { redis: { status: 'up' } },
         error: { database: { status: 'down' } },
-        details: { database: { status: 'down' } },
+        details: { database: { status: 'down' }, redis: { status: 'up' } },
       });
     });
 
@@ -85,6 +86,35 @@ describe('GET /api/v1/health (e2e)', () => {
       const body = JSON.stringify(res.body);
       expect(body).not.toContain('127.0.0.1');
       expect(body).not.toContain('message');
+    });
+  });
+
+  describe('avec Redis injoignable', () => {
+    let app: INestApplication<App>;
+
+    beforeAll(async () => {
+      const brokenRedis = {
+        ping: () => Promise.reject(new Error('ECONNREFUSED 127.0.0.1:6379')),
+        quit: () => Promise.resolve('OK'),
+      };
+      app = await createApp((builder) => {
+        builder.overrideProvider(REDIS).useValue(brokenRedis);
+      });
+    });
+
+    afterAll(async () => {
+      await app.close();
+    });
+
+    it('répond 503 avec Redis « down » et la base « up »', async () => {
+      const res = await request(app.getHttpServer()).get('/api/v1/health').expect(503);
+      expect(res.body).toEqual({
+        status: 'error',
+        info: { database: { status: 'up' } },
+        error: { redis: { status: 'down' } },
+        details: { database: { status: 'up' }, redis: { status: 'down' } },
+      });
+      expect(JSON.stringify(res.body)).not.toContain('ECONNREFUSED');
     });
   });
 });

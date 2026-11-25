@@ -23,6 +23,7 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
     .setVersion('1')
     .addTag('Authentification', 'Inscription, connexion, sessions et mot de passe')
     .addTag('Profil', 'Profil, mot de passe et rôles de l’utilisateur connecté')
+    .addTag('Agences', 'Comptes Agence : membres, rôles et invitations')
     .addTag('Administration', 'Gestion des comptes (rôle ADMIN)')
     .addTag('Santé', "État de l'API et de ses dépendances")
     .addCookieAuth(SESSION_COOKIE)

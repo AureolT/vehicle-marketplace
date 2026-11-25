@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 1.3
+Dernière mise à jour : tâche 1.3b
 
 ## PHASE 0 — INITIALISATION
 
@@ -54,7 +54,7 @@ Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoi
 - [x] 1.2 Envoi de SMS (interface + fournisseur de développement) et codes de vérification
 - [x] 1.2 Limitation des abus (Redis)
 - [x] 1.3 Inscription, connexion, déconnexion, mot de passe oublié, `GET /me` (mot de passe facultatif, table des identités externes)
-- [ ] 1.3b Connexion avec Google (OpenID Connect), puis vérification du téléphone
+- [x] 1.3b Connexion avec Google (OpenID Connect), puis vérification du téléphone
 - [ ] 1.4 Rôles et autorisations, profil, compte administrateur initial
 - [ ] 1.5 Comptes Agence (création, gestionnaires)
 
@@ -119,6 +119,11 @@ Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoi
 | 1.3 | feature/backend-auth | feat(backend): add argon2 passwords, sessions and global session guard |
 | 1.3 | feature/backend-auth | feat(backend): add signup, login, logout, password reset and me routes |
 | 1.3 | develop | Merge pull request #11 (feature/backend-auth → develop) |
+| 1.3 | develop | docs(project): update checklist and delivery summary after task 1.3 |
+| 1.3b | feature/backend-google-auth | feat(backend): add Google and frontend URL configuration |
+| 1.3b | feature/backend-google-auth | feat(backend): add Google sign-in with phone verification |
+| 1.3b | feature/backend-google-auth | test(backend): cover Google sign-in flow and document setup |
+| 1.3b | develop | Merge pull request #12 (feature/backend-google-auth → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -140,5 +145,6 @@ Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoi
 | 2026-11-25 | 1.1 | Processus `nest start --watch` resté actif et relancé en arrière-plan | Processus arrêtés ; arrêt par le surveillant, pas seulement par le port |
 | 2026-11-25 | 1.2 | Tests e2e concurrents sur la même base et délais de 5 s dépassés | Fichiers e2e séquentiels, 30 s par test |
 | 2026-11-25 | 1.3 | Accents abîmés lors d'un test manuel avec `curl` sous Windows (arguments non UTF-8) | Problème côté client, pas API ; test e2e « Aïcha Houénou » ajouté |
+| 2026-11-25 | 1.3b | Essai réel : code SMS d'un numéro saisi avec un autre numéro (400) | Comportement voulu (code lié au numéro) ; échange Google validé de bout en bout avec un vrai compte |
 
 En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

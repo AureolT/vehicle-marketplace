@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 0.8 — phase 0 terminée (v0.0.1)
+Dernière mise à jour : lancement de la phase 1
 
 ## PHASE 0 — INITIALISATION
 
@@ -39,6 +39,31 @@ Dernière mise à jour : tâche 0.8 — phase 0 terminée (v0.0.1)
 ### Clôture de la phase 0
 - [x] 0.8 Tous les critères de validation remplis
 - [x] 0.8 Fusion develop → main et tag v0.0.1 (Release GitHub publiée)
+
+## PHASE 1 — COMPTES & AUTHENTIFICATION
+
+Décisions : identifiant = téléphone (E.164, vérifié par SMS), e-mail facultatif ; connexion par mot de passe (argon2) ;
+code SMS pour la vérification du numéro et la réinitialisation ; sessions opaques en base + cookie httpOnly ;
+fournisseur SMS réel choisi avant la mise en ligne (fournisseur de développement en attendant).
+
+### Backend
+- [ ] 1.1 Modèle de données (utilisateurs, rôles, sessions, codes SMS, audit) + première migration
+- [ ] 1.1 Format d'erreur commun et validation des entrées (Zod)
+- [ ] 1.2 Envoi de SMS (interface + fournisseur de développement) et codes de vérification
+- [ ] 1.2 Limitation des abus (Redis)
+- [ ] 1.3 Inscription, connexion, déconnexion, mot de passe oublié, `GET /me`
+- [ ] 1.4 Rôles et autorisations, profil, compte administrateur initial
+- [ ] 1.5 Comptes Agence (création, gestionnaires)
+
+### Frontend
+- [ ] 1.6 Écrans inscription, vérification, connexion, mot de passe oublié, profil
+- [ ] 1.6 Client d'API typé depuis `openapi.json`
+
+### QA
+- [ ] 1.7 Tests de bout en bout (Playwright) et revue de sécurité
+
+### Clôture de la phase 1
+- [ ] 1.8 Fusion develop → main et tag v0.1.0
 
 ## Journal des commits
 | Tâche | Branche | Message |

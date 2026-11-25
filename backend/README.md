@@ -73,5 +73,6 @@ Les variables déjà définies dans l'environnement sont prioritaires.
 - Toute modification du schéma passe par une migration versionnée (`prisma:migrate`) ; modèle décrit dans [`documentation/MODELE_DONNEES.md`](../documentation/MODELE_DONNEES.md).
 - Erreurs : un filtre global renvoie toujours le format `ErrorResponse` ; une erreur inattendue (500) ne divulgue aucun détail.
 - Validation : schémas Zod passés à `@Body({ schema })` / `@Query({ schema })` ; les erreurs listent chaque champ invalide (400).
+- Authentification : toutes les routes exigent une session, sauf celles marquées `@Public()` ; utilisateur courant via `@CurrentUser()`. Voir [`documentation/AUTHENTIFICATION.md`](../documentation/AUTHENTIFICATION.md).
 - `GET /api/v1/health` est public : il ne renvoie que des statuts, jamais de détail d'erreur.
 - Toute route est documentée dans Swagger (`@ApiTags`, `@ApiOperation`, toutes les réponses) ; `test/openapi.e2e-spec.ts` le vérifie.

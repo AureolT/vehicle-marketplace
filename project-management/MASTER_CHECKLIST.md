@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 0.7
+Dernière mise à jour : tâche 0.8 — phase 0 terminée (v0.0.1)
 
 ## PHASE 0 — INITIALISATION
 
@@ -37,8 +37,8 @@ Dernière mise à jour : tâche 0.7
 - [x] 0.6 Définir les personas et les parcours principaux
 
 ### Clôture de la phase 0
-- [ ] 0.8 Tous les critères de validation remplis
-- [ ] 0.8 Fusion develop → main et tag v0.0.1
+- [x] 0.8 Tous les critères de validation remplis
+- [x] 0.8 Fusion develop → main et tag v0.0.1 (Release GitHub publiée)
 
 ## Journal des commits
 | Tâche | Branche | Message |
@@ -71,6 +71,8 @@ Dernière mise à jour : tâche 0.7
 | 0.7 | develop | Merge pull request #6 (feature/devops-ci → develop) |
 | 0.7 | feature/devops-main-guard | chore: add local pre-push guard for main and develop |
 | 0.7 | develop | Merge pull request #7 (feature/devops-main-guard → develop) |
+| 0.7 | develop | docs(project): update checklist and delivery summary after task 0.7 |
+| 0.8 | main | Merge pull request #8: release v0.0.1 (develop → main), tag v0.0.1 |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

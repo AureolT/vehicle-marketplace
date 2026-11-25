@@ -1,11 +1,13 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-25 (fin de la tâche 0.7)
+Dernière mise à jour : 2026-11-25 (fin de la phase 0 — version **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
 
-> **Où en est-on ?** Le socle technique est en place (infrastructure, API, application web)
+> **Où en est-on ?** La **phase 0 est terminée** et publiée en version
+> [v0.0.1](https://github.com/AureolT/vehicle-marketplace/releases/tag/v0.0.1) sur `main`.
+> Le socle technique est en place (infrastructure, API, application web, intégration continue)
 > et la marque **Dohoun** a son identité et son design system.
 > Aucune fonctionnalité métier n'est encore développée : comptes, véhicules et réservations
 > commencent en phase 1. Le back-office d'administration est prévu en phase 9.
@@ -73,8 +75,15 @@ Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche es
 - Secrets jamais versionnés (seuls les fichiers `.env.example` le sont).
 - Télémétries tierces désactivées (NestJS Observe, Next.js, Scarf).
 
-## Reste à faire pour clôturer la phase 0
+## Versions
 
-| Tâche | Contenu                                                            | Statut      |
-|-------|--------------------------------------------------------------------|-------------|
-| 0.8   | Clôture : fusion `develop` → `main`, version v0.0.1                | ⏭️ prochaine |
+| Version | Date       | Contenu                                   |
+|---------|------------|-------------------------------------------|
+| v0.0.1  | 2026-11-25 | Phase 0 : initialisation (socle technique) |
+
+## Prochaine étape
+
+**Phase 1 — Comptes et authentification** : inscription, connexion, code par SMS, rôles
+(locataire, propriétaire, agence, administrateur) et profils.
+
+Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

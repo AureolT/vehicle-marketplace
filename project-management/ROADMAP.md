@@ -5,7 +5,7 @@ Une phase n'est terminée que lorsque tous ses critères de validation sont remp
 
 | Phase | Nom | Contenu principal | Statut |
 |-------|-----|-------------------|--------|
-| 0 | Initialisation | Environnement, dépôt, Docker, squelettes frontend/backend, design system, CI | 🟡 En cours |
+| 0 | Initialisation | Environnement, dépôt, Docker, squelettes frontend/backend, design system, CI | 🟢 Terminée (v0.0.1) |
 | 1 | Comptes & authentification | Inscription, connexion, OTP SMS, rôles (locataire, propriétaire, agence, admin), profils | ⚪ À venir |
 | 2 | Vérification (KYC) | Pièce d'identité, selfie, permis de conduire, validation par l'admin | ⚪ À venir |
 | 3 | Véhicules | Annonces, photos, caractéristiques, tarifs, documents du véhicule, option chauffeur | ⚪ À venir |

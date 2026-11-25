@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 1.1
+Dernière mise à jour : tâche 1.2
 
 ## PHASE 0 — INITIALISATION
 
@@ -51,8 +51,8 @@ Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoi
 ### Backend
 - [x] 1.1 Modèle de données (utilisateurs, rôles, sessions, codes SMS, audit) + première migration
 - [x] 1.1 Format d'erreur commun et validation des entrées (Zod)
-- [ ] 1.2 Envoi de SMS (interface + fournisseur de développement) et codes de vérification
-- [ ] 1.2 Limitation des abus (Redis)
+- [x] 1.2 Envoi de SMS (interface + fournisseur de développement) et codes de vérification
+- [x] 1.2 Limitation des abus (Redis)
 - [ ] 1.3 Inscription, connexion, déconnexion, mot de passe oublié, `GET /me` (mot de passe facultatif, table des identités externes)
 - [ ] 1.3b Connexion avec Google (OpenID Connect), puis vérification du téléphone
 - [ ] 1.4 Rôles et autorisations, profil, compte administrateur initial
@@ -107,6 +107,13 @@ Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoi
 | 1.1 | feature/backend-accounts-model | feat(backend): add global error filter and input validation |
 | 1.1 | feature/backend-accounts-model | test(frontend): run tests in a single shared worker |
 | 1.1 | develop | Merge pull request #9 (feature/backend-accounts-model → develop) |
+| 1.1 | develop | docs(project): update checklist and delivery summary after task 1.1 |
+| 1.2 | feature/backend-otp | feat(backend): add Redis connection, rate limiter and Redis health check |
+| 1.2 | feature/backend-otp | feat(backend): add phone normalization, audit log and SMS sender |
+| 1.2 | feature/backend-otp | feat(backend): add verification codes with expiry, attempts and rate limits |
+| 1.2 | feature/backend-otp | ci: add Redis service and document authentication |
+| 1.2 | develop | docs(project): add Google sign-in to phase 1 plan |
+| 1.2 | develop | Merge pull request #10 (feature/backend-otp → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -126,5 +133,6 @@ Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoi
 | 2026-11-25 | 0.7 | Protection de branche refusée par GitHub (dépôt privé, compte Free) | Garde-fou local `.githooks/pre-push` (option C) ; GitHub Pro à envisager avec d'autres contributeurs |
 | 2026-11-25 | 1.1 | Tests frontend : démarrage d'un worker Vitest > 60 s à froid (délai non configurable) sur poste saturé (CPU 100 %, 1 Go libre) | 1 worker à environnement partagé ; CI de référence ; exclusion Defender proposée |
 | 2026-11-25 | 1.1 | Processus `nest start --watch` resté actif et relancé en arrière-plan | Processus arrêtés ; arrêt par le surveillant, pas seulement par le port |
+| 2026-11-25 | 1.2 | Tests e2e concurrents sur la même base et délais de 5 s dépassés | Fichiers e2e séquentiels, 30 s par test |
 
 En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

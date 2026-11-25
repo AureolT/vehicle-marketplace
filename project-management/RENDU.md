@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-25 (tâche 1.1 — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-11-25 (tâche 1.2 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -84,14 +84,19 @@ Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche es
 ## Phase 1 — Comptes et authentification (en cours)
 
 Choix retenus : identifiant = numéro de téléphone vérifié par SMS (e-mail facultatif),
-connexion par mot de passe, sessions révocables en base avec cookie sécurisé, fournisseur SMS
-réel choisi avant la mise en ligne.
+connexion par mot de passe ou avec Google (téléphone toujours vérifié), sessions révocables en
+base avec cookie sécurisé, fournisseur SMS réel choisi avant la mise en ligne.
 
 - **1.1 — Modèle de données** ✅ : tables des utilisateurs, rôles, sessions, codes SMS et journal
   d'audit ; aucun secret stocké en clair ; contraintes en base (téléphone international, e-mail
   normalisé). Format d'erreur unique et validation des formulaires (liste des champs invalides).
   Détails : [`documentation/MODELE_DONNEES.md`](../documentation/MODELE_DONNEES.md).
-- À venir : envoi de SMS et codes (1.2), inscription et connexion (1.3), rôles et profil (1.4),
+- **1.2 — Codes SMS et anti-abus** ✅ : codes à 6 chiffres valables 10 minutes, 5 essais,
+  à usage unique, jamais stockés en clair ; limites d'envoi par numéro et par adresse IP (Redis) ;
+  numéros béninois saisis localement acceptés ; SMS affichés dans les logs en développement
+  (vrai fournisseur obligatoire avant la production). Détails :
+  [`documentation/AUTHENTIFICATION.md`](../documentation/AUTHENTIFICATION.md).
+- À venir : inscription et connexion (1.3), connexion Google (1.3b), rôles et profil (1.4),
   comptes Agence (1.5), écrans (1.6), tests de bout en bout (1.7), version v0.1.0 (1.8).
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

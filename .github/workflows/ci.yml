@@ -67,6 +67,9 @@ jobs:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/vehicle_marketplace_test?schema=public
       REDIS_URL: redis://localhost:6379/1
       OTP_SECRET: ci-only-otp-secret-not-used-anywhere-else
+      GOOGLE_CLIENT_ID: test-client-id.apps.googleusercontent.com
+      GOOGLE_CLIENT_SECRET: test-client-secret
+      GOOGLE_REDIRECT_URI: http://localhost:3000/api/v1/auth/google/callback
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

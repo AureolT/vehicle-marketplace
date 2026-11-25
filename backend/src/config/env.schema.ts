@@ -8,7 +8,13 @@ const rawEnvSchema = z.object({
   REDIS_URL: z.url({ protocol: /^rediss?$/, error: 'doit être une URL redis://…' }),
   OTP_SECRET: z.string().min(32, 'doit contenir au moins 32 caractères'),
   SMS_PROVIDER: z.enum(['console']).default('console'),
+  FRONTEND_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  GOOGLE_REDIRECT_URI: z.url({ protocol: /^https?$/ }).optional(),
 });
+
+const GOOGLE_KEYS = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI'] as const;
 
 type RawEnv = z.output<typeof rawEnvSchema>;
 
@@ -23,6 +29,18 @@ export const envSchema = rawEnvSchema
   .refine((env) => !(env.NODE_ENV === 'production' && env.SMS_PROVIDER === 'console'), {
     path: ['SMS_PROVIDER'],
     message: 'le fournisseur « console » est interdit en production',
+  })
+  .superRefine((env, ctx) => {
+    const defined = GOOGLE_KEYS.filter((key) => env[key] !== undefined);
+    if (defined.length > 0 && defined.length < GOOGLE_KEYS.length) {
+      for (const key of GOOGLE_KEYS.filter((k) => env[k] === undefined)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'obligatoire dès que la connexion Google est configurée',
+        });
+      }
+    }
   })
   .transform(applyDefaults);
 

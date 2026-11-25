@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 1.4
+Dernière mise à jour : tâche 1.5
 
 ## PHASE 0 — INITIALISATION
 
@@ -56,7 +56,7 @@ Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoi
 - [x] 1.3 Inscription, connexion, déconnexion, mot de passe oublié, `GET /me` (mot de passe facultatif, table des identités externes)
 - [x] 1.3b Connexion avec Google (OpenID Connect), puis vérification du téléphone
 - [x] 1.4 Rôles et autorisations, profil, compte administrateur initial
-- [ ] 1.5 Comptes Agence (création, gestionnaires)
+- [x] 1.5 Comptes Agence (création, gestionnaires)
 
 ### Frontend
 - [ ] 1.6 Écrans inscription, vérification, connexion, mot de passe oublié, profil
@@ -130,6 +130,12 @@ Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoi
 | 1.4 | feature/backend-roles-profile | feat(backend): add admin user listing and suspension |
 | 1.4 | feature/backend-roles-profile | feat(backend): add admin bootstrap command and document roles |
 | 1.4 | develop | Merge pull request #13 (feature/backend-roles-profile → develop) |
+| 1.4 | develop | docs(project): update checklist and delivery summary after task 1.4 |
+| 1.5 | feature/backend-agencies | feat(backend): add agency data model with invitation constraints |
+| 1.5 | feature/backend-agencies | feat(backend): accept landline numbers for contact phones |
+| 1.5 | feature/backend-agencies | feat(backend): add agency accounts, members and invitations |
+| 1.5 | feature/backend-agencies | docs: document agency accounts |
+| 1.5 | develop | Merge pull request #14 (feature/backend-agencies → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -154,5 +160,7 @@ Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoi
 | 2026-11-25 | 1.3b | Essai réel : code SMS d'un numéro saisi avec un autre numéro (400) | Comportement voulu (code lié au numéro) ; échange Google validé de bout en bout avec un vrai compte |
 | 2026-11-26 | 1.4 | Paramètres `@Query` absents de Swagger (schéma Zod nommé non développé) | Schéma sans `id`, règle documentée, garde-fou OpenAPI étendu |
 | 2026-11-26 | 1.4 | Essai de `admin:create` qui vidait le journal d'audit de la base de développement (bloqué) | Essai refait sur la base de test |
+| 2026-11-26 | 1.5 | Numéro fixe d'agence refusé (schéma « mobile uniquement » réutilisé) | `phoneNumberSchema` (fixe ou mobile) pour les contacts ; mobile pour comptes et invitations |
+| 2026-11-26 | 1.5 | Prisma 7 : `migrate dev` ne régénère plus le client (erreurs de typage) | Script `prisma:migrate` enchaîne `prisma generate` |
 
 En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-26 (tâche 1.4 — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-11-26 (tâche 1.5 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -108,6 +108,10 @@ base avec cookie sécurisé, fournisseur SMS réel choisi avant la mise en ligne
   définit son mot de passe (autres appareils déconnectés) et peut devenir propriétaire. Les
   administrateurs listent et recherchent les comptes, suspendent ou réactivent un compte (motif
   obligatoire, sessions fermées). Le premier administrateur se crée par une commande sécurisée.
-- À venir : comptes Agence (1.5), écrans (1.6), tests de bout en bout (1.7), version v0.1.0 (1.8).
+- **1.5 — Comptes Agence** ✅ : tout utilisateur peut créer une agence (il en devient gérant),
+  inviter des membres par SMS (gérant ou gestionnaire), gérer leurs rôles ; une agence garde
+  toujours au moins un gérant ; elle reste « en attente de vérification » jusqu'à la phase 2.
+  Détails : [`documentation/AGENCES.md`](../documentation/AGENCES.md).
+- À venir : écrans du site (1.6), tests de bout en bout (1.7), version v0.1.0 (1.8).
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

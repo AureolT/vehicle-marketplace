@@ -1,11 +1,13 @@
 import {
   type CanActivate,
   type ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { type AuthenticatedRequest, IS_PUBLIC } from './auth.decorators.js';
+import type { Role } from '../generated/prisma/client.js';
+import { type AuthenticatedRequest, IS_PUBLIC, REQUIRED_ROLES } from './auth.decorators.js';
 import { SESSION_COOKIE } from './auth.constants.js';
 import { SessionService } from './session.service.js';
 
@@ -30,6 +32,14 @@ export class SessionGuard implements CanActivate {
 
     request.user = user;
     request.sessionToken = token as string;
+
+    const requiredRoles = this.reflector.getAllAndOverride<Role[] | undefined>(REQUIRED_ROLES, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (requiredRoles?.length && !requiredRoles.some((role) => user.roles.includes(role))) {
+      throw new ForbiddenException('Vous n’avez pas les droits nécessaires pour cette action.');
+    }
     return true;
   }
 }

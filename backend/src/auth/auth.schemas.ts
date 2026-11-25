@@ -6,13 +6,13 @@ const codeSchema = z
   .regex(/^\d{6}$/, 'le code contient 6 chiffres')
   .meta({ description: 'Code reçu par SMS', example: '482915' });
 
-const passwordSchema = z
+export const passwordSchema = z
   .string()
   .min(8, '8 caractères minimum')
   .max(128, '128 caractères maximum')
   .meta({ description: 'Mot de passe (8 à 128 caractères)', example: 'MonVoyage2026!' });
 
-const nameSchema = (description: string, example: string) =>
+export const nameSchema = (description: string, example: string) =>
   z
     .string()
     .trim()
@@ -20,7 +20,7 @@ const nameSchema = (description: string, example: string) =>
     .max(80, '80 caractères maximum')
     .meta({ description, example });
 
-const emailSchema = z
+export const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
@@ -61,6 +61,9 @@ export const userProfileSchema = z
     firstName: z.string().meta({ example: 'Rodrigue' }),
     lastName: z.string().meta({ example: 'Houngbo' }),
     roles: z.array(z.enum(['RENTER', 'OWNER', 'ADMIN'])).meta({ example: ['RENTER'] }),
+    hasPassword: z
+      .boolean()
+      .meta({ description: 'Faux pour un compte créé avec Google sans mot de passe' }),
     createdAt: z.iso.datetime(),
   })
   .meta({ id: 'UserProfile', description: "Profil de l'utilisateur connecté" });

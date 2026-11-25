@@ -16,6 +16,7 @@ export interface AuthenticatedUser {
   firstName: string;
   lastName: string;
   roles: Role[];
+  hasPassword: boolean;
   createdAt: Date;
 }
 
@@ -26,6 +27,7 @@ export const userSelect = {
   firstName: true,
   lastName: true,
   status: true,
+  passwordHash: true,
   createdAt: true,
   roles: { select: { role: true } },
 } as const;
@@ -36,6 +38,7 @@ export function toAuthenticatedUser(user: {
   email: string | null;
   firstName: string;
   lastName: string;
+  passwordHash: string | null;
   createdAt: Date;
   roles: { role: Role }[];
 }): AuthenticatedUser {
@@ -46,6 +49,7 @@ export function toAuthenticatedUser(user: {
     firstName: user.firstName,
     lastName: user.lastName,
     roles: user.roles.map(({ role }) => role).sort(),
+    hasPassword: user.passwordHash !== null,
     createdAt: user.createdAt,
   };
 }
@@ -107,9 +111,13 @@ export class SessionService {
     });
   }
 
-  async revokeAllForUser(userId: string): Promise<number> {
+  async revokeAllForUser(userId: string, exceptToken?: string): Promise<number> {
     const { count } = await this.prisma.session.updateMany({
-      where: { userId, revokedAt: null },
+      where: {
+        userId,
+        revokedAt: null,
+        ...(exceptToken ? { NOT: { tokenHash: hashToken(exceptToken) } } : {}),
+      },
       data: { revokedAt: new Date() },
     });
     return count;

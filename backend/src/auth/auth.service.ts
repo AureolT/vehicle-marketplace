@@ -19,6 +19,7 @@ import {
   type RequestContext,
   SessionService,
   toAuthenticatedUser,
+  userSelect,
 } from './session.service.js';
 
 export const CODE_SENT_MESSAGE =
@@ -26,16 +27,6 @@ export const CODE_SENT_MESSAGE =
 const INVALID_CREDENTIALS = 'Numéro ou mot de passe incorrect.';
 const ACCOUNT_EXISTS_SMS =
   'Dohoun : un compte existe déjà avec ce numéro. Connectez-vous ou utilisez « Mot de passe oublié ».';
-
-const profileSelect = {
-  id: true,
-  phone: true,
-  email: true,
-  firstName: true,
-  lastName: true,
-  createdAt: true,
-  roles: { select: { role: true } },
-} as const;
 
 export interface AuthResult {
   user: AuthenticatedUser;
@@ -80,7 +71,7 @@ export class AuthService {
           lastName: input.lastName,
           roles: { create: { role: 'RENTER' } },
         },
-        select: profileSelect,
+        select: userSelect,
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -99,7 +90,7 @@ export class AuthService {
 
     const user = await this.prisma.user.findUnique({
       where: { phone },
-      select: { ...profileSelect, passwordHash: true, status: true },
+      select: userSelect,
     });
     const valid = user?.passwordHash
       ? await this.passwords.verify(user.passwordHash, password)

@@ -65,7 +65,8 @@ erDiagram
 | `otp_challenges` | Codes de vérification envoyés par SMS (inscription, mot de passe oublié)      |
 | `audit_events`   | Journal des actions sensibles (connexion, changement de rôle, suspension…)    |
 
-Les comptes Agence (organisation, gestionnaires) arrivent en tâche 1.5.
+Rôles : `RENTER` (à l'inscription), `OWNER` (sur demande), `ADMIN` (commande `admin:create`). Les comptes Agence
+(organisation, gestionnaires) arrivent en tâche 1.5.
 
 ## Règles
 

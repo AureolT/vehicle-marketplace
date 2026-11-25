@@ -84,5 +84,9 @@ Les routes protégées (à partir de la phase 1) exigent un jeton Bearer :
 - Les schémas de requête et de réponse sont écrits en **Zod** et publiés tels quels dans la
   spécification (`standardSchema`), sans duplication manuelle.
 - Les erreurs se documentent avec `@ApiErrorResponses(400, 404, …)`, qui référence `ErrorResponse`.
+- Paramètres de requête : `@Query({ schema })` avec un schéma Zod **sans** `.meta({ id })` ; un schéma nommé
+  devient une référence que Swagger ne sait pas développer en paramètres (ils disparaîtraient de la documentation).
+- Routes réservées à un rôle : `@Roles('ADMIN')` (contrôle d'accès, cookie et extension `x-required-roles` dans Swagger)
+  et rôle rappelé dans la description de la route.
 - Le test `test/openapi.e2e-spec.ts` échoue si une route enregistrée n'apparaît pas dans la
   spécification avec un résumé et au moins une réponse.

@@ -147,3 +147,45 @@ GOOGLE_REDIRECT_URI=http://localhost:3000/api/v1/auth/google/callback
 ```
 
 Sans ces trois variables, l'API fonctionne normalement et la connexion Google répond « indisponible ».
+
+## Rôles et autorisations
+
+| Rôle     | Obtention                                                        |
+|----------|------------------------------------------------------------------|
+| `RENTER` | automatique à l'inscription                                      |
+| `OWNER`  | `POST /api/v1/users/me/roles/owner` (cumulable avec `RENTER`)     |
+| `ADMIN`  | commande `admin:create` uniquement (jamais via l'API publique)   |
+
+Une route réservée se déclare avec `@Roles('ADMIN')` : sans le rôle, réponse **403**. Le contrôle est fait
+par le même garde global que l'authentification, après elle.
+
+## Profil (`/api/v1/users/me`)
+
+| Route                        | Effet                                                                     |
+|------------------------------|---------------------------------------------------------------------------|
+| `PATCH /users/me`            | Prénom, nom, e-mail (une nouvelle adresse repasse en « non vérifiée »)    |
+| `POST /users/me/password`    | Change le mot de passe (actuel exigé) ou le définit (compte Google) ; ferme les autres sessions ; 5 erreurs en 15 min → 429 |
+| `POST /users/me/roles/owner` | Devenir propriétaire (sans effet si déjà propriétaire)                    |
+
+Le profil indique `hasPassword` : faux pour un compte créé avec Google sans mot de passe.
+
+## Administration (`/api/v1/admin/users`, rôle `ADMIN`)
+
+| Route                              | Effet                                                                 |
+|------------------------------------|-----------------------------------------------------------------------|
+| `GET /admin/users`                 | Liste paginée par curseur (`limit`, `cursor`, `search` sur numéro, prénom, nom) |
+| `PATCH /admin/users/{id}/status`   | Suspendre ou réactiver ; motif obligatoire ; suspension = sessions fermées ; impossible sur son propre compte |
+
+### Créer l'administrateur initial
+
+```bash
+pnpm --filter backend admin:create --phone "01 97 00 00 00" --first-name Prénom --last-name Nom
+```
+
+- Numéro sans compte : le compte est créé (rôles `ADMIN` et `RENTER`) avec un **mot de passe provisoire
+  aléatoire affiché une seule fois**, à changer dès la première connexion.
+- Numéro déjà inscrit : le compte est promu `ADMIN`, son mot de passe est inchangé.
+- Chaque exécution est tracée dans le journal d'audit (`admin.bootstrap`).
+
+Audit de ces actions : `user.profile.updated`, `user.password.changed`, `user.password.set`,
+`user.role.granted`, `admin.user.suspended`, `admin.user.reactivated` (avec le motif), `admin.bootstrap`.

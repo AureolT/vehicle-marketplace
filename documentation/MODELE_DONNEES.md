@@ -1,0 +1,83 @@
+# Modèle de données
+
+Source de vérité : [`backend/prisma/schema.prisma`](../backend/prisma/schema.prisma) et les migrations
+versionnées de [`backend/prisma/migrations/`](../backend/prisma/migrations/).
+
+## Comptes et authentification (phase 1)
+
+```mermaid
+erDiagram
+    users ||--o{ user_roles : "a"
+    users ||--o{ sessions : "ouvre"
+    users {
+        uuid id PK
+        varchar phone UK "E.164, vérifié par SMS"
+        varchar email UK "facultatif, en minuscules"
+        text password_hash "argon2"
+        varchar first_name
+        varchar last_name
+        char country_code "BJ par défaut"
+        enum status "ACTIVE | SUSPENDED"
+    }
+    user_roles {
+        uuid user_id PK
+        enum role PK "RENTER | OWNER | ADMIN"
+    }
+    sessions {
+        uuid id PK
+        uuid user_id FK
+        char token_hash UK "SHA-256 du jeton"
+        timestamptz expires_at
+        timestamptz revoked_at
+    }
+    otp_challenges {
+        uuid id PK
+        varchar phone
+        enum purpose "SIGNUP | PASSWORD_RESET"
+        char code_hash "SHA-256 du code"
+        smallint attempts
+        timestamptz expires_at
+        timestamptz consumed_at
+    }
+    audit_events {
+        uuid id PK
+        uuid actor_id
+        varchar action
+        varchar target_type
+        varchar target_id
+        jsonb metadata
+    }
+```
+
+| Table            | Rôle                                                                          |
+|------------------|-------------------------------------------------------------------------------|
+| `users`          | Un compte par numéro de téléphone vérifié                                     |
+| `user_roles`     | Rôles cumulables : un utilisateur peut être à la fois locataire et propriétaire |
+| `sessions`       | Sessions de connexion révocables (déconnexion, compte suspendu)               |
+| `otp_challenges` | Codes de vérification envoyés par SMS (inscription, mot de passe oublié)      |
+| `audit_events`   | Journal des actions sensibles (connexion, changement de rôle, suspension…)    |
+
+Les comptes Agence (organisation, gestionnaires) arrivent en tâche 1.5.
+
+## Règles
+
+- **Identifiants** : UUID v7, générés par l'application (uniques et triés dans le temps).
+- **Nommage** : tables et colonnes en `snake_case`, dates en `timestamptz` (UTC).
+- **Aucun secret en clair** : mot de passe haché avec argon2 ; jeton de session et code SMS stockés
+  sous forme d'empreinte SHA-256. Une fuite de la base ne permet ni de se connecter ni de valider un code.
+- **Contraintes en base** (défense en profondeur, en plus de la validation applicative) :
+  téléphone au format E.164, e-mail normalisé en minuscules, code pays sur deux lettres,
+  tentatives positives, expiration postérieure à la création.
+- **Suppression** : supprimer un utilisateur supprime ses rôles et ses sessions. Le journal d'audit
+  est conservé (il ne référence l'acteur que par son identifiant).
+
+## Migrations
+
+```bash
+pnpm --filter backend prisma:migrate        # créer et appliquer une migration (développement)
+pnpm --filter backend exec prisma migrate deploy   # appliquer les migrations existantes
+```
+
+- Une migration n'est jamais modifiée après sa fusion dans `develop` : on en crée une nouvelle.
+- Les tests e2e appliquent automatiquement les migrations à la base de test (`test/global-setup.ts`).
+- La CI les applique avant les tests e2e.

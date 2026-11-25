@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 0.4b (Swagger)
+Dernière mise à jour : tâche 0.5
 
 ## PHASE 0 — INITIALISATION
 
@@ -25,10 +25,10 @@ Dernière mise à jour : tâche 0.4b (Swagger)
 - [x] 0.4b Documentation Swagger (OpenAPI 3) + test garde-fou des routes
 
 ### Frontend
-- [ ] 0.5 Initialiser Next.js + TypeScript
-- [ ] 0.5 Configurer Tailwind CSS, ESLint, Prettier
-- [ ] 0.5 Configurer le routage et une page d'accueil temporaire
-- [ ] 0.5 Configurer les tests (Vitest + Testing Library)
+- [x] 0.5 Initialiser Next.js + TypeScript
+- [x] 0.5 Configurer Tailwind CSS, ESLint, Prettier
+- [x] 0.5 Configurer le routage et une page d'accueil temporaire
+- [x] 0.5 Configurer les tests (Vitest + Testing Library + happy-dom)
 
 ### Designer
 - [ ] 0.6 Définir l'identité visuelle (nom, couleurs, typographies)
@@ -55,6 +55,11 @@ Dernière mise à jour : tâche 0.4b (Swagger)
 | 0.4b | feature/backend-swagger | refactor: remove redundant comments |
 | 0.4b | feature/backend-swagger | feat(backend): add Swagger documentation with OpenAPI guard test |
 | 0.4b | develop | Merge pull request #3 (feature/backend-swagger → develop) |
+| 0.4b | develop | docs(project): update checklist after Swagger task |
+| 0.5 | feature/frontend-nextjs-setup | test(backend): raise e2e hook timeout |
+| 0.5 | feature/frontend-nextjs-setup | chore: add shared typecheck and format scripts |
+| 0.5 | feature/frontend-nextjs-setup | feat(frontend): set up Next.js app with Tailwind, ESLint, Prettier and Vitest |
+| 0.5 | develop | Merge pull request #4 (feature/frontend-nextjs-setup → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -64,5 +69,8 @@ Dernière mise à jour : tâche 0.4b (Swagger)
 | 2026-11-24 | 0.3 | Bootstrap de buckets intégré à RustFS 1.0.6 cassé (Public Access Block non supporté) | Service `rustfs-init` séparé avec la CLI `rc` |
 | 2026-11-24 | 0.4 | Historique Git réécrit (messages nettoyés, fichier local retiré) et force push de develop | Sauvegarde bundle créée avant ; main non modifiée |
 | 2026-11-24 | 0.4b | API refusait de démarrer avec une variable d'environnement vide (`SWAGGER_ENABLED=`) | Variable vide traitée comme absente |
+| 2026-11-24 | 0.5 | Workers Vitest dépassant leur délai de démarrage (jsdom + forks, poste lent) | happy-dom + pool `threads` |
+| 2026-11-24 | 0.5 | Tests e2e backend : démarrage de l'app > 10 s sous charge | `hookTimeout` e2e porté à 60 s |
+| 2026-11-24 | 0.5 | `next dev` générait un fichier non désiré à la racine du frontend | Désactivé dans `next.config.ts` et ignoré par Git |
 
 Aucun blocage en cours.

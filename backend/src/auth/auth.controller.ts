@@ -26,9 +26,10 @@ import {
   userProfileSchema,
 } from './auth.schemas.js';
 import { type AuthResult, AuthService } from './auth.service.js';
+import { setSessionCookie } from './session-cookie.js';
 import type { AuthenticatedUser, RequestContext } from './session.service.js';
 
-const contextOf = (request: AuthenticatedRequest): RequestContext => ({
+export const contextOf = (request: AuthenticatedRequest): RequestContext => ({
   ipAddress: request.ip ?? null,
   userAgent: request.get('user-agent') ?? null,
 });
@@ -163,13 +164,7 @@ export class AuthController {
   }
 
   private openSession(response: Response, { user, session }: AuthResult): AuthenticatedUser {
-    response.cookie(SESSION_COOKIE, session.token, {
-      httpOnly: true,
-      secure: this.secureCookie,
-      sameSite: 'lax',
-      path: '/',
-      expires: session.expiresAt,
-    });
+    setSessionCookie(response, session, this.secureCookie);
     return user;
   }
 }

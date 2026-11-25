@@ -73,3 +73,25 @@ export const codeRequestAcceptedSchema = z.object({ message: z.string() }).meta(
 export type SignupInput = z.output<typeof signupSchema>;
 export type LoginInput = z.output<typeof loginSchema>;
 export type PasswordResetInput = z.output<typeof passwordResetSchema>;
+
+export const googleCompleteSchema = z
+  .object({
+    phone: mobilePhoneSchema,
+    code: codeSchema,
+    firstName: nameSchema('Prénom (si Google ne le fournit pas)', 'Aïcha').optional(),
+    lastName: nameSchema('Nom (si Google ne le fournit pas)', 'Dossou').optional(),
+  })
+  .meta({ id: 'GoogleCompleteRequest' });
+
+export const googlePendingSchema = z
+  .object({
+    firstName: z.string().nullable().meta({ example: 'Aïcha' }),
+    lastName: z.string().nullable().meta({ example: 'Dossou' }),
+    email: z.string().nullable().meta({ example: 'aicha@gmail.com' }),
+  })
+  .meta({
+    id: 'GooglePendingSignup',
+    description: 'Informations transmises par Google, en attente de vérification du téléphone',
+  });
+
+export type GoogleCompleteInput = z.output<typeof googleCompleteSchema>;

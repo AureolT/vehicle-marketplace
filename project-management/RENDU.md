@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-25 (tâche 1.2 — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-11-25 (tâche 1.3 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -96,7 +96,11 @@ base avec cookie sécurisé, fournisseur SMS réel choisi avant la mise en ligne
   numéros béninois saisis localement acceptés ; SMS affichés dans les logs en développement
   (vrai fournisseur obligatoire avant la production). Détails :
   [`documentation/AUTHENTIFICATION.md`](../documentation/AUTHENTIFICATION.md).
-- À venir : inscription et connexion (1.3), connexion Google (1.3b), rôles et profil (1.4),
-  comptes Agence (1.5), écrans (1.6), tests de bout en bout (1.7), version v0.1.0 (1.8).
+- **1.3 — Inscription et connexion** ✅ : on peut créer un compte (code SMS), se connecter,
+  se déconnecter, réinitialiser son mot de passe et consulter son profil via l'API. Mots de passe
+  argon2id, sessions par cookie sécurisé révocables, toute route privée par défaut, blocage après
+  5 échecs de connexion, l'API ne révèle jamais si un numéro a un compte, journal d'audit.
+- À venir : connexion Google (1.3b), rôles et profil (1.4), comptes Agence (1.5), écrans (1.6),
+  tests de bout en bout (1.7), version v0.1.0 (1.8).
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 1.2
+Dernière mise à jour : tâche 1.3
 
 ## PHASE 0 — INITIALISATION
 
@@ -53,7 +53,7 @@ Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoi
 - [x] 1.1 Format d'erreur commun et validation des entrées (Zod)
 - [x] 1.2 Envoi de SMS (interface + fournisseur de développement) et codes de vérification
 - [x] 1.2 Limitation des abus (Redis)
-- [ ] 1.3 Inscription, connexion, déconnexion, mot de passe oublié, `GET /me` (mot de passe facultatif, table des identités externes)
+- [x] 1.3 Inscription, connexion, déconnexion, mot de passe oublié, `GET /me` (mot de passe facultatif, table des identités externes)
 - [ ] 1.3b Connexion avec Google (OpenID Connect), puis vérification du téléphone
 - [ ] 1.4 Rôles et autorisations, profil, compte administrateur initial
 - [ ] 1.5 Comptes Agence (création, gestionnaires)
@@ -114,6 +114,11 @@ Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoi
 | 1.2 | feature/backend-otp | ci: add Redis service and document authentication |
 | 1.2 | develop | docs(project): add Google sign-in to phase 1 plan |
 | 1.2 | develop | Merge pull request #10 (feature/backend-otp → develop) |
+| 1.2 | develop | docs(project): update checklist and delivery summary after task 1.2 |
+| 1.3 | feature/backend-auth | feat(backend): make password optional and add external identities |
+| 1.3 | feature/backend-auth | feat(backend): add argon2 passwords, sessions and global session guard |
+| 1.3 | feature/backend-auth | feat(backend): add signup, login, logout, password reset and me routes |
+| 1.3 | develop | Merge pull request #11 (feature/backend-auth → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -134,5 +139,6 @@ Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoi
 | 2026-11-25 | 1.1 | Tests frontend : démarrage d'un worker Vitest > 60 s à froid (délai non configurable) sur poste saturé (CPU 100 %, 1 Go libre) | 1 worker à environnement partagé ; CI de référence ; exclusion Defender proposée |
 | 2026-11-25 | 1.1 | Processus `nest start --watch` resté actif et relancé en arrière-plan | Processus arrêtés ; arrêt par le surveillant, pas seulement par le port |
 | 2026-11-25 | 1.2 | Tests e2e concurrents sur la même base et délais de 5 s dépassés | Fichiers e2e séquentiels, 30 s par test |
+| 2026-11-25 | 1.3 | Accents abîmés lors d'un test manuel avec `curl` sous Windows (arguments non UTF-8) | Problème côté client, pas API ; test e2e « Aïcha Houénou » ajouté |
 
 En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

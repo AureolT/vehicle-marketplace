@@ -10,7 +10,7 @@ export async function resetState(app: INestApplication): Promise<void> {
     throw new Error(`Réinitialisation refusée sur la base « ${db} »`);
   }
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE otp_challenges, audit_events, sessions, user_roles, users CASCADE',
+    'TRUNCATE TABLE agency_invitations, agency_members, agencies, otp_challenges, audit_events, sessions, user_roles, users CASCADE',
   );
   const redis = app.get<Redis>(REDIS);
   if (redis.options.db !== 1) {

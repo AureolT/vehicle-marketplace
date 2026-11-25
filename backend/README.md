@@ -42,7 +42,7 @@ Documentation interactive : http://localhost:3000/api/docs (conventions : [`docu
 | `test`            | Tests unitaires (`src/**/*.spec.ts`)                   |
 | `test:e2e`        | Tests e2e (`test/**/*.e2e-spec.ts`) sur la base de test, migrations appliquées automatiquement |
 | `prisma:generate` | Régénère le client Prisma (aussi lancé au `postinstall`) |
-| `prisma:migrate`  | Crée et applique une migration en développement        |
+| `prisma:migrate`  | Crée et applique une migration, puis régénère le client (Prisma 7 ne le fait plus) |
 | `prisma:studio`   | Explorateur de données dans le navigateur              |
 | `openapi:export`  | Compile puis écrit la spécification dans `openapi.json` |
 | `admin:create`    | Crée ou promeut un administrateur (voir `documentation/AUTHENTIFICATION.md`) |

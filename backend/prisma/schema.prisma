@@ -23,6 +23,17 @@ enum AuthProvider {
   GOOGLE
 }
 
+enum AgencyStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  SUSPENDED
+}
+
+enum AgencyRole {
+  MANAGER
+  STAFF
+}
+
 enum OtpPurpose {
   SIGNUP
   PASSWORD_RESET
@@ -46,6 +57,7 @@ model User {
   roles      UserRole[]
   sessions   Session[]
   identities AuthIdentity[]
+  agencies   AgencyMember[]
 
   @@map("users")
 }
@@ -59,6 +71,58 @@ model UserRole {
 
   @@id([userId, role])
   @@map("user_roles")
+}
+
+model Agency {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  name        String       @db.VarChar(120)
+  phone       String       @db.VarChar(16)
+  email       String?      @db.VarChar(254)
+  city        String       @db.VarChar(80)
+  countryCode String       @default("BJ") @map("country_code") @db.Char(2)
+  status      AgencyStatus @default(PENDING_VERIFICATION)
+  createdById String       @map("created_by_id") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  members     AgencyMember[]
+  invitations AgencyInvitation[]
+
+  @@map("agencies")
+}
+
+model AgencyMember {
+  agencyId    String     @map("agency_id") @db.Uuid
+  userId      String     @map("user_id") @db.Uuid
+  role        AgencyRole
+  invitedById String?    @map("invited_by_id") @db.Uuid
+  joinedAt    DateTime   @default(now()) @map("joined_at") @db.Timestamptz(3)
+
+  agency Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([agencyId, userId])
+  @@index([userId])
+  @@map("agency_members")
+}
+
+model AgencyInvitation {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  agencyId    String     @map("agency_id") @db.Uuid
+  phone       String     @db.VarChar(16)
+  role        AgencyRole
+  invitedById String     @map("invited_by_id") @db.Uuid
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt   DateTime   @map("expires_at") @db.Timestamptz(3)
+  acceptedAt  DateTime?  @map("accepted_at") @db.Timestamptz(3)
+  declinedAt  DateTime?  @map("declined_at") @db.Timestamptz(3)
+  revokedAt   DateTime?  @map("revoked_at") @db.Timestamptz(3)
+
+  agency Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@index([phone])
+  @@index([agencyId])
+  @@map("agency_invitations")
 }
 
 model AuthIdentity {

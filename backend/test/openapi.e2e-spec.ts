@@ -62,6 +62,28 @@ describe('Documentation OpenAPI (e2e)', () => {
     expect(undocumented).toEqual([]);
   });
 
+  it('documente chaque paramètre de chemin', () => {
+    const missing = registeredRoutes(app).flatMap(({ method, path }) => {
+      const documented = new Set(
+        (spec.paths[path]?.[method as 'get']?.parameters ?? [])
+          .filter((param) => 'in' in param && param.in === 'path')
+          .map((param) => ('name' in param ? param.name : '')),
+      );
+      return [...path.matchAll(/\{(\w+)\}/g)]
+        .map(([, name]) => name)
+        .filter((name) => !documented.has(name as string))
+        .map((name) => `${method.toUpperCase()} ${path} : ${name}`);
+    });
+    expect(missing).toEqual([]);
+  });
+
+  it('documente les paramètres de la liste des comptes', () => {
+    const names = (spec.paths['/api/v1/admin/users']?.get?.parameters ?? []).map((param) =>
+      'name' in param ? param.name : '',
+    );
+    expect(names).toEqual(expect.arrayContaining(['limit', 'cursor', 'search']));
+  });
+
   it("publie le format d'erreur commun", () => {
     expect(spec.components?.schemas?.ErrorResponse).toMatchObject({
       type: 'object',

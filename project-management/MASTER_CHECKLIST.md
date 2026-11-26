@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 1.5
+Dernière mise à jour : tâche 1.6 (première partie)
 
 ## PHASE 0 — INITIALISATION
 
@@ -45,8 +45,11 @@ Dernière mise à jour : tâche 1.5
 Décisions : identifiant = téléphone (E.164, vérifié par SMS), e-mail facultatif ; connexion par mot de passe (argon2) ;
 code SMS pour la vérification du numéro et la réinitialisation ; sessions opaques en base + cookie httpOnly ;
 fournisseur SMS réel choisi avant la mise en ligne (fournisseur de développement en attendant).
-Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoire et vérifié ; Apple reporté
-(application iPhone ou demande de la diaspora).
+Connexion avec Google (OpenID Connect) validée ; Apple reporté (application iPhone ou demande de la diaspora).
+Révision du 2026-11-26 (tâche 1.6) : inscription classique en un formulaire (prénom, nom, e-mail obligatoire,
+téléphone, mot de passe), connexion par e-mail ou numéro ; vérification du numéro par SMS depuis le compte,
+exigée pour les invitations d'agence et, plus tard, pour réserver ou publier ; vérification de l'e-mail par lien
+quand un service d'e-mails sera branché.
 
 ### Backend
 - [x] 1.1 Modèle de données (utilisateurs, rôles, sessions, codes SMS, audit) + première migration
@@ -59,8 +62,11 @@ Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoi
 - [x] 1.5 Comptes Agence (création, gestionnaires)
 
 ### Frontend
-- [ ] 1.6 Écrans inscription, vérification, connexion, mot de passe oublié, profil
-- [ ] 1.6 Client d'API typé depuis `openapi.json`
+- [x] 1.6 Client d'API typé depuis `openapi.json` (relais `/api` par Next.js, synchronisation vérifiée en CI)
+- [x] 1.6 Écrans inscription, connexion, Google, mot de passe oublié, compte avec vérification du numéro
+- [ ] 1.6 Écrans profil (modification, mot de passe, devenir propriétaire), agences et invitations
+- [ ] Plus tard : exiger un numéro vérifié pour réserver (phase réservations) et publier (phase véhicules)
+- [ ] Plus tard : vérification de l'e-mail par lien et rattachement de Google depuis le compte
 
 ### QA
 - [ ] 1.7 Tests de bout en bout (Playwright) et revue de sécurité
@@ -136,6 +142,14 @@ Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoi
 | 1.5 | feature/backend-agencies | feat(backend): add agency accounts, members and invitations |
 | 1.5 | feature/backend-agencies | docs: document agency accounts |
 | 1.5 | develop | Merge pull request #14 (feature/backend-agencies → develop) |
+| 1.6 | feature/frontend-auth | feat(backend): trust a configurable number of proxies for client IP |
+| 1.6 | feature/frontend-auth | feat(frontend): add typed API client proxied through Next.js |
+| 1.6 | feature/frontend-auth | feat(frontend): add signup, login, Google and password reset screens |
+| 1.6 | feature/frontend-auth | docs: document frontend setup and API proxy |
+| 1.6 | feature/frontend-auth | feat(backend): classic signup with email, login by email or phone |
+| 1.6 | feature/frontend-auth | feat(frontend): single-step signup form and phone verification in account |
+| 1.6 | feature/frontend-auth | docs: describe the new signup and phone verification flow |
+| 1.6 | develop | Merge pull request #15 (feature/frontend-auth → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -162,5 +176,8 @@ Connexion avec Google (OpenID Connect) validée : le téléphone reste obligatoi
 | 2026-11-26 | 1.4 | Essai de `admin:create` qui vidait le journal d'audit de la base de développement (bloqué) | Essai refait sur la base de test |
 | 2026-11-26 | 1.5 | Numéro fixe d'agence refusé (schéma « mobile uniquement » réutilisé) | `phoneNumberSchema` (fixe ou mobile) pour les contacts ; mobile pour comptes et invitations |
 | 2026-11-26 | 1.5 | Prisma 7 : `migrate dev` ne régénère plus le client (erreurs de typage) | Script `prisma:migrate` enchaîne `prisma generate` |
+| 2026-11-26 | 1.6 | Next.js n'ajoute pas l'IP du visiteur à `X-Forwarded-For` : l'audit voyait l'IP du relais | Variable `TRUST_PROXY` (1 en production derrière le serveur frontal) |
+| 2026-11-26 | 1.6 | Parcours d'inscription par SMS jugé peu clair à l'essai | Formulaire classique, vérification du numéro déplacée dans le compte |
+| 2026-11-26 | 1.6 | Migration « e-mail obligatoire » : 2 comptes de développement sans e-mail | Adresses fictives ajoutées (admin@example.com, test-relais@example.com), données conservées |
 
 En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

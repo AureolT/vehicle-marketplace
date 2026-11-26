@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-26 (tâche 1.5 — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-11-26 (tâche 1.6, première partie — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -83,9 +83,9 @@ Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche es
 
 ## Phase 1 — Comptes et authentification (en cours)
 
-Choix retenus : identifiant = numéro de téléphone vérifié par SMS (e-mail facultatif),
-connexion par mot de passe ou avec Google (téléphone toujours vérifié), sessions révocables en
-base avec cookie sécurisé, fournisseur SMS réel choisi avant la mise en ligne.
+Choix retenus : inscription classique (prénom, nom, e-mail, téléphone, mot de passe), connexion
+par e-mail ou numéro, ou avec Google ; numéro vérifié par SMS depuis le compte ; sessions révocables
+en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en ligne.
 
 - **1.1 — Modèle de données** ✅ : tables des utilisateurs, rôles, sessions, codes SMS et journal
   d'audit ; aucun secret stocké en clair ; contraintes en base (téléphone international, e-mail
@@ -112,6 +112,12 @@ base avec cookie sécurisé, fournisseur SMS réel choisi avant la mise en ligne
   inviter des membres par SMS (gérant ou gestionnaire), gérer leurs rôles ; une agence garde
   toujours au moins un gérant ; elle reste « en attente de vérification » jusqu'à la phase 2.
   Détails : [`documentation/AGENCES.md`](../documentation/AGENCES.md).
-- À venir : écrans du site (1.6), tests de bout en bout (1.7), version v0.1.0 (1.8).
+- **1.6 — Écrans du site, première partie** ✅ : pages Connexion, Créer un compte (un seul
+  formulaire, mot de passe affichable), Dernière étape après Google, Mot de passe oublié et Mon compte
+  (badges « vérifié », vérification du numéro par code SMS). Le site relaie les appels vers l'API,
+  dont il reprend automatiquement les types. Le parcours d'inscription a été simplifié après essai :
+  plus de code SMS à l'inscription ; un numéro vérifié est exigé pour rejoindre une agence.
+- À venir : écrans profil, agences et invitations (fin de 1.6), tests de bout en bout (1.7),
+  version v0.1.0 (1.8).
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

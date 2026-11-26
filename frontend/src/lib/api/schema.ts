@@ -150,7 +150,7 @@ export interface paths {
         };
         /**
          * Retour de Google après authentification
-         * @description Compte déjà lié : session ouverte puis redirection vers l’accueil. Nouvelle adresse : redirection vers l’écran qui demande le téléphone. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte suspendu ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `compte-suspendu` ou `google`.
+         * @description Compte déjà lié : session ouverte puis redirection vers l’accueil (`?notification=connexion-google`). Nouvelle adresse : redirection vers l’écran qui demande le téléphone. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte suspendu ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `compte-suspendu` ou `google`.
          */
         get: operations["GoogleAuthController_callback_v1"];
         put?: never;

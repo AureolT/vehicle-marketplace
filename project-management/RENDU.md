@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-26 (tâche 1.6, première partie — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-11-26 (tâche 1.6 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -117,7 +117,11 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   (badges « vérifié », vérification du numéro par code SMS). Le site relaie les appels vers l'API,
   dont il reprend automatiquement les types. Le parcours d'inscription a été simplifié après essai :
   plus de code SMS à l'inscription ; un numéro vérifié est exigé pour rejoindre une agence.
-- À venir : écrans profil, agences et invitations (fin de 1.6), tests de bout en bout (1.7),
-  version v0.1.0 (1.8).
+- **1.6 — Écrans du site, seconde partie** ✅ : espace « Mon compte » avec navigation (Mon compte,
+  Profil, Agences) et retour automatique sur la page demandée après connexion. Profil : nom, e-mail,
+  mot de passe (ou définition pour un compte Google), devenir propriétaire. Agences : création, fiche
+  modifiable, membres, invitations par SMS, invitations reçues à accepter ou refuser.
+- À venir : rôles d'agence Titulaire / Gérant et règles de versement (1.6b), messages de confirmation
+  (1.6c), tests de bout en bout (1.7), version v0.1.0 (1.8).
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

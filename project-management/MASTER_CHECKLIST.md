@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 1.6 (première partie)
+Dernière mise à jour : tâche 1.6
 
 ## PHASE 0 — INITIALISATION
 
@@ -64,7 +64,9 @@ quand un service d'e-mails sera branché.
 ### Frontend
 - [x] 1.6 Client d'API typé depuis `openapi.json` (relais `/api` par Next.js, synchronisation vérifiée en CI)
 - [x] 1.6 Écrans inscription, connexion, Google, mot de passe oublié, compte avec vérification du numéro
-- [ ] 1.6 Écrans profil (modification, mot de passe, devenir propriétaire), agences et invitations
+- [x] 1.6 Écrans profil (modification, mot de passe, devenir propriétaire), agences et invitations
+- [ ] 1.6b Rôles d'agence Titulaire / Gérant (`STAFF` supprimé), transfert de titularité, règles de versement documentées
+- [ ] 1.6c Messages de confirmation (inscription, connexion, déconnexion)
 - [ ] Plus tard : exiger un numéro vérifié pour réserver (phase réservations) et publier (phase véhicules)
 - [ ] Plus tard : vérification de l'e-mail par lien et rattachement de Google depuis le compte
 
@@ -150,6 +152,11 @@ quand un service d'e-mails sera branché.
 | 1.6 | feature/frontend-auth | feat(frontend): single-step signup form and phone verification in account |
 | 1.6 | feature/frontend-auth | docs: describe the new signup and phone verification flow |
 | 1.6 | develop | Merge pull request #15 (feature/frontend-auth → develop) |
+| 1.6 | feature/frontend-profile | test(frontend): share navigation mock and add account test helpers |
+| 1.6 | feature/frontend-profile | feat(frontend): add account layout and profile page |
+| 1.6 | feature/frontend-profile | feat(frontend): add agency, member and invitation screens |
+| 1.6 | feature/frontend-profile | docs(frontend): list account pages |
+| 1.6 | develop | Merge pull request #16 (feature/frontend-profile → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -179,5 +186,7 @@ quand un service d'e-mails sera branché.
 | 2026-11-26 | 1.6 | Next.js n'ajoute pas l'IP du visiteur à `X-Forwarded-For` : l'audit voyait l'IP du relais | Variable `TRUST_PROXY` (1 en production derrière le serveur frontal) |
 | 2026-11-26 | 1.6 | Parcours d'inscription par SMS jugé peu clair à l'essai | Formulaire classique, vérification du numéro déplacée dans le compte |
 | 2026-11-26 | 1.6 | Migration « e-mail obligatoire » : 2 comptes de développement sans e-mail | Adresses fictives ajoutées (admin@example.com, test-relais@example.com), données conservées |
+| 2026-11-26 | 1.6 | Tests : modules partagés entre fichiers (`isolate: false`), un écran gardait la simulation de navigation d'un autre fichier | Simulation unique de `next/navigation` dans `vitest.setup.ts`, réinitialisée après chaque test |
+| 2026-11-26 | 1.6 | Build : `usePathname` hors `<Suspense>` refusé sur la route dynamique `/compte/agences/[id]` (cacheComponents) | Navigation et chargement du profil placés dans des `<Suspense>` |
 
 En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

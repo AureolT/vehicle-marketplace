@@ -177,6 +177,18 @@ describe('Authentification (e2e)', () => {
       await http().post('/api/v1/auth/login').send({ phone, password }).expect(403);
     });
 
+    it("enregistre l'adresse IP du visiteur transmise par l'intermédiaire de confiance", async () => {
+      await http()
+        .post('/api/v1/auth/login')
+        .set('X-Forwarded-For', '41.85.160.12')
+        .send({ phone, password: 'Mauvais!' })
+        .expect(401);
+      const event = await prisma.auditEvent.findFirstOrThrow({
+        where: { action: 'auth.login.failed' },
+      });
+      expect(event.ipAddress).toBe('41.85.160.12');
+    });
+
     it("trace les connexions réussies et échouées dans le journal d'audit", async () => {
       await http().post('/api/v1/auth/login').send({ phone, password: 'Mauvais!' }).expect(401);
       await http().post('/api/v1/auth/login').send({ phone, password }).expect(200);

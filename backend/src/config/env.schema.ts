@@ -9,6 +9,7 @@ const rawEnvSchema = z.object({
   OTP_SECRET: z.string().min(32, 'doit contenir au moins 32 caractères'),
   SMS_PROVIDER: z.enum(['console']).default('console'),
   FRONTEND_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   GOOGLE_REDIRECT_URI: z.url({ protocol: /^https?$/ }).optional(),

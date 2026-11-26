@@ -6,7 +6,11 @@ export const SESSION_POLICY = {
 } as const;
 
 export const LOGIN_POLICY = {
-  maxFailuresPerPhone: 5,
+  maxFailuresPerAccount: 5,
   maxFailuresPerIp: 30,
   windowSeconds: 15 * 60,
+} as const;
+
+export const SIGNUP_POLICY = {
+  maxPerIpPerHour: 10,
 } as const;

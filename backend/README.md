@@ -24,12 +24,12 @@ Prérequis : l'infrastructure Docker tourne (voir [`devops/docker/README.md`](..
 pnpm install                                     # installe et génère le client Prisma
 cp backend/.env.example backend/.env             # identifiants = ceux de devops/docker/.env
 cp backend/.env.test.example backend/.env.test
-pnpm dev:backend                                 # http://localhost:3000/api/v1
+pnpm dev:backend                                 # http://localhost:4000/api/v1 (PORT=4000 dans .env)
 ```
 
-Vérification : `curl http://localhost:3000/api/v1/health` → `{"status":"ok",…}`.
+Vérification : `curl http://localhost:4000/api/v1/health` → `{"status":"ok",…}`.
 
-Documentation interactive : http://localhost:3000/api/docs (conventions : [`documentation/API_DOCUMENTATION.md`](../documentation/API_DOCUMENTATION.md)).
+Documentation interactive : http://localhost:4000/api/docs (conventions : [`documentation/API_DOCUMENTATION.md`](../documentation/API_DOCUMENTATION.md)).
 
 ## Scripts (`pnpm --filter backend <script>` ou depuis `backend/`)
 
@@ -55,13 +55,14 @@ invalide, l'API refuse de démarrer et liste les erreurs.
 | Variable       | Obligatoire | Défaut        | Description                         |
 |----------------|-------------|---------------|-------------------------------------|
 | `NODE_ENV`     | non         | `development` | `development`, `test`, `production` |
-| `PORT`         | non         | `3000`        | Port HTTP                           |
+| `PORT`         | non         | `3000`        | Port HTTP (`4000` dans `.env.example` : le site occupe le 3000) |
 | `DATABASE_URL` | **oui**     | —             | URL `postgresql://…`                |
 | `SWAGGER_ENABLED` | non      | `true` hors production, `false` en production | Expose `/api/docs` et `/api/docs-json` |
 | `REDIS_URL`    | **oui**     | —             | URL `redis://…` (base 0 en développement, 1 pour les tests) |
 | `OTP_SECRET`   | **oui**     | —             | Clé secrète des codes SMS, 32 caractères minimum |
 | `SMS_PROVIDER` | non         | `console`     | Fournisseur SMS ; `console` affiche les codes dans les logs et est interdit en production |
 | `FRONTEND_URL` | non         | `http://localhost:3000` | Application web (redirections après la connexion Google) |
+| `TRUST_PROXY`  | non         | `0`           | Intermédiaires de confiance devant l'API : `1` en production (Next.js relaie l'en-tête du serveur frontal sans y ajouter d'entrée) ; une valeur trop haute permet de falsifier l'IP |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | non | — | Connexion Google : les trois ou aucune |
 
 Fichier chargé : `.env`, ou `.env.test` quand `NODE_ENV=test` (cas de Vitest).

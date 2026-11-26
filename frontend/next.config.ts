@@ -5,6 +5,15 @@ const nextConfig: NextConfig = {
   agentRules: false,
   cacheComponents: true,
   partialPrefetching: true,
+  // Le navigateur ne parle qu'au site : le cookie de session reste sur une seule origine.
+  async rewrites() {
+    return [
+      {
+        source: '/api/:path*',
+        destination: `${process.env.API_URL ?? 'http://localhost:4000'}/api/:path*`,
+      },
+    ];
+  },
   turbopack: {
     rules: {
       '*.css': {

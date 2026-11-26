@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Logo } from '@/components/brand/logo';
 
 const engagements = [
@@ -18,8 +19,19 @@ const engagements = [
 export default function HomePage() {
   return (
     <>
-      <header className="mx-auto w-full max-w-3xl px-5 pt-6 sm:px-8">
+      <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-5 pt-6 sm:px-8">
         <Logo className="text-h2" />
+        <nav aria-label="Compte" className="flex items-center gap-4 text-small font-medium">
+          <Link href="/connexion" className="text-brand underline-offset-4 hover:underline">
+            Se connecter
+          </Link>
+          <Link
+            href="/inscription"
+            className="rounded-md bg-brand px-4 py-2 text-on-brand hover:bg-brand-hover"
+          >
+            Créer un compte
+          </Link>
+        </nav>
       </header>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-5 py-10 sm:px-8 sm:py-16">
         <section className="flex flex-col gap-4">

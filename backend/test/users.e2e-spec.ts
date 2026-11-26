@@ -5,6 +5,8 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { SmsSender } from '../src/sms/sms-sender.js';
+import { FakeSmsSender } from './support/fake-sms.sender.js';
 import { resetState } from './support/reset.js';
 import { createUser, DEFAULT_PASSWORD, openSession } from './support/users.js';
 
@@ -13,10 +15,14 @@ const phone = '+2290197000000';
 describe('Profil (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  const sms = new FakeSmsSender();
   const http = () => request(app.getHttpServer());
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(SmsSender)
+      .useValue(sms)
+      .compile();
     app = configureApp(moduleRef.createNestApplication()) as INestApplication<App>;
     await app.init();
     prisma = app.get(PrismaService);
@@ -24,6 +30,7 @@ describe('Profil (e2e)', () => {
 
   beforeEach(async () => {
     await resetState(app);
+    sms.clear();
   });
 
   afterAll(async () => {
@@ -69,15 +76,13 @@ describe('Profil (e2e)', () => {
       expect(updated.emailVerifiedAt).toBeNull();
     });
 
-    it('retire l’adresse e-mail avec null', async () => {
-      const { user, cookie } = await createUser(app, { phone });
-      await prisma.user.update({ where: { id: user.id }, data: { email: 'a@example.com' } });
-      const res = await http()
+    it('refuse de retirer l’adresse e-mail', async () => {
+      const { cookie } = await createUser(app, { phone });
+      await http()
         .patch('/api/v1/users/me')
         .set('Cookie', cookie)
         .send({ email: null })
-        .expect(200);
-      expect(res.body.email).toBeNull();
+        .expect(400);
     });
 
     it('refuse une adresse e-mail déjà utilisée', async () => {
@@ -116,7 +121,7 @@ describe('Profil (e2e)', () => {
       await http().get('/api/v1/auth/me').set('Cookie', otherDevice).expect(401);
       await http()
         .post('/api/v1/auth/login')
-        .send({ phone, password: 'NouveauSecret2027' })
+        .send({ identifier: phone, password: 'NouveauSecret2027' })
         .expect(200);
     });
 
@@ -149,6 +154,37 @@ describe('Profil (e2e)', () => {
       const after = await http().get('/api/v1/auth/me').set('Cookie', cookie).expect(200);
       expect(after.body.hasPassword).toBe(true);
       expect(await prisma.auditEvent.count({ where: { action: 'user.password.set' } })).toBe(1);
+    });
+  });
+
+  describe('vérification du numéro', () => {
+    it('envoie un code au numéro du compte, puis le marque comme vérifié', async () => {
+      const { cookie } = await createUser(app, { phone, phoneVerified: false });
+      await http().post('/api/v1/users/me/phone/request-code').set('Cookie', cookie).expect(202);
+      const res = await http()
+        .post('/api/v1/users/me/phone/verify')
+        .set('Cookie', cookie)
+        .send({ code: sms.lastCodeFor(phone) })
+        .expect(200);
+      expect(res.body.phoneVerified).toBe(true);
+      expect(await prisma.auditEvent.count({ where: { action: 'user.phone.verified' } })).toBe(1);
+    });
+
+    it('refuse un mauvais code', async () => {
+      const { cookie } = await createUser(app, { phone, phoneVerified: false });
+      await http().post('/api/v1/users/me/phone/request-code').set('Cookie', cookie).expect(202);
+      const res = await http()
+        .post('/api/v1/users/me/phone/verify')
+        .set('Cookie', cookie)
+        .send({ code: '000000' })
+        .expect(400);
+      expect(res.body.message).toBe('Code invalide ou expiré.');
+    });
+
+    it('répond 409 pour un numéro déjà vérifié, sans envoyer de SMS', async () => {
+      const { cookie } = await createUser(app, { phone });
+      await http().post('/api/v1/users/me/phone/request-code').set('Cookie', cookie).expect(409);
+      expect(sms.sent).toHaveLength(0);
     });
   });
 

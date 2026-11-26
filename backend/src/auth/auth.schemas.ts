@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { mobilePhoneSchema } from '../common/phone.js';
+import { mobilePhoneSchema, normalizeMobilePhone } from '../common/phone.js';
 
-const codeSchema = z
+export const codeSchema = z
   .string()
   .regex(/^\d{6}$/, 'le code contient 6 chiffres')
   .meta({ description: 'Code reçu par SMS', example: '482915' });
@@ -25,7 +25,7 @@ export const emailSchema = z
   .trim()
   .toLowerCase()
   .pipe(z.email('adresse e-mail invalide').max(254))
-  .meta({ description: 'Adresse e-mail (facultative)', example: 'rodrigue@example.com' });
+  .meta({ description: 'Adresse e-mail', example: 'rodrigue@example.com' });
 
 export const phoneRequestSchema = z
   .object({ phone: mobilePhoneSchema })
@@ -33,18 +33,41 @@ export const phoneRequestSchema = z
 
 export const signupSchema = z
   .object({
-    phone: mobilePhoneSchema,
-    code: codeSchema,
-    password: passwordSchema,
     firstName: nameSchema('Prénom', 'Rodrigue'),
     lastName: nameSchema('Nom', 'Houngbo'),
-    email: emailSchema.optional(),
+    email: emailSchema,
+    phone: mobilePhoneSchema,
+    password: passwordSchema,
   })
   .meta({ id: 'SignupRequest' });
 
+export type LoginIdentifier = { kind: 'email' | 'phone'; value: string };
+
+const loginIdentifierSchema = z
+  .string()
+  .trim()
+  .min(1, 'obligatoire')
+  .max(254)
+  .transform((value, ctx): LoginIdentifier => {
+    if (value.includes('@')) {
+      const email = emailSchema.safeParse(value);
+      if (email.success) return { kind: 'email', value: email.data };
+      ctx.addIssue({ code: 'custom', message: 'adresse e-mail invalide' });
+      return z.NEVER;
+    }
+    const phone = normalizeMobilePhone(value);
+    if (phone) return { kind: 'phone', value: phone };
+    ctx.addIssue({ code: 'custom', message: 'numéro de mobile invalide' });
+    return z.NEVER;
+  })
+  .meta({
+    description: 'Adresse e-mail ou numéro de mobile',
+    example: 'rodrigue@example.com',
+  });
+
 export const loginSchema = z
   .object({
-    phone: mobilePhoneSchema,
+    identifier: loginIdentifierSchema,
     password: z.string().min(1, 'obligatoire').max(128).meta({ example: 'MonVoyage2026!' }),
   })
   .meta({ id: 'LoginRequest' });
@@ -57,7 +80,9 @@ export const userProfileSchema = z
   .object({
     id: z.uuid(),
     phone: z.string().meta({ example: '+2290197000000' }),
-    email: z.string().nullable().meta({ example: 'rodrigue@example.com' }),
+    phoneVerified: z.boolean().meta({ description: 'Numéro confirmé par un code SMS' }),
+    email: z.string().meta({ example: 'rodrigue@example.com' }),
+    emailVerified: z.boolean().meta({ description: 'Adresse e-mail confirmée' }),
     firstName: z.string().meta({ example: 'Rodrigue' }),
     lastName: z.string().meta({ example: 'Houngbo' }),
     roles: z.array(z.enum(['RENTER', 'OWNER', 'ADMIN'])).meta({ example: ['RENTER'] }),
@@ -80,7 +105,6 @@ export type PasswordResetInput = z.output<typeof passwordResetSchema>;
 export const googleCompleteSchema = z
   .object({
     phone: mobilePhoneSchema,
-    code: codeSchema,
     firstName: nameSchema('Prénom (si Google ne le fournit pas)', 'Aïcha').optional(),
     lastName: nameSchema('Nom (si Google ne le fournit pas)', 'Dossou').optional(),
   })
@@ -90,11 +114,11 @@ export const googlePendingSchema = z
   .object({
     firstName: z.string().nullable().meta({ example: 'Aïcha' }),
     lastName: z.string().nullable().meta({ example: 'Dossou' }),
-    email: z.string().nullable().meta({ example: 'aicha@gmail.com' }),
+    email: z.string().meta({ example: 'aicha@gmail.com' }),
   })
   .meta({
     id: 'GooglePendingSignup',
-    description: 'Informations transmises par Google, en attente de vérification du téléphone',
+    description: 'Informations transmises par Google, en attente du numéro de téléphone',
   });
 
 export type GoogleCompleteInput = z.output<typeof googleCompleteSchema>;

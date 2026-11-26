@@ -111,7 +111,7 @@ describe('Administration des comptes (e2e)', () => {
     await http().get('/api/v1/auth/me').set('Cookie', target.cookie).expect(401);
     await http()
       .post('/api/v1/auth/login')
-      .send({ phone: '+2290197000000', password: DEFAULT_PASSWORD })
+      .send({ identifier: '+2290197000000', password: DEFAULT_PASSWORD })
       .expect(403);
 
     const event = await prisma.auditEvent.findFirstOrThrow({
@@ -130,7 +130,7 @@ describe('Administration des comptes (e2e)', () => {
       .expect(200);
     await http()
       .post('/api/v1/auth/login')
-      .send({ phone: '+2290197000000', password: DEFAULT_PASSWORD })
+      .send({ identifier: '+2290197000000', password: DEFAULT_PASSWORD })
       .expect(200);
   });
 

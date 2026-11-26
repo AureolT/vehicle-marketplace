@@ -15,6 +15,7 @@ const rawDefaults = {
   OTP_SECRET: validEnv.OTP_SECRET,
   SMS_PROVIDER: 'console' as const,
   FRONTEND_URL: 'http://localhost:3000',
+  TRUST_PROXY: 0,
 };
 
 describe('validateEnv', () => {
@@ -25,6 +26,7 @@ describe('validateEnv', () => {
       SWAGGER_ENABLED: true,
       SMS_PROVIDER: 'console',
       FRONTEND_URL: 'http://localhost:3000',
+      TRUST_PROXY: 0,
     });
   });
 

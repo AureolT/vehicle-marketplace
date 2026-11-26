@@ -19,7 +19,7 @@ export const OTP_POLICY = {
 const INVALID_CODE = 'Code invalide ou expiré.';
 
 const messages: Record<OtpPurpose, (code: string) => string> = {
-  SIGNUP: (code) =>
+  PHONE_VERIFICATION: (code) =>
     `Dohoun : votre code de vérification est ${code}. Il expire dans 10 minutes. Ne le communiquez à personne.`,
   PASSWORD_RESET: (code) =>
     `Dohoun : votre code de réinitialisation est ${code}. Il expire dans 10 minutes. Si vous n'avez rien demandé, ignorez ce message.`,
@@ -71,18 +71,6 @@ export class OtpService {
       metadata: { purpose },
     });
     return { expiresAt };
-  }
-
-  async notify({ phone, purpose, ipAddress }: OtpRequest, message: string): Promise<void> {
-    await this.enforceLimits(phone, purpose, ipAddress);
-    await this.sms.send(phone, message);
-    await this.audit.record({
-      action: 'otp.notice',
-      targetType: 'phone',
-      targetId: phone,
-      ipAddress,
-      metadata: { purpose },
-    });
   }
 
   async verify({ phone, purpose, code }: OtpRequest & { code: string }): Promise<string> {

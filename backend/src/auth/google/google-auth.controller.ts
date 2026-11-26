@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  HttpCode,
   HttpStatus,
   Logger,
   NotFoundException,
@@ -12,7 +11,6 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
-  ApiAcceptedResponse,
   ApiCreatedResponse,
   ApiFoundResponse,
   ApiOkResponse,
@@ -25,16 +23,14 @@ import type { Env } from '../../config/env.schema.js';
 import { contextOf } from '../auth.controller.js';
 import { type AuthenticatedRequest, Public } from '../auth.decorators.js';
 import {
-  codeRequestAcceptedSchema,
   type GoogleCompleteInput,
   googleCompleteSchema,
   googlePendingSchema,
-  phoneRequestSchema,
   userProfileSchema,
 } from '../auth.schemas.js';
 import { cookieOptions, setSessionCookie } from '../session-cookie.js';
 import type { AuthenticatedUser } from '../session.service.js';
-import { GOOGLE_FLOW, GoogleAuthService } from './google-auth.service.js';
+import { GOOGLE_FLOW, GoogleAuthService, GoogleCallbackError } from './google-auth.service.js';
 
 export const OAUTH_STATE_COOKIE = 'dohoun_oauth_state';
 export const GOOGLE_PENDING_COOKIE = 'dohoun_google_pending';
@@ -78,7 +74,7 @@ export class GoogleAuthController {
   @ApiOperation({
     summary: 'Retour de Google après authentification',
     description:
-      'Compte déjà lié : session ouverte puis redirection vers l’accueil. Sinon : redirection vers la vérification du téléphone. En cas d’erreur : redirection vers la page de connexion.',
+      'Compte déjà lié : session ouverte puis redirection vers l’accueil. Nouvelle adresse : redirection vers l’écran qui demande le téléphone. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte suspendu ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `compte-suspendu` ou `google`.',
   })
   @ApiFoundResponse({ description: 'Redirection vers l’application web' })
   async callback(@Req() request: AuthenticatedRequest, @Res() response: Response): Promise<void> {
@@ -106,7 +102,7 @@ export class GoogleAuthController {
       response.redirect(HttpStatus.FOUND, `${this.frontendUrl}/inscription/google`);
     } catch (error) {
       this.logger.warn(`Échec de la connexion Google : ${(error as Error).message}`);
-      const reason = (error as { status?: number }).status === 403 ? 'compte-suspendu' : 'google';
+      const reason = error instanceof GoogleCallbackError ? error.reason : 'google';
       response.redirect(HttpStatus.FOUND, `${this.frontendUrl}/connexion?erreur=${reason}`);
     }
   }
@@ -115,7 +111,7 @@ export class GoogleAuthController {
   @ApiOperation({
     summary: 'Consulter l’inscription Google en attente',
     description:
-      'Nom et e-mail transmis par Google, pour pré-remplir l’écran de vérification du téléphone.',
+      'Nom et e-mail transmis par Google, pour pré-remplir l’écran qui demande le téléphone.',
   })
   @ApiOkResponse({ description: 'Inscription en attente', standardSchema: googlePendingSchema })
   @ApiErrorResponses(404)
@@ -125,32 +121,14 @@ export class GoogleAuthController {
     return { firstName: pending.firstName, lastName: pending.lastName, email: pending.email };
   }
 
-  @Post('request-code')
-  @HttpCode(HttpStatus.ACCEPTED)
-  @ApiOperation({
-    summary: 'Recevoir un code pour vérifier le téléphone après Google',
-    description: 'Nécessite une connexion Google en attente (cookie posé au retour de Google).',
-  })
-  @ApiAcceptedResponse({
-    description: 'Demande prise en compte',
-    standardSchema: codeRequestAcceptedSchema,
-  })
-  @ApiErrorResponses(400, 429)
-  requestCode(
-    @Body({ schema: phoneRequestSchema }) body: { phone: string },
-    @Req() request: AuthenticatedRequest,
-  ) {
-    return this.google.requestPhoneCode(this.pendingToken(request), body.phone, contextOf(request));
-  }
-
   @Post('complete')
   @ApiOperation({
-    summary: 'Finaliser la connexion Google avec le code SMS',
+    summary: 'Finaliser l’inscription avec Google',
     description:
-      'Si le numéro a déjà un compte, le compte Google y est rattaché ; sinon un compte locataire sans mot de passe est créé. Ouvre une session.',
+      'Crée un compte locataire sans mot de passe, avec l’adresse vérifiée par Google et le numéro saisi (à vérifier par SMS depuis le compte). Ouvre une session. 409 si le numéro ou l’adresse est déjà utilisé.',
   })
   @ApiCreatedResponse({ description: 'Session ouverte', standardSchema: userProfileSchema })
-  @ApiErrorResponses(400, 403, 409)
+  @ApiErrorResponses(400, 409)
   async complete(
     @Body({ schema: googleCompleteSchema }) body: GoogleCompleteInput,
     @Req() request: AuthenticatedRequest,

@@ -3,16 +3,18 @@ import { parseArgs } from 'node:util';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module.js';
 import { AuditService } from '../audit/audit.service.js';
+import { emailSchema } from '../auth/auth.schemas.js';
 import { PasswordService } from '../auth/password.service.js';
 import { normalizeMobilePhone } from '../common/phone.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 const usage =
-  'Usage : pnpm --filter backend admin:create --phone "01 97 00 00 00" --first-name Prénom --last-name Nom';
+  'Usage : pnpm --filter backend admin:create --phone "01 97 00 00 00" --email adresse@example.com --first-name Prénom --last-name Nom';
 
 const { values } = parseArgs({
   options: {
     phone: { type: 'string' },
+    email: { type: 'string' },
     'first-name': { type: 'string' },
     'last-name': { type: 'string' },
   },
@@ -51,8 +53,12 @@ try {
   } else {
     const firstName = values['first-name']?.trim();
     const lastName = values['last-name']?.trim();
-    if (!firstName || !lastName) {
-      console.error(`Prénom et nom obligatoires pour créer un compte.\n${usage}`);
+    const email = emailSchema.safeParse(values.email ?? '');
+    if (!firstName || !lastName || !email.success) {
+      console.error(`Prénom, nom et e-mail valide obligatoires pour créer un compte.\n${usage}`);
+      process.exitCode = 1;
+    } else if ((await prisma.user.count({ where: { email: email.data } })) > 0) {
+      console.error('Cette adresse e-mail est déjà utilisée par un autre compte.');
       process.exitCode = 1;
     } else {
       const password = randomBytes(18).toString('base64url');
@@ -60,6 +66,7 @@ try {
         data: {
           phone,
           phoneVerifiedAt: new Date(),
+          email: email.data,
           passwordHash: await app.get(PasswordService).hash(password),
           firstName,
           lastName,
@@ -76,6 +83,7 @@ try {
       });
       console.log('Compte administrateur créé.');
       console.log(`  Numéro : ${phone}`);
+      console.log(`  E-mail : ${email.data}`);
       console.log(`  Mot de passe provisoire : ${password}`);
       console.log('Ce mot de passe ne sera plus affiché : changez-le dès la première connexion.');
     }

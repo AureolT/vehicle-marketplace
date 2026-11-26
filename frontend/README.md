@@ -14,24 +14,53 @@ Application **Next.js 16** (App Router, React 19, TypeScript), mobile-first et �
 ## Démarrage
 
 ```bash
-# depuis la racine du dépôt
+# depuis la racine du dépôt, API démarrée (pnpm dev:backend, port 4000)
 pnpm install
+cp frontend/.env.example frontend/.env.local
 pnpm dev:frontend        # http://localhost:3000
 ```
 
-Le backend écoute aussi sur le port 3000 par défaut : pour lancer les deux, démarrer le frontend
-avec `pnpm dev:frontend -p 3100`.
+## Accès à l'API
+
+Le navigateur ne parle qu'au site : Next.js relaie `/api/*` vers l'API (`API_URL`, port 4000 en local).
+Une seule origine, donc le cookie de session reste `HttpOnly` et la connexion Google fonctionne sans
+configuration supplémentaire.
+
+- Client typé : `src/lib/api/client.ts` (`openapi-fetch`) et `call()`, qui distingue succès, erreur
+  de l'API et coupure réseau.
+- Types générés depuis la spécification Swagger : `src/lib/api/schema.ts` (ne pas modifier à la main).
+  Après une modification de l'API : `pnpm api:types` à la racine, puis commiter le fichier. La CI échoue
+  si les types ne correspondent plus à l'API.
+- Erreurs : `toFormErrors()` place chaque message de validation sous son champ.
+
+| Variable  | Défaut                  | Rôle                                        |
+| --------- | ----------------------- | ------------------------------------------- |
+| `API_URL` | `http://localhost:4000` | Adresse de l'API vue par le serveur Next.js |
+
+En production, un serveur frontal (nginx ou Caddy) placé devant le site transmet l'adresse IP des
+visiteurs ; l'API la lit avec `TRUST_PROXY=1` (voir `backend/README.md`).
+
+## Pages
+
+| Adresse                | Contenu                                                          |
+| ---------------------- | ---------------------------------------------------------------- |
+| `/connexion`           | Connexion (e-mail ou numéro + mot de passe, ou Google)           |
+| `/inscription`         | Inscription en un formulaire (nom, e-mail, numéro, mot de passe) |
+| `/inscription/google`  | Saisie du numéro après Google                                    |
+| `/mot-de-passe-oublie` | Réinitialisation par code SMS                                    |
+| `/compte`              | Espace personnel, vérification du numéro par SMS                 |
 
 ## Scripts (`pnpm --filter frontend <script>` ou depuis `frontend/`)
 
-| Script                    | Rôle                                                    |
-| ------------------------- | ------------------------------------------------------- |
-| `dev`                     | Serveur de développement                                |
-| `build` / `start`         | Build de production puis exécution                      |
-| `lint`                    | ESLint                                                  |
-| `typecheck`               | Génère les types des routes (`next typegen`) puis `tsc` |
-| `format` / `format:check` | Prettier (écriture / vérification)                      |
-| `test` / `test:watch`     | Tests Vitest (`src/**/*.test.tsx`)                      |
+| Script                    | Rôle                                                         |
+| ------------------------- | ------------------------------------------------------------ |
+| `dev`                     | Serveur de développement                                     |
+| `build` / `start`         | Build de production puis exécution                           |
+| `lint`                    | ESLint                                                       |
+| `typecheck`               | Génère les types des routes (`next typegen`) puis `tsc`      |
+| `format` / `format:check` | Prettier (écriture / vérification)                           |
+| `test` / `test:watch`     | Tests Vitest (`src/**/*.test.tsx`)                           |
+| `api:types`               | Régénère les types de l'API depuis `../backend/openapi.json` |
 
 ## Conventions
 
@@ -41,7 +70,6 @@ avec `pnpm dev:frontend -p 3100`.
 - Sobriété en données : polices système (aucune police téléchargée), pages statiques quand c'est possible.
   Référence actuelle de la page d'accueil : HTML 2,5 Ko et JS 174 Ko (gzip).
 - Tests à côté des composants (`*.test.tsx`), requêtes par rôle accessible (`getByRole`).
-- Les types de l'API seront générés depuis `backend/openapi.json` (spécification Swagger).
 
 ## Télémétrie
 

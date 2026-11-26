@@ -141,6 +141,7 @@ export class AgencyInvitationsService {
   }
 
   async listMine(user: AuthenticatedUser) {
+    assertPhoneVerified(user);
     const invitations = await this.prisma.agencyInvitation.findMany({
       where: { phone: user.phone, ...pendingWhere(new Date()) },
       orderBy: { createdAt: 'desc' },
@@ -208,6 +209,7 @@ export class AgencyInvitationsService {
   }
 
   private async findMine(user: AuthenticatedUser, invitationId: string) {
+    assertPhoneVerified(user);
     const invitation = await this.prisma.agencyInvitation.findFirst({
       where: { id: invitationId, phone: user.phone, ...pendingWhere(new Date()) },
     });
@@ -233,5 +235,13 @@ export class AgencyInvitationsService {
       createdAt: invitation.createdAt,
       expiresAt: invitation.expiresAt,
     }));
+  }
+}
+
+// Les invitations visent un numéro : sans vérification, un compte ayant saisi le numéro d'autrui
+// pourrait rejoindre l'agence à sa place.
+function assertPhoneVerified(user: AuthenticatedUser): void {
+  if (!user.phoneVerified) {
+    throw new ForbiddenException('Vérifiez votre numéro de téléphone pour gérer vos invitations.');
   }
 }

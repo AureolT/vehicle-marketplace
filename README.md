@@ -60,15 +60,16 @@ Détails et commandes utiles : [`devops/docker/README.md`](devops/docker/README.
 pnpm install
 cp backend/.env.example backend/.env
 cp backend/.env.test.example backend/.env.test
-pnpm dev:backend          # http://localhost:3000/api/v1/health
+pnpm dev:backend          # API sur http://localhost:4000/api/v1/health
 ```
 
-Détails : [`backend/README.md`](backend/README.md). Documentation de l'API : http://localhost:3000/api/docs.
+Détails : [`backend/README.md`](backend/README.md). Documentation de l'API : http://localhost:4000/api/docs.
 
 ### Frontend (Next.js)
 
 ```bash
-pnpm dev:frontend -p 3100      # http://localhost:3100 (le port 3000 est pris par l'API)
+cp frontend/.env.example frontend/.env.local
+pnpm dev:frontend         # site sur http://localhost:3000 (relaie /api vers l'API)
 ```
 
 Détails : [`frontend/README.md`](frontend/README.md).

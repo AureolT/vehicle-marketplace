@@ -1,0 +1,60 @@
+import { TextField } from '@/components/ui/text-field';
+
+export function CodeField({ error }: { error?: string }) {
+  return (
+    <TextField
+      label="Code reçu par SMS"
+      name="code"
+      inputMode="numeric"
+      autoComplete="one-time-code"
+      pattern="\d{6}"
+      maxLength={6}
+      placeholder="6 chiffres"
+      required
+      error={error}
+    />
+  );
+}
+
+export function PhoneField({
+  error,
+  hint,
+  defaultValue,
+}: {
+  error?: string;
+  hint?: string;
+  defaultValue?: string;
+}) {
+  return (
+    <TextField
+      label="Numéro de téléphone"
+      name="phone"
+      type="tel"
+      inputMode="tel"
+      autoComplete="tel"
+      placeholder="01 97 00 00 00"
+      hint={hint}
+      defaultValue={defaultValue}
+      required
+      error={error}
+    />
+  );
+}
+
+export function GoogleLink() {
+  return (
+    <>
+      <div className="flex items-center gap-3 text-small text-secondary">
+        <span className="h-px flex-1 bg-subtle" />
+        ou
+        <span className="h-px flex-1 bg-subtle" />
+      </div>
+      <a
+        href="/api/v1/auth/google"
+        className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-strong bg-surface px-5 font-medium text-primary hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      >
+        Continuer avec Google
+      </a>
+    </>
+  );
+}

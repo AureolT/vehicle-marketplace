@@ -13,6 +13,7 @@
     "infra:ps": "docker compose -f devops/docker/docker-compose.yml ps -a",
     "dev:backend": "pnpm --filter backend start:dev",
     "dev:frontend": "pnpm --filter frontend dev",
+    "api:types": "pnpm --filter backend openapi:export && pnpm --filter frontend api:types",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",

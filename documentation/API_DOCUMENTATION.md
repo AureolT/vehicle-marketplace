@@ -7,9 +7,9 @@ Ce document décrit les conventions communes ; il ne recopie pas les routes.
 
 | Ressource                | URL (développement)                    |
 |--------------------------|----------------------------------------|
-| Interface Swagger        | http://localhost:3000/api/docs         |
-| Spécification JSON       | http://localhost:3000/api/docs-json    |
-| Spécification YAML       | http://localhost:3000/api/docs-yaml    |
+| Interface Swagger        | http://localhost:4000/api/docs         |
+| Spécification JSON       | http://localhost:4000/api/docs-json    |
+| Spécification YAML       | http://localhost:4000/api/docs-yaml    |
 
 Export hors serveur : `pnpm --filter backend openapi:export` écrit `backend/openapi.json`
 (produit aussi par la CI comme artefact ; le frontend peut en générer ses types).

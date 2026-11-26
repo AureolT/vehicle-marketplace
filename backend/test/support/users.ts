@@ -9,6 +9,8 @@ export const DEFAULT_PASSWORD = 'MonVoyage2026!';
 
 interface TestUserOptions {
   phone: string;
+  email?: string;
+  phoneVerified?: boolean;
   firstName?: string;
   lastName?: string;
   roles?: Role[];
@@ -20,7 +22,8 @@ export async function createUser(app: INestApplication, options: TestUserOptions
   const user = await app.get(PrismaService).user.create({
     data: {
       phone: options.phone,
-      phoneVerifiedAt: new Date(),
+      phoneVerifiedAt: options.phoneVerified === false ? null : new Date(),
+      email: options.email ?? `compte${options.phone.replace(/\D/g, '')}@example.com`,
       passwordHash: password ? await app.get(PasswordService).hash(password) : null,
       firstName: options.firstName ?? 'Rodrigue',
       lastName: options.lastName ?? 'Houngbo',

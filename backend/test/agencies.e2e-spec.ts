@@ -148,6 +148,22 @@ describe('Comptes Agence (e2e)', () => {
       expect(members.body.map((m: { role: string }) => m.role)).toEqual(['MANAGER', 'STAFF']);
     });
 
+    it('exige un numéro vérifié pour voir et accepter ses invitations', async () => {
+      const agencyId = await createAgency();
+      await prisma.user.update({ where: { id: staff.id }, data: { phoneVerifiedAt: null } });
+      const invitation = await http()
+        .post(`/api/v1/agencies/${agencyId}/invitations`)
+        .set('Cookie', manager.cookie)
+        .send({ phone: STAFF_PHONE, role: 'STAFF' })
+        .expect(201);
+      await http().get('/api/v1/agency-invitations').set('Cookie', staff.cookie).expect(403);
+      await http()
+        .post(`/api/v1/agency-invitations/${invitation.body.id}/accept`)
+        .set('Cookie', staff.cookie)
+        .expect(403);
+      expect(await prisma.agencyMember.count({ where: { userId: staff.id } })).toBe(0);
+    });
+
     it('n’accepte une invitation qu’une seule fois et seulement par le bon numéro', async () => {
       const agencyId = await createAgency();
       const invitation = await http()

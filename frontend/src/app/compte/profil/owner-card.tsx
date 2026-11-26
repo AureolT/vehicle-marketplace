@@ -1,0 +1,49 @@
+'use client';
+
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { FormAlert } from '@/components/ui/form-alert';
+import { api, call } from '@/lib/api/client';
+import { toFormErrors } from '@/lib/api/errors';
+import { useCurrentUser } from '@/lib/current-user';
+
+export function OwnerCard() {
+  const { user, setUser } = useCurrentUser();
+  const [error, setError] = useState<string | undefined>();
+  const [busy, setBusy] = useState(false);
+  const isOwner = user.roles.includes('OWNER');
+
+  async function becomeOwner() {
+    setBusy(true);
+    const result = await call(api.POST('/api/v1/users/me/roles/owner'));
+    setBusy(false);
+    if (result.ok) setUser(result.data);
+    else setError(toFormErrors(result.error).form);
+  }
+
+  return (
+    <Card
+      title="Propriétaire"
+      description={
+        isOwner
+          ? 'Vous pouvez proposer vos véhicules à la location. La publication demandera la vérification de votre identité.'
+          : 'Proposez vos véhicules à la location, en plus de louer ceux des autres.'
+      }
+    >
+      {error && <FormAlert>{error}</FormAlert>}
+      {isOwner ? (
+        <FormAlert tone="success">Vous êtes propriétaire.</FormAlert>
+      ) : (
+        <Button
+          variant="accent"
+          className="w-fit"
+          onClick={() => void becomeOwner()}
+          loading={busy}
+        >
+          Devenir propriétaire
+        </Button>
+      )}
+    </Card>
+  );
+}

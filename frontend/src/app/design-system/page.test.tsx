@@ -2,12 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import DesignSystemPage from './page';
 
-vi.mock('next/navigation', () => ({
-  notFound: () => {
-    throw new Error('NEXT_NOT_FOUND');
-  },
-}));
-
 describe('Page design system', () => {
   afterEach(() => {
     vi.unstubAllEnvs();

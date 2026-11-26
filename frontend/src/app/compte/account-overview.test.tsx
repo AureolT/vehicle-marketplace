@@ -1,40 +1,27 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CurrentUserProvider } from '@/lib/current-user';
 import { mockApi } from '@/test/api-mock';
+import { navigation, router } from '@/test/navigation';
+import { renderWithUser, testUser } from '@/test/render-with-user';
 import { AccountOverview } from './account-overview';
-
-const replace = vi.fn();
-const router = { push: vi.fn(), replace };
-vi.mock('next/navigation', () => ({ useRouter: () => router }));
-
-const user = {
-  id: '0196a0f8-5a3e-7c39-9d1e-2b4f6a8c0e12',
-  phone: '+2290197000000',
-  phoneVerified: false,
-  email: 'aicha@example.com',
-  emailVerified: false,
-  firstName: 'Aïcha',
-  lastName: 'Dossou',
-  roles: ['RENTER'],
-  hasPassword: true,
-  createdAt: '2026-11-26T08:00:00.000Z',
-};
 
 describe('Page compte', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('fait vérifier le numéro par code SMS, puis le marque comme vérifié', async () => {
-    const { calls } = mockApi({
-      'GET /api/v1/auth/me': { status: 200, body: user },
-      'POST /api/v1/users/me/phone/request-code': { status: 202, body: { message: 'ok' } },
-      'POST /api/v1/users/me/phone/verify': {
-        status: 200,
-        body: { ...user, phoneVerified: true },
+    const { calls } = await renderWithUser(<AccountOverview />, {
+      user: { phoneVerified: false },
+      replies: {
+        'POST /api/v1/users/me/phone/request-code': { status: 202, body: { message: 'ok' } },
+        'POST /api/v1/users/me/phone/verify': {
+          status: 200,
+          body: { ...testUser, phoneVerified: true },
+        },
       },
     });
-    render(<AccountOverview />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Recevoir un code par SMS' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Recevoir un code par SMS' }));
     fireEvent.change(await screen.findByLabelText(/Code reçu par SMS/), {
       target: { value: '482915' },
     });
@@ -52,14 +39,21 @@ describe('Page compte', () => {
     expect(screen.getAllByText('Vérifié')).toHaveLength(1);
   });
 
-  it('renvoie vers la connexion sans session', async () => {
+  it('renvoie vers la connexion sans session, en mémorisant la page demandée', async () => {
+    navigation.pathname = '/compte/agences';
     mockApi({
       'GET /api/v1/auth/me': {
         status: 401,
         body: { statusCode: 401, error: 'Unauthorized', message: 'Authentification requise.' },
       },
     });
-    render(<AccountOverview />);
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/connexion?suite=/compte'));
+    render(
+      <CurrentUserProvider>
+        <AccountOverview />
+      </CurrentUserProvider>,
+    );
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith('/connexion?suite=%2Fcompte%2Fagences'),
+    );
   });
 });

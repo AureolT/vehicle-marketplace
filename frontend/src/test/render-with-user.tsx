@@ -1,0 +1,38 @@
+import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import type { UserProfile } from '@/lib/api/client';
+import { CurrentUserProvider } from '@/lib/current-user';
+import { mockApi } from './api-mock';
+
+export const testUser: UserProfile = {
+  id: '0196a0f8-5a3e-7c39-9d1e-2b4f6a8c0e12',
+  phone: '+2290197000000',
+  phoneVerified: true,
+  email: 'aicha@example.com',
+  emailVerified: false,
+  firstName: 'Aïcha',
+  lastName: 'Dossou',
+  roles: ['RENTER'],
+  hasPassword: true,
+  createdAt: '2026-11-26T08:00:00.000Z',
+};
+
+type Replies = Parameters<typeof mockApi>[0];
+
+export async function renderWithUser(
+  ui: ReactNode,
+  { user = {}, replies = {} }: { user?: Partial<UserProfile>; replies?: Replies } = {},
+) {
+  const api = mockApi({
+    'GET /api/v1/auth/me': { status: 200, body: { ...testUser, ...user } },
+    ...replies,
+  });
+  render(
+    <CurrentUserProvider>
+      <span data-testid="user-ready" hidden />
+      {ui}
+    </CurrentUserProvider>,
+  );
+  await screen.findByTestId('user-ready');
+  return api;
+}

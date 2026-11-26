@@ -3,6 +3,7 @@
 import { type FormEvent, useState } from 'react';
 import { CodeField } from '@/components/auth/auth-fields';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
 import { api, call, type UserProfile } from '@/lib/api/client';
 import { type FormErrors, toFormErrors } from '@/lib/api/errors';
@@ -51,18 +52,10 @@ export function PhoneVerification({
   }
 
   return (
-    <section
-      aria-labelledby="phone-verification-title"
-      className="flex flex-col gap-4 rounded-lg border border-default bg-surface p-5"
+    <Card
+      title="Vérifiez votre numéro"
+      description="Un numéro vérifié est demandé pour rejoindre une agence, réserver ou proposer un véhicule."
     >
-      <div className="flex flex-col gap-1">
-        <h2 id="phone-verification-title" className="text-h3">
-          Vérifiez votre numéro
-        </h2>
-        <p className="text-small text-secondary">
-          Un numéro vérifié sera demandé pour réserver ou proposer un véhicule.
-        </p>
-      </div>
       {notice && <FormAlert tone="info">{notice}</FormAlert>}
       {errors.form && <FormAlert>{errors.form}</FormAlert>}
       {codeSent ? (
@@ -86,6 +79,6 @@ export function PhoneVerification({
           Recevoir un code par SMS
         </Button>
       )}
-    </section>
+    </Card>
   );
 }

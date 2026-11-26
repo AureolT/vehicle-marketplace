@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
 import { SelectField } from '@/components/ui/select-field';
+import { useToast } from '@/components/ui/toast';
 import { type AgencyInvitation, api, call } from '@/lib/api/client';
 import { type FormErrors, toFormErrors } from '@/lib/api/errors';
 import { agencyRoleLabels, formatDate } from '@/lib/labels';
@@ -16,6 +17,7 @@ const roleOptions = [
 ];
 
 export function AgencyInvitations({ agencyId }: { agencyId: string }) {
+  const toast = useToast();
   const [invitations, setInvitations] = useState<AgencyInvitation[]>([]);
   const [errors, setErrors] = useState<FormErrors>({ fields: {} });
   const [notice, setNotice] = useState<string | null>(null);
@@ -67,6 +69,7 @@ export function AgencyInvitations({ agencyId }: { agencyId: string }) {
       setErrors({ fields: {}, form: toFormErrors(result.error).form });
       return;
     }
+    toast('Invitation annulée.', 'info');
     setInvitations((current) => current.filter((item) => item.id !== invitation.id));
   }
 

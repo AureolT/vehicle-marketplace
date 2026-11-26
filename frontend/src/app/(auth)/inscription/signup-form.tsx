@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { PasswordField } from '@/components/ui/password-field';
 import { TextField } from '@/components/ui/text-field';
+import { useToast } from '@/components/ui/toast';
 import { api, call } from '@/lib/api/client';
 import { type FormErrors, toFormErrors } from '@/lib/api/errors';
 
@@ -15,6 +16,7 @@ const fields = ['firstName', 'lastName', 'email', 'phone', 'password'] as const;
 
 export function SignupForm() {
   const router = useRouter();
+  const toast = useToast();
   const [errors, setErrors] = useState<FormErrors>({ fields: {} });
   const [pending, setPending] = useState(false);
 
@@ -35,6 +37,7 @@ export function SignupForm() {
       }),
     );
     if (result.ok) {
+      toast(`Bienvenue sur Dohoun, ${result.data.firstName} ! Votre compte est créé.`);
       router.push('/compte');
       return;
     }

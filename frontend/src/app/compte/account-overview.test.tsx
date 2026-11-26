@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CurrentUserProvider } from '@/lib/current-user';
 import { mockApi } from '@/test/api-mock';
 import { navigation, router } from '@/test/navigation';
+import { renderWithToasts } from '@/test/render';
 import { renderWithUser, testUser } from '@/test/render-with-user';
 import { AccountOverview } from './account-overview';
 
@@ -37,6 +38,7 @@ describe('Page compte', () => {
     ]);
     expect(calls[2]?.body).toEqual({ code: '482915' });
     expect(screen.getAllByText('Vérifié')).toHaveLength(1);
+    expect(screen.getByText('Numéro vérifié.')).toBeVisible();
   });
 
   it('renvoie vers la connexion sans session, en mémorisant la page demandée', async () => {
@@ -47,7 +49,7 @@ describe('Page compte', () => {
         body: { statusCode: 401, error: 'Unauthorized', message: 'Authentification requise.' },
       },
     });
-    render(
+    renderWithToasts(
       <CurrentUserProvider>
         <AccountOverview />
       </CurrentUserProvider>,

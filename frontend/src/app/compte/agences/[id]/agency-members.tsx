@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
 import { SelectField } from '@/components/ui/select-field';
+import { useToast } from '@/components/ui/toast';
 import { type Agency, type AgencyMember, api, call } from '@/lib/api/client';
 import { toFormErrors } from '@/lib/api/errors';
 import { useCurrentUser } from '@/lib/current-user';
@@ -21,6 +22,7 @@ export function AgencyMembers({
   onMyRoleChanged: () => void;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const { user } = useCurrentUser();
   const [members, setMembers] = useState<AgencyMember[] | null>(null);
   const [error, setError] = useState<string | undefined>();
@@ -73,10 +75,12 @@ export function AgencyMembers({
       return;
     }
     if (leaving) {
+      toast(`Vous avez quitté ${agency.name}.`, 'info');
       router.push('/compte/agences');
       return;
     }
     setError(undefined);
+    toast(`${member.firstName} ${member.lastName} a été retiré de l’agence.`, 'info');
     setMembers((current) => (current ?? []).filter((item) => item.userId !== member.userId));
   }
 

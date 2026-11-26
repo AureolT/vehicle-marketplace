@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { VerifiedBadge } from '@/components/ui/verified-badge';
+import { useToast } from '@/components/ui/toast';
 import { api, call } from '@/lib/api/client';
 import { useCurrentUser } from '@/lib/current-user';
 import { roleLabels } from '@/lib/labels';
@@ -12,12 +13,14 @@ import { PhoneVerification } from './phone-verification';
 
 export function AccountOverview() {
   const router = useRouter();
+  const toast = useToast();
   const { user, setUser } = useCurrentUser();
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function logout() {
     setLoggingOut(true);
     await call(api.POST('/api/v1/auth/logout'));
+    toast('Vous êtes déconnecté. À bientôt !', 'info');
     router.push('/');
   }
 

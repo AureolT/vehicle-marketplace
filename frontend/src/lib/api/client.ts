@@ -22,3 +22,6 @@ export async function call<T>(
 
 export type UserProfile = components['schemas']['UserProfile'];
 export type ErrorResponse = components['schemas']['ErrorResponse'];
+export type Agency = components['schemas']['Agency'];
+export type AgencyMember = components['schemas']['AgencyMember'];
+export type AgencyInvitation = components['schemas']['AgencyInvitation'];

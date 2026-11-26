@@ -1,15 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockApi } from '@/test/api-mock';
+import { navigation, router } from '@/test/navigation';
 import { LoginForm } from './login-form';
-
-const push = vi.fn();
-let search = new URLSearchParams();
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push, replace: vi.fn() }),
-  useSearchParams: () => search,
-}));
 
 function fillAndSubmit(identifier: string, password: string) {
   fireEvent.change(screen.getByLabelText(/E-mail ou téléphone/), {
@@ -20,11 +13,6 @@ function fillAndSubmit(identifier: string, password: string) {
 }
 
 describe('Formulaire de connexion', () => {
-  beforeEach(() => {
-    push.mockReset();
-    search = new URLSearchParams();
-  });
-
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -33,7 +21,7 @@ describe('Formulaire de connexion', () => {
     const { calls } = mockApi({ 'POST /api/v1/auth/login': { status: 200, body: {} } });
     render(<LoginForm />);
     fillAndSubmit('aicha@example.com', 'MonVoyage2026!');
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/compte'));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/compte'));
     expect(calls[0]?.body).toEqual({
       identifier: 'aicha@example.com',
       password: 'MonVoyage2026!',
@@ -42,10 +30,10 @@ describe('Formulaire de connexion', () => {
 
   it('revient sur la page demandée, mais jamais vers un autre site', async () => {
     mockApi({ 'POST /api/v1/auth/login': { status: 200, body: {} } });
-    search = new URLSearchParams('suite=//pirate.example');
+    navigation.search = new URLSearchParams('suite=//pirate.example');
     render(<LoginForm />);
     fillAndSubmit('01 97 00 00 00', 'MonVoyage2026!');
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/compte'));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/compte'));
   });
 
   it('affiche le message de l’API en cas d’identifiants incorrects', async () => {
@@ -64,7 +52,7 @@ describe('Formulaire de connexion', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Identifiant ou mot de passe incorrect.',
     );
-    expect(push).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('affiche l’erreur sous le champ concerné', async () => {
@@ -92,17 +80,17 @@ describe('Formulaire de connexion', () => {
     render(<LoginForm />);
     fillAndSubmit('01 97 00 00 00', 'MonVoyage2026!');
     expect(await screen.findByRole('alert')).toHaveTextContent(/Connexion impossible/);
-    expect(push).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('explique un échec du retour de Google', () => {
-    search = new URLSearchParams('erreur=compte-suspendu');
+    navigation.search = new URLSearchParams('erreur=compte-suspendu');
     render(<LoginForm />);
     expect(screen.getByRole('alert')).toHaveTextContent('Ce compte est suspendu');
   });
 
   it('invite à se connecter avec son mot de passe quand l’adresse Google a déjà un compte', () => {
-    search = new URLSearchParams('erreur=email-existant');
+    navigation.search = new URLSearchParams('erreur=email-existant');
     render(<LoginForm />);
     expect(screen.getByRole('alert')).toHaveTextContent('Connectez-vous avec votre mot de passe');
   });

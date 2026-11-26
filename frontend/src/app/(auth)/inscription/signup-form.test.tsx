@@ -1,10 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockApi } from '@/test/api-mock';
+import { router } from '@/test/navigation';
 import { SignupForm } from './signup-form';
-
-const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
 function fill(label: RegExp, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -20,7 +18,6 @@ function fillAndSubmit() {
 }
 
 describe('Formulaire d’inscription', () => {
-  beforeEach(() => push.mockReset());
   afterEach(() => vi.unstubAllGlobals());
 
   it('envoie toutes les informations en une fois, sans code SMS, puis ouvre le compte', async () => {
@@ -29,7 +26,7 @@ describe('Formulaire d’inscription', () => {
     expect(screen.queryByLabelText(/Code reçu par SMS/)).toBeNull();
     fillAndSubmit();
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/compte'));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/compte'));
     expect(calls).toHaveLength(1);
     expect(calls[0]?.body).toEqual({
       firstName: 'Aïcha',
@@ -59,7 +56,7 @@ describe('Formulaire d’inscription', () => {
       ),
     );
     expect(screen.getByLabelText(/^E-mail/)).toHaveAccessibleDescription(/Adresse e-mail invalide/);
-    expect(push).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('signale un numéro ou une adresse déjà utilisés', async () => {

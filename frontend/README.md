@@ -42,13 +42,16 @@ visiteurs ; l'API la lit avec `TRUST_PROXY=1` (voir `backend/README.md`).
 
 ## Pages
 
-| Adresse                | Contenu                                                          |
-| ---------------------- | ---------------------------------------------------------------- |
-| `/connexion`           | Connexion (e-mail ou numéro + mot de passe, ou Google)           |
-| `/inscription`         | Inscription en un formulaire (nom, e-mail, numéro, mot de passe) |
-| `/inscription/google`  | Saisie du numéro après Google                                    |
-| `/mot-de-passe-oublie` | Réinitialisation par code SMS                                    |
-| `/compte`              | Espace personnel, vérification du numéro par SMS                 |
+| Adresse                | Contenu                                                             |
+| ---------------------- | ------------------------------------------------------------------- |
+| `/connexion`           | Connexion (e-mail ou numéro + mot de passe, ou Google)              |
+| `/inscription`         | Inscription en un formulaire (nom, e-mail, numéro, mot de passe)    |
+| `/inscription/google`  | Saisie du numéro après Google                                       |
+| `/mot-de-passe-oublie` | Réinitialisation par code SMS                                       |
+| `/compte`              | Espace personnel (connexion exigée), vérification du numéro par SMS |
+| `/compte/profil`       | Nom, e-mail, mot de passe, devenir propriétaire                     |
+| `/compte/agences`      | Mes agences, création, invitations reçues                           |
+| `/compte/agences/[id]` | Fiche agence : informations, membres, invitations (gérant)          |
 
 ## Scripts (`pnpm --filter frontend <script>` ou depuis `frontend/`)
 

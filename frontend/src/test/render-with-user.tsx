@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import type { UserProfile } from '@/lib/api/client';
+import { ToastProvider } from '@/components/ui/toast';
 import { CurrentUserProvider } from '@/lib/current-user';
 import { mockApi } from './api-mock';
 
@@ -28,10 +29,12 @@ export async function renderWithUser(
     ...replies,
   });
   render(
-    <CurrentUserProvider>
-      <span data-testid="user-ready" hidden />
-      {ui}
-    </CurrentUserProvider>,
+    <ToastProvider>
+      <CurrentUserProvider>
+        <span data-testid="user-ready" hidden />
+        {ui}
+      </CurrentUserProvider>
+    </ToastProvider>,
   );
   await screen.findByTestId('user-ready');
   return api;

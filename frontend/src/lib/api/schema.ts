@@ -4,26 +4,6 @@
  */
 
 export interface paths {
-    "/api/v1/auth/signup/request-code": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Demander un code d'inscription par SMS
-         * @description Réponse identique que le numéro ait déjà un compte ou non. S'il en a un, le SMS invite à se connecter.
-         */
-        post: operations["AuthController_requestSignupCode_v1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/auth/signup": {
         parameters: {
             query?: never;
@@ -34,8 +14,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Créer un compte avec le code reçu par SMS
-         * @description Crée un compte locataire et ouvre une session (cookie httpOnly).
+         * Créer un compte
+         * @description Crée un compte locataire et ouvre une session (cookie httpOnly). Le numéro n'est pas encore vérifié : il le sera par SMS depuis le compte. Limité à 10 inscriptions par heure et par adresse IP.
          */
         post: operations["AuthController_signup_v1"];
         delete?: never;
@@ -54,8 +34,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Se connecter avec son numéro et son mot de passe
-         * @description Ouvre une session (cookie httpOnly). Bloqué temporairement après 5 échecs en 15 minutes.
+         * Se connecter avec son e-mail ou son numéro et son mot de passe
+         * @description Ouvre une session (cookie httpOnly). Bloqué temporairement après 5 échecs en 15 minutes pour un même identifiant.
          */
         post: operations["AuthController_login_v1"];
         delete?: never;
@@ -170,7 +150,7 @@ export interface paths {
         };
         /**
          * Retour de Google après authentification
-         * @description Compte déjà lié : session ouverte puis redirection vers l’accueil. Sinon : redirection vers la vérification du téléphone. En cas d’erreur : redirection vers la page de connexion.
+         * @description Compte déjà lié : session ouverte puis redirection vers l’accueil. Nouvelle adresse : redirection vers l’écran qui demande le téléphone. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte suspendu ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `compte-suspendu` ou `google`.
          */
         get: operations["GoogleAuthController_callback_v1"];
         put?: never;
@@ -190,31 +170,11 @@ export interface paths {
         };
         /**
          * Consulter l’inscription Google en attente
-         * @description Nom et e-mail transmis par Google, pour pré-remplir l’écran de vérification du téléphone.
+         * @description Nom et e-mail transmis par Google, pour pré-remplir l’écran qui demande le téléphone.
          */
         get: operations["GoogleAuthController_pending_v1"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/google/request-code": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Recevoir un code pour vérifier le téléphone après Google
-         * @description Nécessite une connexion Google en attente (cookie posé au retour de Google).
-         */
-        post: operations["GoogleAuthController_requestCode_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -231,8 +191,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Finaliser la connexion Google avec le code SMS
-         * @description Si le numéro a déjà un compte, le compte Google y est rattaché ; sinon un compte locataire sans mot de passe est créé. Ouvre une session.
+         * Finaliser l’inscription avec Google
+         * @description Crée un compte locataire sans mot de passe, avec l’adresse vérifiée par Google et le numéro saisi (à vérifier par SMS depuis le compte). Ouvre une session. 409 si le numéro ou l’adresse est déjà utilisé.
          */
         post: operations["GoogleAuthController_complete_v1"];
         delete?: never;
@@ -275,6 +235,43 @@ export interface paths {
          * @description Le mot de passe actuel est exigé si le compte en a un (compte Google : définition directe). Les autres sessions sont fermées ; la session courante est conservée. Bloqué après 5 erreurs en 15 minutes.
          */
         post: operations["UsersController_changePassword_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/phone/request-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recevoir un code pour vérifier son numéro
+         * @description Envoie un code par SMS au numéro du compte. Un numéro vérifié sera exigé pour réserver ou publier un véhicule, et pour accepter une invitation d’agence.
+         */
+        post: operations["UsersController_requestPhoneVerification_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/phone/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vérifier son numéro avec le code reçu par SMS */
+        post: operations["UsersController_verifyPhone_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -502,7 +499,7 @@ export interface paths {
         };
         /**
          * Lister mes invitations
-         * @description Invitations en attente adressées au numéro de mon compte.
+         * @description Invitations en attente adressées au numéro de mon compte. 403 si ce numéro n’est pas encore vérifié.
          */
         get: operations["AgencyInvitationsController_listMine_v1"];
         put?: never;
@@ -524,7 +521,7 @@ export interface paths {
         put?: never;
         /**
          * Accepter une invitation
-         * @description Je deviens membre de l’agence.
+         * @description Je deviens membre de l’agence. Numéro vérifié exigé.
          */
         post: operations["AgencyInvitationsController_accept_v1"];
         delete?: never;
@@ -542,7 +539,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Refuser une invitation */
+        /**
+         * Refuser une invitation
+         * @description Numéro vérifié exigé.
+         */
         post: operations["AgencyInvitationsController_decline_v1"];
         delete?: never;
         options?: never;
@@ -574,20 +574,59 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        PhoneRequest: {
+        SignupRequest: {
+            /**
+             * @description Prénom
+             * @example Rodrigue
+             */
+            firstName: string;
+            /**
+             * @description Nom
+             * @example Houngbo
+             */
+            lastName: string;
+            /**
+             * @description Adresse e-mail
+             * @example rodrigue@example.com
+             */
+            email: string;
             /**
              * @description Numéro de mobile, au format local béninois ou international
              * @example +2290197000000
              */
             phone: string;
+            /**
+             * @description Mot de passe (8 à 128 caractères)
+             * @example MonVoyage2026!
+             */
+            password: string;
         };
-        /**
-         * @example {
-         *       "message": "Si ce numéro peut recevoir un code, un SMS vient de lui être envoyé."
-         *     }
-         */
-        CodeRequestAccepted: {
-            message: string;
+        /** @description Profil de l'utilisateur connecté */
+        UserProfile: {
+            /** Format: uuid */
+            id: string;
+            /** @example +2290197000000 */
+            phone: string;
+            /** @description Numéro confirmé par un code SMS */
+            phoneVerified: boolean;
+            /** @example rodrigue@example.com */
+            email: string;
+            /** @description Adresse e-mail confirmée */
+            emailVerified: boolean;
+            /** @example Rodrigue */
+            firstName: string;
+            /** @example Houngbo */
+            lastName: string;
+            /**
+             * @example [
+             *       "RENTER"
+             *     ]
+             */
+            roles: ("RENTER" | "OWNER" | "ADMIN")[];
+            /** @description Faux pour un compte créé avec Google sans mot de passe */
+            hasPassword: boolean;
+            /** Format: date-time */
+            createdAt: string;
         };
         /** @description Format commun des réponses d'erreur de l'API */
         ErrorResponse: {
@@ -604,69 +643,29 @@ export interface components {
              */
             message: string | string[];
         };
-        SignupRequest: {
-            /**
-             * @description Numéro de mobile, au format local béninois ou international
-             * @example +2290197000000
-             */
-            phone: string;
-            /**
-             * @description Code reçu par SMS
-             * @example 482915
-             */
-            code: string;
-            /**
-             * @description Mot de passe (8 à 128 caractères)
-             * @example MonVoyage2026!
-             */
-            password: string;
-            /**
-             * @description Prénom
-             * @example Rodrigue
-             */
-            firstName: string;
-            /**
-             * @description Nom
-             * @example Houngbo
-             */
-            lastName: string;
-            /**
-             * @description Adresse e-mail (facultative)
-             * @example rodrigue@example.com
-             */
-            email?: string;
-        };
-        /** @description Profil de l'utilisateur connecté */
-        UserProfile: {
-            /** Format: uuid */
-            id: string;
-            /** @example +2290197000000 */
-            phone: string;
-            /** @example rodrigue@example.com */
-            email: string | null;
-            /** @example Rodrigue */
-            firstName: string;
-            /** @example Houngbo */
-            lastName: string;
-            /**
-             * @example [
-             *       "RENTER"
-             *     ]
-             */
-            roles: ("RENTER" | "OWNER" | "ADMIN")[];
-            /** @description Faux pour un compte créé avec Google sans mot de passe */
-            hasPassword: boolean;
-            /** Format: date-time */
-            createdAt: string;
-        };
         LoginRequest: {
             /**
+             * @description Adresse e-mail ou numéro de mobile
+             * @example rodrigue@example.com
+             */
+            identifier: string;
+            /** @example MonVoyage2026! */
+            password: string;
+        };
+        PhoneRequest: {
+            /**
              * @description Numéro de mobile, au format local béninois ou international
              * @example +2290197000000
              */
             phone: string;
-            /** @example MonVoyage2026! */
-            password: string;
+        };
+        /**
+         * @example {
+         *       "message": "Si ce numéro peut recevoir un code, un SMS vient de lui être envoyé."
+         *     }
+         */
+        CodeRequestAccepted: {
+            message: string;
         };
         PasswordResetRequest: {
             /**
@@ -685,14 +684,14 @@ export interface components {
              */
             password: string;
         };
-        /** @description Informations transmises par Google, en attente de vérification du téléphone */
+        /** @description Informations transmises par Google, en attente du numéro de téléphone */
         GooglePendingSignup: {
             /** @example Aïcha */
             firstName: string | null;
             /** @example Dossou */
             lastName: string | null;
             /** @example aicha@gmail.com */
-            email: string | null;
+            email: string;
         };
         GoogleCompleteRequest: {
             /**
@@ -700,11 +699,6 @@ export interface components {
              * @example +2290197000000
              */
             phone: string;
-            /**
-             * @description Code reçu par SMS
-             * @example 482915
-             */
-            code: string;
             /**
              * @description Prénom (si Google ne le fournit pas)
              * @example Aïcha
@@ -728,10 +722,10 @@ export interface components {
              */
             lastName?: string;
             /**
-             * @description Adresse e-mail ; `null` pour la retirer. Une nouvelle adresse est à vérifier.
+             * @description Adresse e-mail. Une nouvelle adresse est à vérifier.
              * @example rodrigue@example.com
              */
-            email?: string | null;
+            email?: string;
         };
         ChangePasswordRequest: {
             /**
@@ -744,6 +738,13 @@ export interface components {
              * @example MonVoyage2026!
              */
             newPassword: string;
+        };
+        VerifyPhoneRequest: {
+            /**
+             * @description Code reçu par SMS
+             * @example 482915
+             */
+            code: string;
         };
         AdminUserPage: {
             data: components["schemas"]["AdminUser"][];
@@ -759,8 +760,12 @@ export interface components {
             id: string;
             /** @example +2290197000000 */
             phone: string;
+            /** @description Numéro confirmé par un code SMS */
+            phoneVerified: boolean;
             /** @example rodrigue@example.com */
-            email: string | null;
+            email: string;
+            /** @description Adresse e-mail confirmée */
+            emailVerified: boolean;
             /** @example Rodrigue */
             firstName: string;
             /** @example Houngbo */
@@ -796,7 +801,7 @@ export interface components {
              */
             phone: string;
             /**
-             * @description Adresse e-mail (facultative)
+             * @description Adresse e-mail
              * @example rodrigue@example.com
              */
             email?: string;
@@ -836,7 +841,7 @@ export interface components {
              */
             phone?: string;
             /**
-             * @description Adresse e-mail (facultative)
+             * @description Adresse e-mail
              * @example rodrigue@example.com
              */
             email?: string | null;
@@ -976,48 +981,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    AuthController_requestSignupCode_v1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PhoneRequest"];
-            };
-        };
-        responses: {
-            /** @description Demande prise en compte */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CodeRequestAccepted"];
-                };
-            };
-            /** @description Requête invalide */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Trop de requêtes */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     AuthController_signup_v1: {
         parameters: {
             query?: never;
@@ -1051,6 +1014,15 @@ export interface operations {
             };
             /** @description Conflit avec l’état actuel de la ressource */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1323,48 +1295,6 @@ export interface operations {
             };
         };
     };
-    GoogleAuthController_requestCode_v1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PhoneRequest"];
-            };
-        };
-        responses: {
-            /** @description Demande prise en compte */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CodeRequestAccepted"];
-                };
-            };
-            /** @description Requête invalide */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Trop de requêtes */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     GoogleAuthController_complete_v1: {
         parameters: {
             query?: never;
@@ -1389,15 +1319,6 @@ export interface operations {
             };
             /** @description Requête invalide */
             400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Accès refusé */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1507,6 +1428,104 @@ export interface operations {
             };
             /** @description Trop de requêtes */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    UsersController_requestPhoneVerification_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code envoyé */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeRequestAccepted"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    UsersController_verifyPhone_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyPhoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Numéro vérifié */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserProfile"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2272,6 +2291,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     AgencyInvitationsController_accept_v1: {
@@ -2372,6 +2400,15 @@ export interface operations {
             };
             /** @description Authentification requise */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

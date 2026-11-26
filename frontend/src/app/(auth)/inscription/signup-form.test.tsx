@@ -6,93 +6,91 @@ import { SignupForm } from './signup-form';
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
-const codeSent = {
-  status: 202,
-  body: { message: 'Si ce numéro peut recevoir un code, un SMS vient de lui être envoyé.' },
-};
-
-async function requestCode(phone = '01 97 00 00 00') {
-  fireEvent.change(screen.getByLabelText(/Numéro de téléphone/), { target: { value: phone } });
-  fireEvent.click(screen.getByRole('button', { name: 'Recevoir le code' }));
-  await screen.findByLabelText(/Code reçu par SMS/);
-}
-
 function fill(label: RegExp, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+function fillAndSubmit() {
+  fill(/^Prénom/, 'Aïcha');
+  fill(/^Nom/, 'Dossou');
+  fill(/^E-mail/, 'aicha@example.com');
+  fill(/Numéro de téléphone/, '01 97 00 00 00');
+  fill(/Mot de passe/, 'MonVoyage2026!');
+  fireEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }));
 }
 
 describe('Formulaire d’inscription', () => {
   beforeEach(() => push.mockReset());
   afterEach(() => vi.unstubAllGlobals());
 
-  it('demande le code, puis crée le compte avec les informations saisies', async () => {
-    const { calls } = mockApi({
-      'POST /api/v1/auth/signup/request-code': codeSent,
-      'POST /api/v1/auth/signup': { status: 201, body: {} },
-    });
+  it('envoie toutes les informations en une fois, sans code SMS, puis ouvre le compte', async () => {
+    const { calls } = mockApi({ 'POST /api/v1/auth/signup': { status: 201, body: {} } });
     render(<SignupForm />);
-    await requestCode();
-    expect(screen.getByRole('status')).toHaveTextContent('un SMS vient de lui être envoyé');
-
-    fill(/Code reçu par SMS/, '482915');
-    fill(/^Prénom/, 'Aïcha');
-    fill(/^Nom/, 'Dossou');
-    fill(/Mot de passe/, 'MonVoyage2026!');
-    fireEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }));
+    expect(screen.queryByLabelText(/Code reçu par SMS/)).toBeNull();
+    fillAndSubmit();
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/compte'));
-    expect(calls[1]?.body).toEqual({
-      phone: '01 97 00 00 00',
-      code: '482915',
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.body).toEqual({
       firstName: 'Aïcha',
       lastName: 'Dossou',
+      email: 'aicha@example.com',
+      phone: '01 97 00 00 00',
       password: 'MonVoyage2026!',
     });
   });
 
-  it('reste sur la première étape si le numéro est refusé', async () => {
+  it('affiche chaque erreur sous le champ concerné', async () => {
     mockApi({
-      'POST /api/v1/auth/signup/request-code': {
+      'POST /api/v1/auth/signup': {
         status: 400,
         body: {
           statusCode: 400,
           error: 'Bad Request',
-          message: ['phone: numéro de mobile invalide'],
+          message: ['phone: numéro de mobile invalide', 'email: adresse e-mail invalide'],
         },
       },
     });
     render(<SignupForm />);
-    fireEvent.change(screen.getByLabelText(/Numéro de téléphone/), { target: { value: '123' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Recevoir le code' }));
+    fillAndSubmit();
     await waitFor(() =>
       expect(screen.getByLabelText(/Numéro de téléphone/)).toHaveAccessibleDescription(
         /Numéro de mobile invalide/,
       ),
     );
-    expect(screen.queryByLabelText(/Code reçu par SMS/)).toBeNull();
-  });
-
-  it('signale un code invalide sans quitter l’étape', async () => {
-    mockApi({
-      'POST /api/v1/auth/signup/request-code': codeSent,
-      'POST /api/v1/auth/signup': {
-        status: 400,
-        body: { statusCode: 400, error: 'Bad Request', message: 'Code invalide ou expiré.' },
-      },
-    });
-    render(<SignupForm />);
-    await requestCode();
-    fill(/Code reçu par SMS/, '000000');
-    fireEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Code invalide ou expiré.');
+    expect(screen.getByLabelText(/^E-mail/)).toHaveAccessibleDescription(/Adresse e-mail invalide/);
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('permet de corriger le numéro', async () => {
-    mockApi({ 'POST /api/v1/auth/signup/request-code': codeSent });
+  it('signale un numéro ou une adresse déjà utilisés', async () => {
+    mockApi({
+      'POST /api/v1/auth/signup': {
+        status: 409,
+        body: {
+          statusCode: 409,
+          error: 'Conflict',
+          message: 'Cette adresse e-mail est déjà utilisée.',
+        },
+      },
+    });
     render(<SignupForm />);
-    await requestCode();
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier le numéro' }));
-    expect(screen.getByLabelText(/Numéro de téléphone/)).toBeInTheDocument();
+    fillAndSubmit();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Cette adresse e-mail est déjà utilisée.',
+    );
+  });
+
+  it('permet d’afficher le mot de passe saisi', () => {
+    render(<SignupForm />);
+    fireEvent.click(screen.getByRole('button', { name: 'Afficher' }));
+    expect(screen.getByLabelText(/Mot de passe/)).toHaveAttribute('type', 'text');
+  });
+
+  it('propose aussi l’inscription avec Google', () => {
+    render(<SignupForm />);
+    expect(screen.getByRole('link', { name: 'Continuer avec Google' })).toHaveAttribute(
+      'href',
+      '/api/v1/auth/google',
+    );
   });
 });

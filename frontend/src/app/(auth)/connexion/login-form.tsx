@@ -3,8 +3,10 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
+import { GoogleLink } from '@/components/auth/auth-fields';
 import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
+import { PasswordField } from '@/components/ui/password-field';
 import { TextField } from '@/components/ui/text-field';
 import { api, call } from '@/lib/api/client';
 import { type FormErrors, safeRedirect, toFormErrors } from '@/lib/api/errors';
@@ -12,6 +14,10 @@ import { type FormErrors, safeRedirect, toFormErrors } from '@/lib/api/errors';
 const callbackErrors: Record<string, string> = {
   google: 'La connexion avec Google n’a pas abouti. Réessayez.',
   'compte-suspendu': 'Ce compte est suspendu. Contactez le support.',
+  'email-existant':
+    'Un compte Dohoun existe déjà avec cette adresse. Connectez-vous avec votre mot de passe.',
+  'email-non-verifie':
+    'Google n’a pas confirmé votre adresse e-mail. Inscrivez-vous avec le formulaire.',
 };
 
 export function LoginForm() {
@@ -28,7 +34,10 @@ export function LoginForm() {
     setPending(true);
     const result = await call(
       api.POST('/api/v1/auth/login', {
-        body: { phone: String(form.get('phone')), password: String(form.get('password')) },
+        body: {
+          identifier: String(form.get('identifier')),
+          password: String(form.get('password')),
+        },
       }),
     );
     if (result.ok) {
@@ -36,7 +45,7 @@ export function LoginForm() {
       return;
     }
     setPending(false);
-    setErrors(toFormErrors(result.error, ['phone', 'password']));
+    setErrors(toFormErrors(result.error, ['identifier', 'password']));
   }
 
   return (
@@ -54,19 +63,17 @@ export function LoginForm() {
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         {errors.form && <FormAlert>{errors.form}</FormAlert>}
         <TextField
-          label="Numéro de téléphone"
-          name="phone"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="01 97 00 00 00"
+          label="E-mail ou téléphone"
+          name="identifier"
+          autoComplete="username"
+          autoCapitalize="none"
+          placeholder="vous@exemple.com ou 01 97 00 00 00"
           required
-          error={errors.fields.phone}
+          error={errors.fields.identifier}
         />
-        <TextField
+        <PasswordField
           label="Mot de passe"
           name="password"
-          type="password"
           autoComplete="current-password"
           required
           error={errors.fields.password}
@@ -82,18 +89,7 @@ export function LoginForm() {
         </Button>
       </form>
 
-      <div className="flex items-center gap-3 text-small text-secondary">
-        <span className="h-px flex-1 bg-subtle" />
-        ou
-        <span className="h-px flex-1 bg-subtle" />
-      </div>
-
-      <a
-        href="/api/v1/auth/google"
-        className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-strong bg-surface px-5 font-medium text-primary hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-      >
-        Continuer avec Google
-      </a>
+      <GoogleLink />
 
       <p className="text-center text-small text-secondary">
         Pas encore de compte ?{' '}

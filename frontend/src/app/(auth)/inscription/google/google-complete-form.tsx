@@ -3,21 +3,19 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
-import { CodeField, PhoneField } from '@/components/auth/auth-fields';
+import { PhoneField } from '@/components/auth/auth-fields';
 import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { TextField } from '@/components/ui/text-field';
 import { api, call } from '@/lib/api/client';
 import { type FormErrors, toFormErrors } from '@/lib/api/errors';
 
-type Pending = { firstName: string | null; lastName: string | null; email: string | null };
-const noErrors: FormErrors = { fields: {} };
+type Pending = { firstName: string | null; lastName: string | null; email: string };
 
 export function GoogleCompleteForm() {
   const router = useRouter();
   const [pending, setPending] = useState<Pending | null | 'expired'>(null);
-  const [phone, setPhone] = useState<string | null>(null);
-  const [errors, setErrors] = useState<FormErrors>(noErrors);
+  const [errors, setErrors] = useState<FormErrors>({ fields: {} });
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -26,25 +24,8 @@ export function GoogleCompleteForm() {
     );
   }, []);
 
-  async function onPhoneSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const number = String(new FormData(event.currentTarget).get('phone'));
-    setBusy(true);
-    const result = await call(
-      api.POST('/api/v1/auth/google/request-code', { body: { phone: number } }),
-    );
-    setBusy(false);
-    if (!result.ok) {
-      setErrors(toFormErrors(result.error, ['phone']));
-      return;
-    }
-    setErrors(noErrors);
-    setPhone(number);
-  }
-
-  async function onCodeSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!phone) return;
     const form = new FormData(event.currentTarget);
     const firstName = String(form.get('firstName') ?? '').trim();
     const lastName = String(form.get('lastName') ?? '').trim();
@@ -52,8 +33,7 @@ export function GoogleCompleteForm() {
     const result = await call(
       api.POST('/api/v1/auth/google/complete', {
         body: {
-          phone,
-          code: String(form.get('code')),
+          phone: String(form.get('phone')),
           ...(firstName ? { firstName } : {}),
           ...(lastName ? { lastName } : {}),
         },
@@ -64,7 +44,7 @@ export function GoogleCompleteForm() {
       return;
     }
     setBusy(false);
-    setErrors(toFormErrors(result.error, ['code', 'firstName', 'lastName']));
+    setErrors(toFormErrors(result.error, ['phone', 'firstName', 'lastName']));
   }
 
   if (pending === null) {
@@ -86,48 +66,39 @@ export function GoogleCompleteForm() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-h1">Vérifiez votre téléphone</h1>
+        <h1 className="text-h1">Dernière étape</h1>
         <p className="text-body text-secondary">
           {pending.firstName ? `Bonjour ${pending.firstName}. ` : ''}
-          Pour la sécurité de tous, chaque compte Dohoun est lié à un numéro vérifié.
+          Indiquez votre numéro pour que propriétaires et locataires puissent vous joindre.
         </p>
       </div>
 
-      {phone === null ? (
-        <form onSubmit={onPhoneSubmit} className="flex flex-col gap-4" noValidate>
-          {errors.form && <FormAlert>{errors.form}</FormAlert>}
-          <PhoneField error={errors.fields.phone} />
-          <Button type="submit" fullWidth loading={busy}>
-            Recevoir le code
-          </Button>
-        </form>
-      ) : (
-        <form onSubmit={onCodeSubmit} className="flex flex-col gap-4" noValidate>
-          {errors.form && <FormAlert>{errors.form}</FormAlert>}
-          <CodeField error={errors.fields.code} />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
-              label="Prénom"
-              name="firstName"
-              autoComplete="given-name"
-              defaultValue={pending.firstName ?? ''}
-              required={needsName}
-              error={errors.fields.firstName}
-            />
-            <TextField
-              label="Nom"
-              name="lastName"
-              autoComplete="family-name"
-              defaultValue={pending.lastName ?? ''}
-              required={needsName}
-              error={errors.fields.lastName}
-            />
-          </div>
-          <Button type="submit" fullWidth loading={busy}>
-            Terminer
-          </Button>
-        </form>
-      )}
+      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+        {errors.form && <FormAlert>{errors.form}</FormAlert>}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            label="Prénom"
+            name="firstName"
+            autoComplete="given-name"
+            defaultValue={pending.firstName ?? ''}
+            required={needsName}
+            error={errors.fields.firstName}
+          />
+          <TextField
+            label="Nom"
+            name="lastName"
+            autoComplete="family-name"
+            defaultValue={pending.lastName ?? ''}
+            required={needsName}
+            error={errors.fields.lastName}
+          />
+        </div>
+        <TextField label="E-mail" name="email" value={pending.email} readOnly disabled />
+        <PhoneField error={errors.fields.phone} />
+        <Button type="submit" fullWidth loading={busy}>
+          Créer mon compte
+        </Button>
+      </form>
     </div>
   );
 }

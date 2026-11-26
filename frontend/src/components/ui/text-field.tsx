@@ -1,16 +1,18 @@
-import { useId, type InputHTMLAttributes } from 'react';
+import { type InputHTMLAttributes, type ReactNode, useId } from 'react';
 import { cx } from '@/lib/cx';
 
 export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   hint?: string;
   error?: string;
+  trailing?: ReactNode;
 }
 
 export function TextField({
   label,
   hint,
   error,
+  trailing,
   id,
   required,
   className,
@@ -33,19 +35,23 @@ export function TextField({
           </span>
         )}
       </label>
-      <input
-        id={inputId}
-        required={required}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className={cx(
-          'h-12 rounded-md border bg-surface px-4 text-body text-primary placeholder:text-secondary',
-          'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus',
-          'disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled',
-          error ? 'border-danger' : 'border-strong',
-        )}
-        {...props}
-      />
+      <div className="relative">
+        <input
+          id={inputId}
+          required={required}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          className={cx(
+            'h-12 w-full rounded-md border bg-surface px-4 text-body text-primary placeholder:text-secondary',
+            'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus',
+            'disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled',
+            error ? 'border-danger' : 'border-strong',
+            trailing ? 'pr-24' : undefined,
+          )}
+          {...props}
+        />
+        {trailing && <div className="absolute inset-y-0 right-2 flex items-center">{trailing}</div>}
+      </div>
       {hint && (
         <p id={hintId} className="text-small text-secondary">
           {hint}

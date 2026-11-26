@@ -6,7 +6,7 @@ import { type FormEvent, useState } from 'react';
 import { CodeField, PhoneField } from '@/components/auth/auth-fields';
 import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
-import { TextField } from '@/components/ui/text-field';
+import { PasswordField } from '@/components/ui/password-field';
 import { api, call } from '@/lib/api/client';
 import { type FormErrors, toFormErrors } from '@/lib/api/errors';
 
@@ -76,10 +76,9 @@ export function ResetPasswordForm() {
           {notice && <FormAlert tone="info">{notice}</FormAlert>}
           {errors.form && <FormAlert>{errors.form}</FormAlert>}
           <CodeField error={errors.fields.code} />
-          <TextField
+          <PasswordField
             label="Nouveau mot de passe"
             name="password"
-            type="password"
             autoComplete="new-password"
             hint="8 caractères minimum. Vos autres appareils seront déconnectés."
             required

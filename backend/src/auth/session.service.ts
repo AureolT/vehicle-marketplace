@@ -12,7 +12,9 @@ export interface RequestContext {
 export interface AuthenticatedUser {
   id: string;
   phone: string;
-  email: string | null;
+  phoneVerified: boolean;
+  email: string;
+  emailVerified: boolean;
   firstName: string;
   lastName: string;
   roles: Role[];
@@ -23,7 +25,9 @@ export interface AuthenticatedUser {
 export const userSelect = {
   id: true,
   phone: true,
+  phoneVerifiedAt: true,
   email: true,
+  emailVerifiedAt: true,
   firstName: true,
   lastName: true,
   status: true,
@@ -35,7 +39,9 @@ export const userSelect = {
 export function toAuthenticatedUser(user: {
   id: string;
   phone: string;
-  email: string | null;
+  phoneVerifiedAt: Date | null;
+  email: string;
+  emailVerifiedAt: Date | null;
   firstName: string;
   lastName: string;
   passwordHash: string | null;
@@ -45,7 +51,9 @@ export function toAuthenticatedUser(user: {
   return {
     id: user.id,
     phone: user.phone,
+    phoneVerified: user.phoneVerifiedAt !== null,
     email: user.email,
+    emailVerified: user.emailVerifiedAt !== null,
     firstName: user.firstName,
     lastName: user.lastName,
     roles: user.roles.map(({ role }) => role).sort(),

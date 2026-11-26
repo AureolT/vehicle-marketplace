@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, HttpStatus, Patch, Post, Req } from '@nestjs/common';
 import {
+  ApiAcceptedResponse,
   ApiCookieAuth,
   ApiNoContentResponse,
   ApiOkResponse,
@@ -8,7 +9,7 @@ import {
 } from '@nestjs/swagger';
 import { contextOf } from '../auth/auth.controller.js';
 import { type AuthenticatedRequest, CurrentUser } from '../auth/auth.decorators.js';
-import { userProfileSchema } from '../auth/auth.schemas.js';
+import { codeRequestAcceptedSchema, userProfileSchema } from '../auth/auth.schemas.js';
 import type { AuthenticatedUser } from '../auth/session.service.js';
 import { ApiErrorResponses } from '../common/http/api-error-responses.decorator.js';
 import {
@@ -16,6 +17,8 @@ import {
   changePasswordSchema,
   type UpdateProfileInput,
   updateProfileSchema,
+  type VerifyPhoneInput,
+  verifyPhoneSchema,
 } from './users.schemas.js';
 import { UsersService } from './users.service.js';
 
@@ -55,6 +58,38 @@ export class UsersController {
     @Req() request: AuthenticatedRequest,
   ): Promise<void> {
     await this.users.changePassword(user, request.sessionToken as string, body, contextOf(request));
+  }
+
+  @Post('phone/request-code')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({
+    summary: 'Recevoir un code pour vérifier son numéro',
+    description:
+      'Envoie un code par SMS au numéro du compte. Un numéro vérifié sera exigé pour réserver ou publier un véhicule, et pour accepter une invitation d’agence.',
+  })
+  @ApiAcceptedResponse({
+    description: 'Code envoyé',
+    standardSchema: codeRequestAcceptedSchema,
+  })
+  @ApiErrorResponses(401, 409, 429)
+  requestPhoneVerification(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.users.requestPhoneVerification(user, contextOf(request));
+  }
+
+  @Post('phone/verify')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Vérifier son numéro avec le code reçu par SMS' })
+  @ApiOkResponse({ description: 'Numéro vérifié', standardSchema: userProfileSchema })
+  @ApiErrorResponses(400, 401, 409)
+  verifyPhone(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body({ schema: verifyPhoneSchema }) body: VerifyPhoneInput,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.users.verifyPhone(user, body, contextOf(request));
   }
 
   @Post('roles/owner')

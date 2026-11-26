@@ -1,13 +1,13 @@
 import { z } from 'zod';
-import { emailSchema, nameSchema, passwordSchema } from '../auth/auth.schemas.js';
+import { codeSchema, emailSchema, nameSchema, passwordSchema } from '../auth/auth.schemas.js';
 
 export const updateProfileSchema = z
   .object({
     firstName: nameSchema('Prénom', 'Rodrigue').optional(),
     lastName: nameSchema('Nom', 'Houngbo').optional(),
-    email: emailSchema.nullable().optional().meta({
-      description: 'Adresse e-mail ; `null` pour la retirer. Une nouvelle adresse est à vérifier.',
-    }),
+    email: emailSchema
+      .optional()
+      .meta({ description: 'Adresse e-mail. Une nouvelle adresse est à vérifier.' }),
   })
   .refine((body) => Object.values(body).some((value) => value !== undefined), {
     message: 'au moins un champ à modifier',
@@ -24,5 +24,8 @@ export const changePasswordSchema = z
   })
   .meta({ id: 'ChangePasswordRequest' });
 
+export const verifyPhoneSchema = z.object({ code: codeSchema }).meta({ id: 'VerifyPhoneRequest' });
+
 export type UpdateProfileInput = z.output<typeof updateProfileSchema>;
 export type ChangePasswordInput = z.output<typeof changePasswordSchema>;
+export type VerifyPhoneInput = z.output<typeof verifyPhoneSchema>;

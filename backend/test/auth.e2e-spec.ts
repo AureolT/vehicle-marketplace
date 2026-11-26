@@ -1,5 +1,4 @@
 import type { INestApplication } from '@nestjs/common';
-import type { Redis } from 'ioredis';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -8,13 +7,14 @@ import { SESSION_COOKIE } from '../src/auth/auth.constants.js';
 import { CODE_SENT_MESSAGE } from '../src/auth/auth.service.js';
 import { errorResponseSchema } from '../src/common/http/error-response.schema.js';
 import { configureApp } from '../src/configure-app.js';
+import { OtpService } from '../src/otp/otp.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { REDIS } from '../src/redis/redis.constants.js';
 import { SmsSender } from '../src/sms/sms-sender.js';
 import { FakeSmsSender } from './support/fake-sms.sender.js';
 import { resetState } from './support/reset.js';
 
 const phone = '+2290197000000';
+const email = 'rodrigue@example.com';
 const password = 'MonVoyage2026!';
 const profile = { firstName: 'Rodrigue', lastName: 'Houngbo' };
 
@@ -26,14 +26,15 @@ describe('Authentification (e2e)', () => {
   const http = () => request(app.getHttpServer());
   const agent = () => request.agent(app.getHttpServer());
 
-  async function signUp(client = agent(), number = phone, extra: Record<string, string> = {}) {
-    await client.post('/api/v1/auth/signup/request-code').send({ phone: number }).expect(202);
-    const code = sms.lastCodeFor(number);
+  async function signUp(client = agent(), extra: Record<string, string> = {}) {
     const res = await client
       .post('/api/v1/auth/signup')
-      .send({ phone: number, code, password, ...profile, ...extra });
+      .send({ ...profile, email, phone, password, ...extra });
     return { client, res };
   }
+
+  const login = (identifier: string, secret = password) =>
+    http().post('/api/v1/auth/login').send({ identifier, password: secret });
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -56,13 +57,19 @@ describe('Authentification (e2e)', () => {
 
   describe('inscription', () => {
     it('crée un compte locataire et ouvre une session par cookie sécurisé', async () => {
-      const { client, res } = await signUp(agent(), phone, { email: ' Rodrigue@Example.COM ' });
+      const { client, res } = await signUp(agent(), {
+        email: ' Rodrigue@Example.COM ',
+        phone: '01 97 00 00 00',
+      });
       expect(res.status).toBe(201);
       expect(res.body).toMatchObject({
         phone,
-        email: 'rodrigue@example.com',
+        phoneVerified: false,
+        email,
+        emailVerified: false,
         ...profile,
         roles: ['RENTER'],
+        hasPassword: true,
       });
 
       const cookie = res.headers['set-cookie']?.[0] ?? '';
@@ -75,67 +82,75 @@ describe('Authentification (e2e)', () => {
 
       const user = await prisma.user.findUniqueOrThrow({ where: { phone } });
       expect(user.passwordHash).toMatch(/^\$argon2id\$/);
-      expect(user.phoneVerifiedAt).toBeInstanceOf(Date);
+      expect(user.phoneVerifiedAt).toBeNull();
+    });
+
+    it("n'envoie aucun SMS à l'inscription", async () => {
+      await signUp();
+      expect(sms.sent).toHaveLength(0);
     });
 
     it('conserve les accents des noms', async () => {
-      const { res } = await signUp(agent(), phone, { firstName: 'Aïcha', lastName: 'Houénou' });
+      const { res } = await signUp(agent(), { firstName: 'Aïcha', lastName: 'Houénou' });
       expect(res.status).toBe(201);
       expect(res.body).toMatchObject({ firstName: 'Aïcha', lastName: 'Houénou' });
-      const user = await prisma.user.findUniqueOrThrow({ where: { phone } });
-      expect(user.firstName).toBe('Aïcha');
     });
 
-    it('accepte un numéro saisi au format local', async () => {
-      await http()
-        .post('/api/v1/auth/signup/request-code')
-        .send({ phone: '01 97 00 00 00' })
-        .expect(202);
-      expect(sms.sent[0]?.to).toBe(phone);
-    });
-
-    it('répond de la même façon quand le numéro a déjà un compte, sans envoyer de code', async () => {
-      await signUp();
-      sms.clear();
-      await prisma.$executeRaw`DELETE FROM "otp_challenges"`;
-      await app.get<Redis>(REDIS).flushdb();
-
-      const res = await http().post('/api/v1/auth/signup/request-code').send({ phone }).expect(202);
-      expect(res.body).toEqual({ message: CODE_SENT_MESSAGE });
-      expect(sms.sent).toHaveLength(1);
-      expect(sms.sent[0]?.message).toContain('un compte existe déjà');
-      expect(sms.sent[0]?.message).not.toMatch(/\b\d{6}\b/);
-    });
-
-    it('refuse un code invalide', async () => {
-      await http().post('/api/v1/auth/signup/request-code').send({ phone }).expect(202);
+    it('liste les champs invalides ou manquants', async () => {
       const res = await http()
         .post('/api/v1/auth/signup')
-        .send({ phone, code: '000000', password, ...profile });
-      expect(res.status).toBe(400);
-      expect(await prisma.user.count()).toBe(0);
-    });
-
-    it('liste les champs invalides', async () => {
-      const res = await http()
-        .post('/api/v1/auth/signup')
-        .send({ phone: '123', code: 'abc', password: 'court', firstName: '' })
+        .send({ phone: '123', email: 'pas-une-adresse', password: 'court', firstName: '' })
         .expect(400);
       expect(errorResponseSchema.safeParse(res.body).success).toBe(true);
       expect(res.body.message).toEqual(
         expect.arrayContaining([
           'phone: numéro de mobile invalide',
-          'code: le code contient 6 chiffres',
+          'email: adresse e-mail invalide',
           'password: 8 caractères minimum',
+          'firstName: obligatoire',
         ]),
       );
     });
 
+    it("exige l'adresse e-mail", async () => {
+      const res = await http()
+        .post('/api/v1/auth/signup')
+        .send({ ...profile, phone, password })
+        .expect(400);
+      expect(res.body.message).toEqual([expect.stringMatching(/^email: /)]);
+    });
+
+    it('refuse un numéro déjà utilisé', async () => {
+      await signUp();
+      const { res } = await signUp(agent(), { email: 'autre@example.com' });
+      expect(res.status).toBe(409);
+      expect(res.body.message).toBe('Un compte existe déjà avec ce numéro.');
+    });
+
     it('refuse une adresse e-mail déjà utilisée', async () => {
-      await signUp(agent(), phone, { email: 'partage@example.com' });
-      const { res } = await signUp(agent(), '+2290197000001', { email: 'partage@example.com' });
+      await signUp();
+      const { res } = await signUp(agent(), {
+        phone: '+2290197000001',
+        email: 'RODRIGUE@example.com',
+      });
       expect(res.status).toBe(409);
       expect(res.body.message).toBe('Cette adresse e-mail est déjà utilisée.');
+    });
+
+    it('limite le nombre d’inscriptions par adresse IP', async () => {
+      for (let i = 0; i < 10; i++) {
+        await http()
+          .post('/api/v1/auth/signup')
+          .set('X-Forwarded-For', '41.85.160.12')
+          .send({ ...profile, password, email: `c${i}@example.com`, phone: `+22901970000${i}0` })
+          .expect(201);
+      }
+      const res = await http()
+        .post('/api/v1/auth/signup')
+        .set('X-Forwarded-For', '41.85.160.12')
+        .send({ ...profile, password, email: 'c10@example.com', phone: '+2290197000099' })
+        .expect(429);
+      expect(res.body.message).toMatch(/Trop d'inscriptions/);
     });
   });
 
@@ -144,54 +159,64 @@ describe('Authentification (e2e)', () => {
       await signUp();
     });
 
-    it('ouvre une session avec le bon mot de passe', async () => {
+    it('ouvre une session avec le numéro et le bon mot de passe', async () => {
       const client = agent();
-      const res = await client.post('/api/v1/auth/login').send({ phone, password }).expect(200);
+      const res = await client
+        .post('/api/v1/auth/login')
+        .send({ identifier: '01 97 00 00 00', password })
+        .expect(200);
       expect(res.body).toMatchObject({ phone, roles: ['RENTER'] });
       await client.get('/api/v1/auth/me').expect(200);
     });
 
-    it('renvoie le même message pour un mauvais mot de passe et un numéro inconnu', async () => {
-      const wrongPassword = await http()
-        .post('/api/v1/auth/login')
-        .send({ phone, password: 'MauvaisMotDePasse' })
-        .expect(401);
-      const unknownPhone = await http()
-        .post('/api/v1/auth/login')
-        .send({ phone: '+2290197009999', password })
-        .expect(401);
+    it("ouvre une session avec l'adresse e-mail, quelle que soit la casse", async () => {
+      const res = await login(' Rodrigue@EXAMPLE.com ').expect(200);
+      expect(res.body).toMatchObject({ email });
+    });
+
+    it('renvoie le même message pour un mauvais mot de passe et un identifiant inconnu', async () => {
+      const wrongPassword = await login(phone, 'MauvaisMotDePasse').expect(401);
+      const unknownPhone = await login('+2290197009999').expect(401);
+      const unknownEmail = await login('inconnu@example.com').expect(401);
       expect(wrongPassword.body).toEqual(unknownPhone.body);
-      expect(wrongPassword.body.message).toBe('Numéro ou mot de passe incorrect.');
+      expect(wrongPassword.body).toEqual(unknownEmail.body);
+      expect(wrongPassword.body.message).toBe('Identifiant ou mot de passe incorrect.');
+    });
+
+    it('signale un identifiant mal formé', async () => {
+      const notPhone = await login('123').expect(400);
+      expect(notPhone.body.message).toEqual(['identifier: numéro de mobile invalide']);
+      const notEmail = await login('rodrigue@').expect(400);
+      expect(notEmail.body.message).toEqual(['identifier: adresse e-mail invalide']);
     });
 
     it('bloque après 5 échecs, même avec le bon mot de passe ensuite', async () => {
-      for (let i = 0; i < 5; i++) {
-        await http().post('/api/v1/auth/login').send({ phone, password: 'Mauvais!' }).expect(401);
-      }
-      const res = await http().post('/api/v1/auth/login').send({ phone, password }).expect(429);
+      for (let i = 0; i < 5; i++) await login(email, 'Mauvais!').expect(401);
+      const res = await login(email).expect(429);
       expect(res.body.message).toMatch(/Trop de tentatives de connexion/);
     });
 
     it('refuse la connexion à un compte suspendu', async () => {
       await prisma.user.update({ where: { phone }, data: { status: 'SUSPENDED' } });
-      await http().post('/api/v1/auth/login').send({ phone, password }).expect(403);
+      await login(phone).expect(403);
     });
 
     it("enregistre l'adresse IP du visiteur transmise par l'intermédiaire de confiance", async () => {
       await http()
         .post('/api/v1/auth/login')
         .set('X-Forwarded-For', '41.85.160.12')
-        .send({ phone, password: 'Mauvais!' })
+        .send({ identifier: phone, password: 'Mauvais!' })
         .expect(401);
       const event = await prisma.auditEvent.findFirstOrThrow({
         where: { action: 'auth.login.failed' },
       });
       expect(event.ipAddress).toBe('41.85.160.12');
+      expect(event).toMatchObject({ targetType: 'phone', targetId: phone });
     });
 
     it("trace les connexions réussies et échouées dans le journal d'audit", async () => {
-      await http().post('/api/v1/auth/login').send({ phone, password: 'Mauvais!' }).expect(401);
-      await http().post('/api/v1/auth/login').send({ phone, password }).expect(200);
+      await login(phone, 'Mauvais!').expect(401);
+      await login(phone).expect(200);
       const actions = (await prisma.auditEvent.findMany({ orderBy: { createdAt: 'asc' } })).map(
         (event) => event.action,
       );
@@ -230,9 +255,8 @@ describe('Authentification (e2e)', () => {
   });
 
   describe('mot de passe oublié', () => {
-    it('réinitialise le mot de passe et révoque toutes les sessions', async () => {
+    it('réinitialise le mot de passe, révoque les sessions et vérifie le numéro', async () => {
       const { client } = await signUp();
-      sms.clear();
       await http().post('/api/v1/auth/password/request-code').send({ phone }).expect(202);
       const code = sms.lastCodeFor(phone);
 
@@ -242,11 +266,20 @@ describe('Authentification (e2e)', () => {
         .expect(204);
 
       await client.get('/api/v1/auth/me').expect(401);
-      await http().post('/api/v1/auth/login').send({ phone, password }).expect(401);
+      await login(phone).expect(401);
+      const res = await login(email, 'NouveauSecret2027').expect(200);
+      expect(res.body.phoneVerified).toBe(true);
+    });
+
+    it('débloque la connexion par e-mail après réinitialisation', async () => {
+      await signUp();
+      for (let i = 0; i < 5; i++) await login(email, 'Mauvais!').expect(401);
+      await http().post('/api/v1/auth/password/request-code').send({ phone }).expect(202);
       await http()
-        .post('/api/v1/auth/login')
-        .send({ phone, password: 'NouveauSecret2027' })
-        .expect(200);
+        .post('/api/v1/auth/password/reset')
+        .send({ phone, code: sms.lastCodeFor(phone), password: 'NouveauSecret2027' })
+        .expect(204);
+      await login(email, 'NouveauSecret2027').expect(200);
     });
 
     it('répond de la même façon pour un numéro sans compte, sans envoyer de SMS', async () => {
@@ -258,16 +291,12 @@ describe('Authentification (e2e)', () => {
       expect(sms.sent).toHaveLength(0);
     });
 
-    it("refuse un code d'inscription pour réinitialiser le mot de passe", async () => {
+    it('refuse un code de vérification du numéro pour réinitialiser le mot de passe', async () => {
       await signUp();
-      await prisma.$executeRaw`DELETE FROM "otp_challenges"`;
-      await app.get<Redis>(REDIS).flushdb();
-      sms.clear();
-      await http().post('/api/v1/auth/signup/request-code').send({ phone: '+2290197000001' });
-      const code = sms.lastCodeFor('+2290197000001');
+      await app.get(OtpService).request({ phone, purpose: 'PHONE_VERIFICATION' });
       await http()
         .post('/api/v1/auth/password/reset')
-        .send({ phone, code, password: 'NouveauSecret2027' })
+        .send({ phone, code: sms.lastCodeFor(phone), password: 'NouveauSecret2027' })
         .expect(400);
     });
   });

@@ -1,5 +1,4 @@
 import type { INestApplication } from '@nestjs/common';
-import type { Redis } from 'ioredis';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type TestAgent from 'supertest/lib/agent.js';
@@ -14,11 +13,9 @@ import { GoogleIdentityProvider } from '../src/auth/google/google-identity.provi
 import { errorResponseSchema } from '../src/common/http/error-response.schema.js';
 import { configureApp } from '../src/configure-app.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { REDIS } from '../src/redis/redis.constants.js';
-import { SmsSender } from '../src/sms/sms-sender.js';
 import { FakeGoogleProvider, VALID_GOOGLE_CODE } from './support/fake-google.provider.js';
-import { FakeSmsSender } from './support/fake-sms.sender.js';
 import { resetState } from './support/reset.js';
+import { createUser } from './support/users.js';
 
 const phone = '+2290197000000';
 
@@ -31,7 +28,6 @@ function cookieValue(setCookie: string[] | string | undefined, name: string): st
 describe('Connexion avec Google (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
-  const sms = new FakeSmsSender();
   const google = new FakeGoogleProvider();
 
   const agent = () => request.agent(app.getHttpServer());
@@ -42,17 +38,12 @@ describe('Connexion avec Google (e2e)', () => {
     return client.get(`/api/v1/auth/google/callback?code=${code}&state=${state}`).expect(302);
   }
 
-  async function completeWithPhone(client: TestAgent, extra: Record<string, string> = {}) {
-    await client.post('/api/v1/auth/google/request-code').send({ phone }).expect(202);
-    return client
-      .post('/api/v1/auth/google/complete')
-      .send({ phone, code: sms.lastCodeFor(phone), ...extra });
+  function completeWithPhone(client: TestAgent, extra: Record<string, string> = {}) {
+    return client.post('/api/v1/auth/google/complete').send({ phone, ...extra });
   }
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(SmsSender)
-      .useValue(sms)
       .overrideProvider(GoogleIdentityProvider)
       .useValue(google)
       .compile();
@@ -63,7 +54,6 @@ describe('Connexion avec Google (e2e)', () => {
 
   beforeEach(async () => {
     await resetState(app);
-    sms.clear();
     google.enabled = true;
     google.profile = {
       subject: 'google-sub-123',
@@ -86,7 +76,7 @@ describe('Connexion avec Google (e2e)', () => {
     expect(res.headers['set-cookie']?.[0]).toMatch(/HttpOnly/i);
   });
 
-  it('crée un compte après vérification du téléphone', async () => {
+  it('crée un compte avec l’adresse vérifiée par Google et le numéro saisi', async () => {
     const client = agent();
     const callback = await returnFromGoogle(client);
     expect(callback.headers.location).toBe('http://localhost:3000/inscription/google');
@@ -99,13 +89,16 @@ describe('Connexion avec Google (e2e)', () => {
       email: 'aicha@gmail.com',
     });
 
-    const res = await completeWithPhone(client);
+    const res = await completeWithPhone(client, { phone: '01 97 00 00 00' });
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
       phone,
+      phoneVerified: false,
       firstName: 'Aïcha',
       email: 'aicha@gmail.com',
+      emailVerified: true,
       roles: ['RENTER'],
+      hasPassword: false,
     });
     await client.get('/api/v1/auth/me').expect(200);
 
@@ -132,35 +125,31 @@ describe('Connexion avec Google (e2e)', () => {
     await second.get('/api/v1/auth/me').expect(200);
   });
 
-  it('rattache Google à un compte existant après vérification du numéro', async () => {
-    const existing = agent();
-    await existing.post('/api/v1/auth/signup/request-code').send({ phone }).expect(202);
-    await existing
-      .post('/api/v1/auth/signup')
-      .send({
-        phone,
-        code: sms.lastCodeFor(phone),
-        password: 'MonVoyage2026!',
-        firstName: 'Rodrigue',
-        lastName: 'Houngbo',
-      })
-      .expect(201);
-    const redis = app.get<Redis>(REDIS);
-    await redis.del(...(await redis.keys('cooldown:*')));
+  it('renvoie vers la connexion quand l’adresse Google appartient déjà à un compte', async () => {
+    await createUser(app, { phone: '+2290197000001', email: 'aicha@gmail.com' });
+    const client = agent();
+    const res = await returnFromGoogle(client);
+    expect(res.headers.location).toBe('http://localhost:3000/connexion?erreur=email-existant');
+    expect(cookieValue(res.headers['set-cookie'], GOOGLE_PENDING_COOKIE)).toBeUndefined();
+    expect(await prisma.authIdentity.count()).toBe(0);
+  });
 
+  it('refuse une adresse que Google n’a pas vérifiée', async () => {
+    google.profile = { ...google.profile, emailVerified: false };
+    const res = await returnFromGoogle(agent());
+    expect(res.headers.location).toBe('http://localhost:3000/connexion?erreur=email-non-verifie');
+  });
+
+  it('refuse un numéro déjà utilisé, sans rattacher Google au compte', async () => {
+    await createUser(app, { phone });
     const client = agent();
     await returnFromGoogle(client);
-    const res = await completeWithPhone(client);
-    expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ phone, firstName: 'Rodrigue' });
+    const res = await completeWithPhone(client).expect(409);
+    expect(res.body.message).toMatch(/Un compte existe déjà avec ce numéro/);
+    expect(await prisma.authIdentity.count()).toBe(0);
 
-    const user = await prisma.user.findUniqueOrThrow({
-      where: { phone },
-      include: { identities: true },
-    });
-    expect(user.passwordHash).toMatch(/^\$argon2id\$/);
-    expect(user.identities).toHaveLength(1);
-    expect(await prisma.user.count()).toBe(1);
+    const retry = await completeWithPhone(client, { phone: '+2290197000002' }).expect(201);
+    expect(retry.body).toMatchObject({ phone: '+2290197000002' });
   });
 
   it('refuse un state qui ne correspond pas au navigateur', async () => {
@@ -191,27 +180,24 @@ describe('Connexion avec Google (e2e)', () => {
     expect(res.headers.location).toBe('http://localhost:3000/connexion?erreur=google');
   });
 
-  it('exige une connexion Google en attente pour demander un code', async () => {
-    const res = await agent().post('/api/v1/auth/google/request-code').send({ phone }).expect(400);
+  it('exige une connexion Google en attente pour finaliser', async () => {
+    const res = await completeWithPhone(agent()).expect(400);
     expect(errorResponseSchema.safeParse(res.body).success).toBe(true);
-    expect(sms.sent).toHaveLength(0);
+    expect(await prisma.user.count()).toBe(0);
   });
 
-  it('demande le nom quand Google ne le fournit pas, sans consommer le code', async () => {
+  it('demande le nom quand Google ne le fournit pas', async () => {
     google.profile = { ...google.profile, firstName: null, lastName: null };
     const client = agent();
     await returnFromGoogle(client);
-    await client.post('/api/v1/auth/google/request-code').send({ phone }).expect(202);
-    const code = sms.lastCodeFor(phone);
 
-    const missing = await client.post('/api/v1/auth/google/complete').send({ phone, code });
+    const missing = await completeWithPhone(client);
     expect(missing.status).toBe(400);
     expect(missing.body.message).toBe('Le prénom et le nom sont obligatoires.');
 
-    const res = await client
-      .post('/api/v1/auth/google/complete')
-      .send({ phone, code, firstName: 'Koffi', lastName: 'Agossou' })
-      .expect(201);
+    const res = await completeWithPhone(client, { firstName: 'Koffi', lastName: 'Agossou' }).expect(
+      201,
+    );
     expect(res.body).toMatchObject({ firstName: 'Koffi', lastName: 'Agossou' });
   });
 

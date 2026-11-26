@@ -47,36 +47,17 @@ export class AuthController {
   }
 
   @Public()
-  @Post('signup/request-code')
-  @HttpCode(HttpStatus.ACCEPTED)
-  @ApiOperation({
-    summary: "Demander un code d'inscription par SMS",
-    description:
-      "Réponse identique que le numéro ait déjà un compte ou non. S'il en a un, le SMS invite à se connecter.",
-  })
-  @ApiAcceptedResponse({
-    description: 'Demande prise en compte',
-    standardSchema: codeRequestAcceptedSchema,
-  })
-  @ApiErrorResponses(400, 429)
-  requestSignupCode(
-    @Body({ schema: phoneRequestSchema }) body: { phone: string },
-    @Req() request: AuthenticatedRequest,
-  ) {
-    return this.auth.requestSignupCode(body.phone, contextOf(request));
-  }
-
-  @Public()
   @Post('signup')
   @ApiOperation({
-    summary: 'Créer un compte avec le code reçu par SMS',
-    description: 'Crée un compte locataire et ouvre une session (cookie httpOnly).',
+    summary: 'Créer un compte',
+    description:
+      "Crée un compte locataire et ouvre une session (cookie httpOnly). Le numéro n'est pas encore vérifié : il le sera par SMS depuis le compte. Limité à 10 inscriptions par heure et par adresse IP.",
   })
   @ApiCreatedResponse({
     description: 'Compte créé, session ouverte',
     standardSchema: userProfileSchema,
   })
-  @ApiErrorResponses(400, 409)
+  @ApiErrorResponses(400, 409, 429)
   async signup(
     @Body({ schema: signupSchema }) body: SignupInput,
     @Req() request: AuthenticatedRequest,
@@ -89,9 +70,9 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Se connecter avec son numéro et son mot de passe',
+    summary: 'Se connecter avec son e-mail ou son numéro et son mot de passe',
     description:
-      'Ouvre une session (cookie httpOnly). Bloqué temporairement après 5 échecs en 15 minutes.',
+      'Ouvre une session (cookie httpOnly). Bloqué temporairement après 5 échecs en 15 minutes pour un même identifiant.',
   })
   @ApiOkResponse({ description: 'Session ouverte', standardSchema: userProfileSchema })
   @ApiErrorResponses(400, 401, 403, 429)

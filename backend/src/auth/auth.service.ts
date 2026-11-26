@@ -11,8 +11,13 @@ import { Prisma } from '../generated/prisma/client.js';
 import { OTP_POLICY, OtpService } from '../otp/otp.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RateLimiter } from '../redis/rate-limiter.service.js';
-import { LOGIN_POLICY } from './auth.constants.js';
-import type { LoginInput, PasswordResetInput, SignupInput } from './auth.schemas.js';
+import { LOGIN_POLICY, SIGNUP_POLICY } from './auth.constants.js';
+import type {
+  LoginIdentifier,
+  LoginInput,
+  PasswordResetInput,
+  SignupInput,
+} from './auth.schemas.js';
 import { PasswordService } from './password.service.js';
 import {
   type AuthenticatedUser,
@@ -24,9 +29,7 @@ import {
 
 export const CODE_SENT_MESSAGE =
   'Si ce numéro peut recevoir un code, un SMS vient de lui être envoyé.';
-const INVALID_CREDENTIALS = 'Numéro ou mot de passe incorrect.';
-const ACCOUNT_EXISTS_SMS =
-  'Dohoun : un compte existe déjà avec ce numéro. Connectez-vous ou utilisez « Mot de passe oublié ».';
+const INVALID_CREDENTIALS = 'Identifiant ou mot de passe incorrect.';
 
 export interface AuthResult {
   user: AuthenticatedUser;
@@ -44,18 +47,20 @@ export class AuthService {
     private readonly audit: AuditService,
   ) {}
 
-  async requestSignupCode(phone: string, context: RequestContext): Promise<{ message: string }> {
-    const request = { phone, purpose: 'SIGNUP' as const, ipAddress: context.ipAddress };
-    if (await this.phoneIsRegistered(phone)) {
-      await this.otp.notify(request, ACCOUNT_EXISTS_SMS);
-    } else {
-      await this.otp.request(request);
-    }
-    return { message: CODE_SENT_MESSAGE };
-  }
-
   async signup(input: SignupInput, context: RequestContext): Promise<AuthResult> {
-    await this.otp.verify({ phone: input.phone, purpose: 'SIGNUP', code: input.code });
+    if (context.ipAddress) {
+      const { allowed, retryAfterSeconds } = await this.rateLimiter.consume(
+        `signup:ip:${context.ipAddress}`,
+        SIGNUP_POLICY.maxPerIpPerHour,
+        3600,
+      );
+      if (!allowed) {
+        throw new HttpException(
+          `Trop d'inscriptions depuis cette connexion. Réessayez dans ${Math.ceil(retryAfterSeconds / 60)} min.`,
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+    }
     await this.assertAvailable(input.phone, input.email);
 
     const passwordHash = await this.passwords.hash(input.password);
@@ -64,8 +69,7 @@ export class AuthService {
       user = await this.prisma.user.create({
         data: {
           phone: input.phone,
-          phoneVerifiedAt: new Date(),
-          email: input.email ?? null,
+          email: input.email,
           passwordHash,
           firstName: input.firstName,
           lastName: input.lastName,
@@ -85,11 +89,12 @@ export class AuthService {
     return { user: toAuthenticatedUser(user), session };
   }
 
-  async login({ phone, password }: LoginInput, context: RequestContext): Promise<AuthResult> {
-    await this.assertLoginAllowed(phone, context.ipAddress);
+  async login({ identifier, password }: LoginInput, context: RequestContext): Promise<AuthResult> {
+    await this.assertLoginAllowed(identifier, context.ipAddress);
 
     const user = await this.prisma.user.findUnique({
-      where: { phone },
+      where:
+        identifier.kind === 'email' ? { email: identifier.value } : { phone: identifier.value },
       select: userSelect,
     });
     const valid = user?.passwordHash
@@ -97,14 +102,14 @@ export class AuthService {
       : await this.passwords.verifyAgainstDummy(password);
 
     if (!user || !valid) {
-      await this.recordLoginFailure(phone, context);
+      await this.recordLoginFailure(identifier, context);
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
     if (user.status !== 'ACTIVE') {
       throw new ForbiddenException('Ce compte est suspendu. Contactez le support.');
     }
 
-    await this.rateLimiter.reset(`login:phone:${phone}`);
+    await this.rateLimiter.reset(loginKey(identifier));
     const session = await this.sessions.create(user.id, context);
     await this.audit.record({ action: 'auth.login', actorId: user.id, ...context });
     return { user: toAuthenticatedUser(user), session };
@@ -131,13 +136,21 @@ export class AuthService {
   async resetPassword(input: PasswordResetInput, context: RequestContext): Promise<void> {
     await this.otp.verify({ phone: input.phone, purpose: 'PASSWORD_RESET', code: input.code });
     const passwordHash = await this.passwords.hash(input.password);
-    const user = await this.prisma.user.update({
+    const current = await this.prisma.user.findUniqueOrThrow({
       where: { phone: input.phone },
-      data: { passwordHash },
+      select: { id: true, email: true, phoneVerifiedAt: true },
+    });
+    // Le code SMS prouve la possession du numéro : il vaut vérification du téléphone.
+    const user = await this.prisma.user.update({
+      where: { id: current.id },
+      data: { passwordHash, phoneVerifiedAt: current.phoneVerifiedAt ?? new Date() },
       select: { id: true },
     });
     const revokedSessions = await this.sessions.revokeAllForUser(user.id);
-    await this.rateLimiter.reset(`login:phone:${input.phone}`);
+    await Promise.all([
+      this.rateLimiter.reset(loginKey({ kind: 'phone', value: input.phone })),
+      this.rateLimiter.reset(loginKey({ kind: 'email', value: current.email })),
+    ]);
     await this.audit.record({
       action: 'auth.password.reset',
       actorId: user.id,
@@ -150,18 +163,21 @@ export class AuthService {
     return (await this.prisma.user.count({ where: { phone } })) > 0;
   }
 
-  private async assertAvailable(phone: string, email?: string): Promise<void> {
+  private async assertAvailable(phone: string, email: string): Promise<void> {
     if (await this.phoneIsRegistered(phone)) {
       throw new ConflictException('Un compte existe déjà avec ce numéro.');
     }
-    if (email && (await this.prisma.user.count({ where: { email } })) > 0) {
+    if ((await this.prisma.user.count({ where: { email } })) > 0) {
       throw new ConflictException('Cette adresse e-mail est déjà utilisée.');
     }
   }
 
-  private async assertLoginAllowed(phone: string, ipAddress?: string | null): Promise<void> {
+  private async assertLoginAllowed(
+    identifier: LoginIdentifier,
+    ipAddress?: string | null,
+  ): Promise<void> {
     const checks = [
-      this.rateLimiter.isExhausted(`login:phone:${phone}`, LOGIN_POLICY.maxFailuresPerPhone),
+      this.rateLimiter.isExhausted(loginKey(identifier), LOGIN_POLICY.maxFailuresPerAccount),
       ...(ipAddress
         ? [this.rateLimiter.isExhausted(`login:ip:${ipAddress}`, LOGIN_POLICY.maxFailuresPerIp)]
         : []),
@@ -176,9 +192,12 @@ export class AuthService {
     }
   }
 
-  private async recordLoginFailure(phone: string, context: RequestContext): Promise<void> {
-    const { windowSeconds, maxFailuresPerPhone, maxFailuresPerIp } = LOGIN_POLICY;
-    await this.rateLimiter.consume(`login:phone:${phone}`, maxFailuresPerPhone, windowSeconds);
+  private async recordLoginFailure(
+    identifier: LoginIdentifier,
+    context: RequestContext,
+  ): Promise<void> {
+    const { windowSeconds, maxFailuresPerAccount, maxFailuresPerIp } = LOGIN_POLICY;
+    await this.rateLimiter.consume(loginKey(identifier), maxFailuresPerAccount, windowSeconds);
     if (context.ipAddress) {
       await this.rateLimiter.consume(
         `login:ip:${context.ipAddress}`,
@@ -188,9 +207,11 @@ export class AuthService {
     }
     await this.audit.record({
       action: 'auth.login.failed',
-      targetType: 'phone',
-      targetId: phone,
+      targetType: identifier.kind,
+      targetId: identifier.value,
       ...context,
     });
   }
 }
+
+const loginKey = ({ kind, value }: LoginIdentifier) => `login:${kind}:${value}`;

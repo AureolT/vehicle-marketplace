@@ -6,6 +6,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
+import { CODE_SENT_MESSAGE } from '../auth/auth.service.js';
 import { PasswordService } from '../auth/password.service.js';
 import {
   type AuthenticatedUser,
@@ -14,9 +15,10 @@ import {
   toAuthenticatedUser,
   userSelect,
 } from '../auth/session.service.js';
+import { OtpService } from '../otp/otp.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RateLimiter } from '../redis/rate-limiter.service.js';
-import type { ChangePasswordInput, UpdateProfileInput } from './users.schemas.js';
+import type { ChangePasswordInput, UpdateProfileInput, VerifyPhoneInput } from './users.schemas.js';
 
 const PASSWORD_CHANGE_POLICY = { maxFailures: 5, windowSeconds: 15 * 60 } as const;
 
@@ -28,7 +30,37 @@ export class UsersService {
     private readonly sessions: SessionService,
     private readonly rateLimiter: RateLimiter,
     private readonly audit: AuditService,
+    private readonly otp: OtpService,
   ) {}
+
+  async requestPhoneVerification(
+    user: AuthenticatedUser,
+    context: RequestContext,
+  ): Promise<{ message: string }> {
+    if (user.phoneVerified) throw new ConflictException('Ce numéro est déjà vérifié.');
+    await this.otp.request({
+      phone: user.phone,
+      purpose: 'PHONE_VERIFICATION',
+      ipAddress: context.ipAddress,
+    });
+    return { message: CODE_SENT_MESSAGE };
+  }
+
+  async verifyPhone(
+    user: AuthenticatedUser,
+    input: VerifyPhoneInput,
+    context: RequestContext,
+  ): Promise<AuthenticatedUser> {
+    if (user.phoneVerified) throw new ConflictException('Ce numéro est déjà vérifié.');
+    await this.otp.verify({ phone: user.phone, purpose: 'PHONE_VERIFICATION', code: input.code });
+    const updated = await this.prisma.user.update({
+      where: { id: user.id },
+      data: { phoneVerifiedAt: new Date() },
+      select: userSelect,
+    });
+    await this.audit.record({ action: 'user.phone.verified', actorId: user.id, ...context });
+    return toAuthenticatedUser(updated);
+  }
 
   async updateProfile(
     user: AuthenticatedUser,
@@ -36,7 +68,7 @@ export class UsersService {
     context: RequestContext,
   ): Promise<AuthenticatedUser> {
     const emailChanged = input.email !== undefined && input.email !== user.email;
-    if (emailChanged && input.email) {
+    if (emailChanged) {
       const taken = await this.prisma.user.count({
         where: { email: input.email, NOT: { id: user.id } },
       });

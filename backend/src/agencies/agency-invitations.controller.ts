@@ -26,10 +26,11 @@ export class AgencyInvitationsController {
   @Get()
   @ApiOperation({
     summary: 'Lister mes invitations',
-    description: 'Invitations en attente adressées au numéro de mon compte.',
+    description:
+      'Invitations en attente adressées au numéro de mon compte. 403 si ce numéro n’est pas encore vérifié.',
   })
   @ApiOkResponse({ description: 'Mes invitations', standardSchema: invitationListSchema })
-  @ApiErrorResponses(401)
+  @ApiErrorResponses(401, 403)
   listMine(@CurrentUser() user: AuthenticatedUser) {
     return this.invitations.listMine(user);
   }
@@ -39,7 +40,7 @@ export class AgencyInvitationsController {
   @InvitationIdParam()
   @ApiOperation({
     summary: 'Accepter une invitation',
-    description: 'Je deviens membre de l’agence.',
+    description: 'Je deviens membre de l’agence. Numéro vérifié exigé.',
   })
   @ApiOkResponse({ description: 'Agence rejointe', standardSchema: agencySchema })
   @ApiErrorResponses(400, 401, 403, 404, 409)
@@ -54,9 +55,9 @@ export class AgencyInvitationsController {
   @Post(':id/decline')
   @HttpCode(HttpStatus.NO_CONTENT)
   @InvitationIdParam()
-  @ApiOperation({ summary: 'Refuser une invitation' })
+  @ApiOperation({ summary: 'Refuser une invitation', description: 'Numéro vérifié exigé.' })
   @ApiNoContentResponse({ description: 'Invitation refusée' })
-  @ApiErrorResponses(400, 401, 404)
+  @ApiErrorResponses(400, 401, 403, 404)
   async decline(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', { schema: uuidParamSchema }) id: string,

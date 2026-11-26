@@ -2,7 +2,6 @@ import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -10,10 +9,8 @@ import {
 import type { Redis } from 'ioredis';
 import { AuditService } from '../../audit/audit.service.js';
 import { Prisma } from '../../generated/prisma/client.js';
-import { OtpService } from '../../otp/otp.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { REDIS } from '../../redis/redis.constants.js';
-import { CODE_SENT_MESSAGE } from '../auth.service.js';
 import {
   type AuthenticatedUser,
   type RequestContext,
@@ -21,7 +18,7 @@ import {
   toAuthenticatedUser,
   userSelect,
 } from '../session.service.js';
-import { GoogleIdentityProvider, type GoogleProfile } from './google-identity.provider.js';
+import { GoogleIdentityProvider } from './google-identity.provider.js';
 
 export const GOOGLE_FLOW = {
   stateTtlSeconds: 10 * 60,
@@ -33,9 +30,23 @@ const PENDING_EXPIRED =
 
 export interface GoogleCompleteInput {
   phone: string;
-  code: string;
   firstName?: string;
   lastName?: string;
+}
+
+export type GoogleFailureReason = 'compte-suspendu' | 'email-non-verifie' | 'email-existant';
+
+export class GoogleCallbackError extends Error {
+  constructor(readonly reason: GoogleFailureReason) {
+    super(reason);
+  }
+}
+
+export interface PendingGoogleSignup {
+  subject: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
 }
 
 type Session = { token: string; expiresAt: Date };
@@ -51,7 +62,6 @@ export class GoogleAuthService {
     @Inject(REDIS) private readonly redis: Redis,
     private readonly prisma: PrismaService,
     private readonly sessions: SessionService,
-    private readonly otp: OtpService,
     private readonly audit: AuditService,
   ) {}
 
@@ -91,9 +101,7 @@ export class GoogleAuthService {
     });
 
     if (identity) {
-      if (identity.user.status !== 'ACTIVE') {
-        throw new ForbiddenException('Ce compte est suspendu. Contactez le support.');
-      }
+      if (identity.user.status !== 'ACTIVE') throw new GoogleCallbackError('compte-suspendu');
       const session = await this.sessions.create(identity.user.id, context);
       await this.audit.record({
         action: 'auth.login',
@@ -104,30 +112,34 @@ export class GoogleAuthService {
       return { kind: 'session', user: toAuthenticatedUser(identity.user), session };
     }
 
+    if (!profile.email || !profile.emailVerified) {
+      throw new GoogleCallbackError('email-non-verifie');
+    }
+    const email = profile.email.toLowerCase();
+    // Pas de rattachement automatique : l'e-mail du compte existant n'est pas encore vérifié,
+    // le lier à Google donnerait l'accès à quiconque l'aurait saisi à l'inscription.
+    if (await this.emailIsTaken(email)) throw new GoogleCallbackError('email-existant');
+
+    const pending: PendingGoogleSignup = {
+      subject: profile.subject,
+      email,
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+    };
     const pendingToken = randomBytes(32).toString('base64url');
     await this.redis.set(
       `oauth:pending:${pendingToken}`,
-      JSON.stringify(profile),
+      JSON.stringify(pending),
       'EX',
       GOOGLE_FLOW.pendingTtlSeconds,
     );
     return { kind: 'pending', pendingToken };
   }
 
-  async getPending(pendingToken: string | undefined): Promise<GoogleProfile | null> {
+  async getPending(pendingToken: string | undefined): Promise<PendingGoogleSignup | null> {
     if (!pendingToken) return null;
     const stored = await this.redis.get(`oauth:pending:${pendingToken}`);
-    return stored ? (JSON.parse(stored) as GoogleProfile) : null;
-  }
-
-  async requestPhoneCode(
-    pendingToken: string | undefined,
-    phone: string,
-    context: RequestContext,
-  ): Promise<{ message: string }> {
-    if (!(await this.getPending(pendingToken))) throw new BadRequestException(PENDING_EXPIRED);
-    await this.otp.request({ phone, purpose: 'SIGNUP', ipAddress: context.ipAddress });
-    return { message: CODE_SENT_MESSAGE };
+    return stored ? (JSON.parse(stored) as PendingGoogleSignup) : null;
   }
 
   async complete(
@@ -138,103 +150,54 @@ export class GoogleAuthService {
     const pending = await this.getPending(pendingToken);
     if (!pending) throw new BadRequestException(PENDING_EXPIRED);
 
-    const existing = await this.prisma.user.findUnique({
-      where: { phone: input.phone },
-      select: {
-        ...userSelect,
-        identities: { where: { provider: 'GOOGLE' }, select: { id: true } },
-      },
-    });
     const firstName = input.firstName ?? pending.firstName;
     const lastName = input.lastName ?? pending.lastName;
-    if (!existing && (!firstName || !lastName)) {
+    if (!firstName || !lastName) {
       throw new BadRequestException('Le prénom et le nom sont obligatoires.');
     }
+    if ((await this.prisma.user.count({ where: { phone: input.phone } })) > 0) {
+      throw new ConflictException(
+        'Un compte existe déjà avec ce numéro. Connectez-vous avec votre mot de passe.',
+      );
+    }
+    if (await this.emailIsTaken(pending.email)) {
+      throw new ConflictException('Un compte existe déjà avec cette adresse e-mail.');
+    }
 
-    await this.otp.verify({ phone: input.phone, purpose: 'SIGNUP', code: input.code });
-    await this.redis.del(`oauth:pending:${pendingToken}`);
-
+    let user;
     try {
-      const user = existing
-        ? await this.linkToExistingUser(existing, pending, context)
-        : await this.createUser(
-            input.phone,
-            firstName as string,
-            lastName as string,
-            pending,
-            context,
-          );
-      const session = await this.sessions.create(user.id, context);
-      return { user, session };
+      user = await this.prisma.user.create({
+        data: {
+          phone: input.phone,
+          email: pending.email,
+          emailVerifiedAt: new Date(),
+          firstName,
+          lastName,
+          roles: { create: { role: 'RENTER' } },
+          identities: {
+            create: { provider: 'GOOGLE', subject: pending.subject, email: pending.email },
+          },
+        },
+        select: userSelect,
+      });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException('Ce compte Google est déjà lié à un compte Dohoun.');
+        throw new ConflictException('Un compte existe déjà avec ces informations.');
       }
       throw error;
     }
-  }
-
-  private async linkToExistingUser(
-    existing: Prisma.UserGetPayload<{ select: typeof userSelect }> & {
-      identities: { id: string }[];
-    },
-    pending: GoogleProfile,
-    context: RequestContext,
-  ): Promise<AuthenticatedUser> {
-    if (existing.status !== 'ACTIVE') {
-      throw new ForbiddenException('Ce compte est suspendu. Contactez le support.');
-    }
-    if (existing.identities.length > 0) {
-      throw new ConflictException('Ce compte Dohoun est déjà lié à un autre compte Google.');
-    }
-    await this.prisma.authIdentity.create({
-      data: {
-        userId: existing.id,
-        provider: 'GOOGLE',
-        subject: pending.subject,
-        email: pending.email,
-      },
-    });
-    await this.audit.record({
-      action: 'auth.google.linked',
-      actorId: existing.id,
-      ...context,
-    });
-    return toAuthenticatedUser(existing);
-  }
-
-  private async createUser(
-    phone: string,
-    firstName: string,
-    lastName: string,
-    pending: GoogleProfile,
-    context: RequestContext,
-  ): Promise<AuthenticatedUser> {
-    const emailAvailable =
-      pending.email &&
-      pending.emailVerified &&
-      (await this.prisma.user.count({ where: { email: pending.email } })) === 0;
-    const user = await this.prisma.user.create({
-      data: {
-        phone,
-        phoneVerifiedAt: new Date(),
-        email: emailAvailable ? pending.email : null,
-        emailVerifiedAt: emailAvailable ? new Date() : null,
-        firstName,
-        lastName,
-        roles: { create: { role: 'RENTER' } },
-        identities: {
-          create: { provider: 'GOOGLE', subject: pending.subject, email: pending.email },
-        },
-      },
-      select: userSelect,
-    });
+    await this.redis.del(`oauth:pending:${pendingToken}`);
     await this.audit.record({
       action: 'auth.signup',
       actorId: user.id,
       ...context,
       metadata: { provider: 'google' },
     });
-    return toAuthenticatedUser(user);
+    const session = await this.sessions.create(user.id, context);
+    return { user: toAuthenticatedUser(user), session };
+  }
+
+  private async emailIsTaken(email: string): Promise<boolean> {
+    return (await this.prisma.user.count({ where: { email } })) > 0;
   }
 }

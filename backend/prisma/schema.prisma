@@ -35,15 +35,15 @@ enum AgencyRole {
 }
 
 enum OtpPurpose {
-  SIGNUP
+  PHONE_VERIFICATION
   PASSWORD_RESET
 }
 
 model User {
   id              String     @id @default(uuid(7)) @db.Uuid
   phone           String     @unique @db.VarChar(16)
-  phoneVerifiedAt DateTime   @map("phone_verified_at") @db.Timestamptz(3)
-  email           String?    @unique @db.VarChar(254)
+  phoneVerifiedAt DateTime?  @map("phone_verified_at") @db.Timestamptz(3)
+  email           String     @unique @db.VarChar(254)
   emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(3)
   passwordHash    String?    @map("password_hash")
   firstName       String     @map("first_name") @db.VarChar(80)

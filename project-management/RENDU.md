@@ -123,7 +123,11 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   modifiable, membres, invitations par SMS, invitations reçues à accepter ou refuser.
 - **1.6c — Messages de confirmation** ✅ : bandeau temporaire après inscription, connexion (dont Google),
   déconnexion, vérification du numéro et actions sur les agences ; lu par les lecteurs d’écran.
-- À venir : rôles d'agence Titulaire / Gérant et règles de versement (1.6b), inscription par e-mail, menu et badges selon les rôles
-  (1.6d), tests de bout en bout (1.7), version v0.1.0 (1.8).
+- **1.6b — Rôles d’agence** ✅ : Titulaire et Gérant (cumulables), question « Gérerez-vous vous-même
+  l’agence ? » à la création, gérant invité par SMS, transfert de titularité confirmé par code SMS ; le titulaire
+  garde tous les droits et ne peut pas partir sans transférer. Règles de versement décrites dans
+  [`documentation/PAIEMENTS.md`](../documentation/PAIEMENTS.md) (rien de codé).
+- À venir : inscription par e-mail, menu et badges selon les rôles (1.6d), tests de bout en bout (1.7),
+  version v0.1.0 (1.8).
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

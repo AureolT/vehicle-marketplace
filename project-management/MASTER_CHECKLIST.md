@@ -65,7 +65,7 @@ quand un service d'e-mails sera branché.
 - [x] 1.6 Client d'API typé depuis `openapi.json` (relais `/api` par Next.js, synchronisation vérifiée en CI)
 - [x] 1.6 Écrans inscription, connexion, Google, mot de passe oublié, compte avec vérification du numéro
 - [x] 1.6 Écrans profil (modification, mot de passe, devenir propriétaire), agences et invitations
-- [ ] 1.6b Rôles d'agence Titulaire / Gérant (`STAFF` supprimé), transfert de titularité, règles de versement documentées
+- [x] 1.6b Rôles d'agence Titulaire / Gérant (`STAFF` supprimé), transfert de titularité, règles de versement documentées
 - [x] 1.6c Messages de confirmation (inscription, connexion, déconnexion)
 - [ ] 1.6d Inscription par e-mail (code par e-mail), numéro demandé quand il sert, champ téléphone avec indicatif, question « Que souhaitez-vous faire ? », menu et badges selon les rôles
 - [ ] Plus tard : exiger un numéro vérifié pour réserver (phase réservations) et publier (phase véhicules)
@@ -162,6 +162,10 @@ quand un service d'e-mails sera branché.
 | 1.6c | feature/frontend-toasts | feat: confirm signup, login, logout and agency actions with a toast |
 | 1.6c | feature/frontend-toasts | chore(frontend): regenerate API types |
 | 1.6c | develop | Merge pull request #17 (feature/frontend-toasts → develop) |
+| 1.6b | feature/backend-agency-roles | feat(backend): agency owner and manager roles with ownership transfer |
+| 1.6b | feature/backend-agency-roles | feat(frontend): owner and manager roles in agency screens |
+| 1.6b | feature/backend-agency-roles | docs: document agency roles, payout rules and the agency signup use case |
+| 1.6b | develop | Merge pull request #18 (feature/backend-agency-roles → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -193,5 +197,6 @@ quand un service d'e-mails sera branché.
 | 2026-11-26 | 1.6 | Migration « e-mail obligatoire » : 2 comptes de développement sans e-mail | Adresses fictives ajoutées (admin@example.com, test-relais@example.com), données conservées |
 | 2026-11-26 | 1.6 | Tests : modules partagés entre fichiers (`isolate: false`), un écran gardait la simulation de navigation d'un autre fichier | Simulation unique de `next/navigation` dans `vitest.setup.ts`, réinitialisée après chaque test |
 | 2026-11-26 | 1.6 | Build : `usePathname` hors `<Suspense>` refusé sur la route dynamique `/compte/agences/[id]` (cacheComponents) | Navigation et chargement du profil placés dans des `<Suspense>` |
+| 2026-11-27 | 1.6b | Fichiers supprimés sur le PC hors de toute commande du projet (`gh.exe`, lanceurs `.cmd` de node_modules, un fichier de Prisma, `backend/.env`, `frontend/.env.local`) ; rien dans la corbeille, rien dans Defender | Dépendances réinstallées (`pnpm install --force`), `gh` réinstallé (winget), fichiers .env recréés depuis les modèles (nouvel OTP_SECRET, identifiants Google remis par l'utilisateur). Cause à identifier (logiciel de nettoyage ?) |
 
 En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

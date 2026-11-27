@@ -57,9 +57,12 @@ export function MyInvitations({
     return (
       <Card title="Invitations">
         <p className="text-body text-secondary">
-          Les invitations d’agence sont envoyées à votre numéro.{' '}
-          <Link href="/compte" className="font-medium text-brand underline underline-offset-4">
-            Vérifiez-le
+          Les invitations d’agence sont envoyées à votre numéro de mobile.{' '}
+          <Link
+            href="/compte/profil#telephone"
+            className="font-medium text-brand underline underline-offset-4"
+          >
+            {user.phone ? 'Vérifiez-le' : 'Ajoutez-le'}
           </Link>{' '}
           pour les voir.
         </p>

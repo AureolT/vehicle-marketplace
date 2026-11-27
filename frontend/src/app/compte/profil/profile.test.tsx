@@ -6,27 +6,49 @@ import ProfilePage from './page';
 describe('Page profil', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('enregistre le nom et l’e-mail', async () => {
+  it('enregistre le prénom et le nom', async () => {
     const { calls } = await renderWithUser(<ProfilePage />, {
       replies: {
-        'PATCH /api/v1/users/me': {
-          status: 200,
-          body: { ...testUser, firstName: 'Aïchatou', email: 'nouvelle@example.com' },
-        },
+        'PATCH /api/v1/users/me': { status: 200, body: { ...testUser, firstName: 'Aïchatou' } },
       },
     });
     fireEvent.change(screen.getByLabelText(/^Prénom/), { target: { value: 'Aïchatou' } });
-    fireEvent.change(screen.getByLabelText(/^E-mail/), {
-      target: { value: 'nouvelle@example.com' },
-    });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-
     expect(await screen.findByText('Profil enregistré.')).toBeInTheDocument();
-    expect(calls.at(-1)?.body).toEqual({
-      firstName: 'Aïchatou',
-      lastName: 'Dossou',
-      email: 'nouvelle@example.com',
+    expect(calls.at(-1)?.body).toEqual({ firstName: 'Aïchatou', lastName: 'Dossou' });
+  });
+
+  it('change d’adresse e-mail après confirmation par un code', async () => {
+    const { calls } = await renderWithUser(<ProfilePage />, {
+      replies: {
+        'POST /api/v1/users/me/email/request-code': { status: 202, body: { message: 'ok' } },
+        'POST /api/v1/users/me/email': {
+          status: 200,
+          body: { ...testUser, email: 'nouvelle@example.com', emailVerified: true },
+        },
+      },
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Changer d’adresse' }));
+    fireEvent.change(screen.getByLabelText(/Nouvelle adresse e-mail/), {
+      target: { value: 'Nouvelle@Example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Recevoir un code' }));
+    fireEvent.change(await screen.findByLabelText(/Code reçu par e-mail/), {
+      target: { value: '482915' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer la nouvelle adresse' }));
+
+    expect(await screen.findByText('nouvelle@example.com')).toBeVisible();
+    expect(calls.at(-1)?.body).toEqual({ email: 'nouvelle@example.com', code: '482915' });
+  });
+
+  it('fait ajouter un numéro avant de devenir propriétaire', async () => {
+    await renderWithUser(<ProfilePage />, { user: { phone: null, phoneVerified: false } });
+    const card = (
+      await screen.findByRole('heading', { name: 'Mettre mon véhicule en location' })
+    ).closest('section') as HTMLElement;
+    expect(card).toHaveTextContent('vérifiez d’abord votre numéro');
+    expect(screen.queryByRole('button', { name: 'Devenir propriétaire' })).toBeNull();
   });
 
   it('exige le mot de passe actuel pour en changer', async () => {

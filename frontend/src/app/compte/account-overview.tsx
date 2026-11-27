@@ -10,14 +10,13 @@ import { VerifiedBadge } from '@/components/ui/verified-badge';
 import { api, call } from '@/lib/api/client';
 import { useCurrentUser } from '@/lib/current-user';
 import { MyInvitations } from './agences/my-invitations';
-import { PhoneVerification } from './phone-verification';
 
 const discreetLink = 'font-medium text-brand underline underline-offset-4';
 
 export function AccountOverview() {
   const router = useRouter();
   const toast = useToast();
-  const { user, setUser, agencies, setAgencies } = useCurrentUser();
+  const { user, agencies, setAgencies } = useCurrentUser();
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function logout() {
@@ -34,8 +33,6 @@ export function AccountOverview() {
         <RoleBadges user={user} agencies={agencies} />
       </div>
 
-      {!user.phoneVerified && <PhoneVerification phone={user.phone} onVerified={setUser} />}
-
       <MyInvitations
         hideWhenEmpty
         onAccepted={(agency) => setAgencies((current) => [...current, agency])}
@@ -51,7 +48,18 @@ export function AccountOverview() {
         <div>
           <dt className="text-caption text-secondary">Téléphone</dt>
           <dd className="flex flex-wrap items-center gap-2 text-body">
-            {user.phone} <VerifiedBadge verified={user.phoneVerified} />
+            {user.phone ? (
+              <>
+                {user.phone} <VerifiedBadge verified={user.phoneVerified} />
+              </>
+            ) : (
+              <span className="text-secondary">Aucun numéro</span>
+            )}
+            {!user.phoneVerified && (
+              <Link href="/compte/profil#telephone" className={discreetLink}>
+                {user.phone ? 'Vérifier mon numéro' : 'Ajouter mon numéro'}
+              </Link>
+            )}
           </dd>
         </div>
         <div className="sm:col-span-2">

@@ -4,13 +4,12 @@ import { type FormEvent, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
-import { EmailField } from '@/components/ui/email-field';
 import { TextField } from '@/components/ui/text-field';
 import { api, call } from '@/lib/api/client';
 import { type FormErrors, toFormErrors } from '@/lib/api/errors';
 import { useCurrentUser } from '@/lib/current-user';
 
-const fields = ['firstName', 'lastName', 'email'] as const;
+const fields = ['firstName', 'lastName'] as const;
 
 export function ProfileForm() {
   const { user, setUser } = useCurrentUser();
@@ -28,7 +27,6 @@ export function ProfileForm() {
         body: {
           firstName: String(form.get('firstName') ?? ''),
           lastName: String(form.get('lastName') ?? ''),
-          email: String(form.get('email') ?? ''),
         },
       }),
     );
@@ -65,23 +63,7 @@ export function ProfileForm() {
             error={errors.fields.lastName}
           />
         </div>
-        <EmailField
-          label="E-mail"
-          name="email"
-          autoComplete="email"
-          defaultValue={user.email}
-          hint="Une nouvelle adresse devra être vérifiée."
-          required
-          error={errors.fields.email}
-        />
-        <TextField
-          label="Téléphone"
-          name="phone"
-          value={user.phone}
-          hint="Pour changer de numéro, contactez le support."
-          readOnly
-          disabled
-        />
+
         <Button type="submit" loading={busy} className="w-fit">
           Enregistrer
         </Button>

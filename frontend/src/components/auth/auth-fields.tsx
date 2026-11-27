@@ -1,10 +1,16 @@
 import { PhoneInput } from '@/components/ui/phone-input';
 import { TextField } from '@/components/ui/text-field';
 
-export function CodeField({ error }: { error?: string }) {
+export function CodeField({
+  error,
+  label = 'Code reçu par SMS',
+}: {
+  error?: string;
+  label?: string;
+}) {
   return (
     <TextField
-      label="Code reçu par SMS"
+      label={label}
       name="code"
       inputMode="numeric"
       autoComplete="one-time-code"

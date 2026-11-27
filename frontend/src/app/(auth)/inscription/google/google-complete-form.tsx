@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
-import { PhoneField } from '@/components/auth/auth-fields';
 import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { TextField } from '@/components/ui/text-field';
@@ -34,11 +33,7 @@ export function GoogleCompleteForm() {
     setBusy(true);
     const result = await call(
       api.POST('/api/v1/auth/google/complete', {
-        body: {
-          phone: String(form.get('phone')),
-          ...(firstName ? { firstName } : {}),
-          ...(lastName ? { lastName } : {}),
-        },
+        body: { firstName, lastName },
       }),
     );
     if (result.ok) {
@@ -47,7 +42,7 @@ export function GoogleCompleteForm() {
       return;
     }
     setBusy(false);
-    setErrors(toFormErrors(result.error, ['phone', 'firstName', 'lastName']));
+    setErrors(toFormErrors(result.error, ['firstName', 'lastName']));
   }
 
   if (pending === null) {
@@ -65,14 +60,13 @@ export function GoogleCompleteForm() {
     );
   }
 
-  const needsName = !pending.firstName || !pending.lastName;
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h1 className="text-h1">Dernière étape</h1>
         <p className="text-body text-secondary">
           {pending.firstName ? `Bonjour ${pending.firstName}. ` : ''}
-          Indiquez votre numéro pour que propriétaires et locataires puissent vous joindre.
+          Google ne nous a pas transmis votre nom complet : indiquez-le pour créer votre compte.
         </p>
       </div>
 
@@ -84,7 +78,7 @@ export function GoogleCompleteForm() {
             name="firstName"
             autoComplete="given-name"
             defaultValue={pending.firstName ?? ''}
-            required={needsName}
+            required
             error={errors.fields.firstName}
           />
           <TextField
@@ -92,12 +86,11 @@ export function GoogleCompleteForm() {
             name="lastName"
             autoComplete="family-name"
             defaultValue={pending.lastName ?? ''}
-            required={needsName}
+            required
             error={errors.fields.lastName}
           />
         </div>
         <TextField label="E-mail" name="email" value={pending.email} readOnly disabled />
-        <PhoneField error={errors.fields.phone} />
         <Button type="submit" fullWidth loading={busy}>
           Créer mon compte
         </Button>

@@ -99,15 +99,41 @@ describe('Agences', () => {
         user: { phoneVerified: false },
         replies: { 'GET /api/v1/agencies/mine': { status: 200, body: [] } },
       });
-      expect(screen.getByRole('link', { name: 'Vérifiez-le' })).toHaveAttribute('href', '/compte');
+      expect(screen.getByRole('link', { name: 'Vérifiez-le' })).toHaveAttribute(
+        'href',
+        '/compte/profil#telephone',
+      );
       await screen.findByText('Vous ne faites partie d’aucune agence.');
       expect(calls.some((call) => call.path === '/api/v1/agency-invitations')).toBe(false);
     });
 
-    it('demande de vérifier le numéro avant de créer une agence', async () => {
-      await renderWithUser(<NewAgency />, { user: { phoneVerified: false } });
-      expect(screen.getByRole('link', { name: 'Vérifier mon numéro' })).toBeVisible();
+    it('fait ajouter et vérifier le numéro avant de créer une agence', async () => {
+      const { calls } = await renderWithUser(<NewAgency />, {
+        user: { phone: null, phoneVerified: false },
+        replies: {
+          'POST /api/v1/users/me/phone': { status: 202, body: { message: 'Code envoyé.' } },
+          'POST /api/v1/users/me/phone/verify': {
+            status: 200,
+            body: { ...testUser, phone: '+2290197000000', phoneVerified: true },
+          },
+        },
+      });
+      expect(screen.getByRole('heading', { name: 'Vérifiez d’abord votre numéro' })).toBeVisible();
       expect(screen.queryByRole('button', { name: 'Créer l’agence' })).toBeNull();
+
+      fireEvent.change(screen.getByLabelText(/Numéro de mobile/), {
+        target: { value: '01 97 00 00 00' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Recevoir un code par SMS' }));
+      fireEvent.change(await screen.findByLabelText(/Code reçu par SMS/), {
+        target: { value: '482915' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Vérifier' }));
+
+      expect(await screen.findByRole('button', { name: 'Créer l’agence' })).toBeVisible();
+      expect(calls.find((call) => call.path === '/api/v1/users/me/phone')?.body).toEqual({
+        phone: '+2290197000000',
+      });
     });
 
     it('crée une agence gérée par son titulaire', async () => {

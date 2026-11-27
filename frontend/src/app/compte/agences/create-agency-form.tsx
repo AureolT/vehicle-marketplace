@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
+import { PhoneSetup } from '@/components/account/phone-setup';
 import { PhoneField } from '@/components/auth/auth-fields';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -80,13 +80,11 @@ export function CreateAgencyForm({ onCancel }: { onCancel: () => void }) {
 
   if (!user.phoneVerified) {
     return (
-      <Card title="Informations de l’agence">
-        <p className="text-body text-secondary">
-          Pour créer une agence, votre numéro doit être vérifié.{' '}
-          <Link href="/compte" className="font-medium text-brand underline underline-offset-4">
-            Vérifier mon numéro
-          </Link>
-        </p>
+      <Card
+        title="Vérifiez d’abord votre numéro"
+        description="Une agence est rattachée à un titulaire joignable : votre numéro de mobile doit être vérifié."
+      >
+        <PhoneSetup />
       </Card>
     );
   }

@@ -1,10 +1,12 @@
 import { type ReactNode, useId } from 'react';
 
 export function Card({
+  id,
   title,
   description,
   children,
 }: {
+  id?: string;
   title: string;
   description?: ReactNode;
   children: ReactNode;
@@ -12,6 +14,7 @@ export function Card({
   const titleId = useId();
   return (
     <section
+      id={id}
       aria-labelledby={titleId}
       className="flex flex-col gap-4 rounded-lg border border-default bg-surface p-5"
     >

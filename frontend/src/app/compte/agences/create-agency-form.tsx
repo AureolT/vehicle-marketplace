@@ -26,7 +26,7 @@ const choices = [
 export function CreateAgencyForm({ onCancel }: { onCancel: () => void }) {
   const router = useRouter();
   const toast = useToast();
-  const { user } = useCurrentUser();
+  const { user, setAgencies } = useCurrentUser();
   const [selfManaged, setSelfManaged] = useState(true);
   const [errors, setErrors] = useState<FormErrors>({ fields: {} });
   const [busy, setBusy] = useState(false);
@@ -49,6 +49,8 @@ export function CreateAgencyForm({ onCancel }: { onCancel: () => void }) {
       }),
     );
     if (result.ok) {
+      const created = result.data;
+      setAgencies((current) => [...current, created]);
       toast(
         selfManaged
           ? `Agence « ${result.data.name} » créée. Vous en êtes titulaire et gérant.`
@@ -78,7 +80,7 @@ export function CreateAgencyForm({ onCancel }: { onCancel: () => void }) {
 
   if (!user.phoneVerified) {
     return (
-      <Card title="Créer une agence">
+      <Card title="Informations de l’agence">
         <p className="text-body text-secondary">
           Pour créer une agence, votre numéro doit être vérifié.{' '}
           <Link href="/compte" className="font-medium text-brand underline underline-offset-4">
@@ -91,7 +93,7 @@ export function CreateAgencyForm({ onCancel }: { onCancel: () => void }) {
 
   return (
     <Card
-      title="Créer une agence"
+      title="Informations de l’agence"
       description="Vous en serez le titulaire. L’agence restera « en attente de vérification » jusqu’au contrôle de ses documents."
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>

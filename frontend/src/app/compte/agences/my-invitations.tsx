@@ -11,7 +11,13 @@ import { toFormErrors } from '@/lib/api/errors';
 import { useCurrentUser } from '@/lib/current-user';
 import { agencyRoleLabels, formatDate } from '@/lib/labels';
 
-export function MyInvitations({ onAccepted }: { onAccepted: (agency: Agency) => void }) {
+export function MyInvitations({
+  onAccepted,
+  hideWhenEmpty = false,
+}: {
+  onAccepted: (agency: Agency) => void;
+  hideWhenEmpty?: boolean;
+}) {
   const { user } = useCurrentUser();
   const toast = useToast();
   const [invitations, setInvitations] = useState<AgencyInvitation[]>([]);
@@ -47,6 +53,7 @@ export function MyInvitations({ onAccepted }: { onAccepted: (agency: Agency) => 
   }
 
   if (!user.phoneVerified) {
+    if (hideWhenEmpty) return null;
     return (
       <Card title="Invitations">
         <p className="text-body text-secondary">

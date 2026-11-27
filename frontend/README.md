@@ -42,16 +42,21 @@ visiteurs ; l'API la lit avec `TRUST_PROXY=1` (voir `backend/README.md`).
 
 ## Pages
 
-| Adresse                | Contenu                                                             |
-| ---------------------- | ------------------------------------------------------------------- |
-| `/connexion`           | Connexion (e-mail ou numéro + mot de passe, ou Google)              |
-| `/inscription`         | Inscription en un formulaire (nom, e-mail, numéro, mot de passe)    |
-| `/inscription/google`  | Saisie du numéro après Google                                       |
-| `/mot-de-passe-oublie` | Réinitialisation par code SMS                                       |
-| `/compte`              | Espace personnel (connexion exigée), vérification du numéro par SMS |
-| `/compte/profil`       | Nom, e-mail, mot de passe, devenir propriétaire                     |
-| `/compte/agences`      | Mes agences, création, invitations reçues                           |
-| `/compte/agences/[id]` | Fiche agence : informations, membres, invitations (gérant)          |
+| Adresse                    | Contenu                                                                    |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `/connexion`               | Connexion (e-mail ou numéro + mot de passe, ou Google)                     |
+| `/inscription`             | Inscription en un formulaire (nom, e-mail, numéro, mot de passe)           |
+| `/inscription/google`      | Saisie du numéro après Google                                              |
+| `/mot-de-passe-oublie`     | Réinitialisation par code SMS                                              |
+| `/compte`                  | Espace personnel (connexion exigée), vérification du numéro par SMS        |
+| `/compte/profil`           | Nom, e-mail, mot de passe, devenir propriétaire                            |
+| `/compte/agences`          | Choix de l’agence (membres de plusieurs agences), invitations reçues       |
+| `/compte/agences/[id]`     | Fiche agence : informations, membres, invitations et transfert (titulaire) |
+| `/compte/agences/nouvelle` | Création d’une agence (« Gérerez-vous vous-même l’agence ? »)              |
+
+Le menu de l’espace compte suit les rôles : un locataire seul ne voit que _Mon compte_ et _Profil_ ;
+un membre d’agence voit aussi l’onglet de son agence (ou _Mes agences_ s’il en a plusieurs). Les droits
+restent vérifiés par l’API.
 
 ## Scripts (`pnpm --filter frontend <script>` ou depuis `frontend/`)
 

@@ -3,11 +3,13 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import { FormAlert } from '@/components/ui/form-alert';
-import { api, call, type UserProfile } from '@/lib/api/client';
+import { type Agency, api, call, type UserProfile } from '@/lib/api/client';
 
 interface CurrentUser {
   user: UserProfile;
   setUser: (user: UserProfile) => void;
+  agencies: Agency[];
+  setAgencies: (update: (agencies: Agency[]) => Agency[]) => void;
 }
 
 const CurrentUserContext = createContext<CurrentUser | null>(null);
@@ -16,12 +18,18 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [agencies, setAgencies] = useState<Agency[]>([]);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    void call(api.GET('/api/v1/auth/me')).then((result) => {
-      if (result.ok) setUser(result.data);
-      else if ((result.error as { statusCode?: number } | undefined)?.statusCode === 401) {
+    void Promise.all([
+      call(api.GET('/api/v1/auth/me')),
+      call(api.GET('/api/v1/agencies/mine')),
+    ]).then(([me, mine]) => {
+      if (me.ok) {
+        setAgencies(mine.ok ? mine.data : []);
+        setUser(me.data);
+      } else if ((me.error as { statusCode?: number } | undefined)?.statusCode === 401) {
         router.replace(`/connexion?suite=${encodeURIComponent(pathname)}`);
       } else setFailed(true);
     });
@@ -29,11 +37,14 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (failed)
+  if (failed) {
     return <FormAlert>Impossible de charger votre compte. Réessayez plus tard.</FormAlert>;
+  }
   if (!user) return <p className="text-body text-secondary">Chargement…</p>;
   return (
-    <CurrentUserContext.Provider value={{ user, setUser }}>{children}</CurrentUserContext.Provider>
+    <CurrentUserContext.Provider value={{ user, setUser, agencies, setAgencies }}>
+      {children}
+    </CurrentUserContext.Provider>
   );
 }
 

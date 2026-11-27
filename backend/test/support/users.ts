@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { SESSION_COOKIE } from '../../src/auth/auth.constants.js';
 import { PasswordService } from '../../src/auth/password.service.js';
@@ -8,22 +9,25 @@ import { PrismaService } from '../../src/prisma/prisma.service.js';
 export const DEFAULT_PASSWORD = 'MonVoyage2026!';
 
 interface TestUserOptions {
-  phone: string;
+  phone?: string | null;
   email?: string;
   phoneVerified?: boolean;
+  emailVerified?: boolean;
   firstName?: string;
   lastName?: string;
   roles?: Role[];
   password?: string | null;
 }
 
-export async function createUser(app: INestApplication, options: TestUserOptions) {
+export async function createUser(app: INestApplication, options: TestUserOptions = {}) {
   const password = options.password === undefined ? DEFAULT_PASSWORD : options.password;
+  const phone = options.phone ?? null;
   const user = await app.get(PrismaService).user.create({
     data: {
-      phone: options.phone,
-      phoneVerifiedAt: options.phoneVerified === false ? null : new Date(),
-      email: options.email ?? `compte${options.phone.replace(/\D/g, '')}@example.com`,
+      phone,
+      phoneVerifiedAt: phone && options.phoneVerified !== false ? new Date() : null,
+      email: options.email ?? `compte${(phone ?? randomUUID()).replace(/\W/g, '')}@example.com`,
+      emailVerifiedAt: options.emailVerified === false ? null : new Date(),
       passwordHash: password ? await app.get(PasswordService).hash(password) : null,
       firstName: options.firstName ?? 'Rodrigue',
       lastName: options.lastName ?? 'Houngbo',

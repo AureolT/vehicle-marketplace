@@ -8,6 +8,11 @@ export const errorResponseSchema = z
       description: 'Message lisible, ou liste des erreurs de validation',
       example: 'Ressource introuvable',
     }),
+    code: z.string().optional().meta({
+      description:
+        'Code stable, lisible par un programme, quand le client doit réagir à cette erreur précise',
+      example: 'EMAIL_NOT_VERIFIED',
+    }),
   })
   .meta({ id: 'ErrorResponse', description: "Format commun des réponses d'erreur de l'API" });
 

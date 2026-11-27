@@ -48,7 +48,8 @@ describe('OtpService (intégration base + Redis)', () => {
 
   it('envoie un code à 6 chiffres et le valide une seule fois', async () => {
     const { expiresAt } = await otp.request({
-      phone,
+      channel: 'SMS',
+      recipient: phone,
       purpose: 'PHONE_VERIFICATION',
       ipAddress: '10.0.0.1',
     });
@@ -56,14 +57,18 @@ describe('OtpService (intégration base + Redis)', () => {
 
     const code = sms.lastCodeFor(phone);
     expect(sms.sent[0]?.message).toContain('Dohoun');
-    await expect(otp.verify({ phone, purpose: 'PHONE_VERIFICATION', code })).resolves.toEqual(
-      expect.any(String),
-    );
-    expect(await statusOf(otp.verify({ phone, purpose: 'PHONE_VERIFICATION', code }))).toBe(400);
+    await expect(
+      otp.verify({ channel: 'SMS', recipient: phone, purpose: 'PHONE_VERIFICATION', code }),
+    ).resolves.toEqual(expect.any(String));
+    expect(
+      await statusOf(
+        otp.verify({ channel: 'SMS', recipient: phone, purpose: 'PHONE_VERIFICATION', code }),
+      ),
+    ).toBe(400);
   });
 
   it('ne stocke jamais le code en clair', async () => {
-    await otp.request({ phone, purpose: 'PHONE_VERIFICATION' });
+    await otp.request({ channel: 'SMS', recipient: phone, purpose: 'PHONE_VERIFICATION' });
     const code = sms.lastCodeFor(phone);
     const [challenge] = await prisma.otpChallenge.findMany();
     expect(challenge?.codeHash).toMatch(/^[0-9a-f]{64}$/);
@@ -71,75 +76,115 @@ describe('OtpService (intégration base + Redis)', () => {
   });
 
   it('refuse un code destiné à un autre usage', async () => {
-    await otp.request({ phone, purpose: 'PHONE_VERIFICATION' });
+    await otp.request({ channel: 'SMS', recipient: phone, purpose: 'PHONE_VERIFICATION' });
     const code = sms.lastCodeFor(phone);
-    expect(await statusOf(otp.verify({ phone, purpose: 'PASSWORD_RESET', code }))).toBe(400);
+    expect(
+      await statusOf(
+        otp.verify({ channel: 'SMS', recipient: phone, purpose: 'PASSWORD_RESET', code }),
+      ),
+    ).toBe(400);
   });
 
   it('bloque le code après 5 erreurs, même si le bon code est ensuite saisi', async () => {
-    await otp.request({ phone, purpose: 'PHONE_VERIFICATION' });
+    await otp.request({ channel: 'SMS', recipient: phone, purpose: 'PHONE_VERIFICATION' });
     const code = sms.lastCodeFor(phone);
     const wrong = code === '000000' ? '111111' : '000000';
     for (let i = 0; i < OTP_POLICY.maxAttempts; i++) {
       expect(
-        await statusOf(otp.verify({ phone, purpose: 'PHONE_VERIFICATION', code: wrong })),
+        await statusOf(
+          otp.verify({
+            channel: 'SMS',
+            recipient: phone,
+            purpose: 'PHONE_VERIFICATION',
+            code: wrong,
+          }),
+        ),
       ).toBe(400);
     }
-    expect(await statusOf(otp.verify({ phone, purpose: 'PHONE_VERIFICATION', code }))).toBe(400);
+    expect(
+      await statusOf(
+        otp.verify({ channel: 'SMS', recipient: phone, purpose: 'PHONE_VERIFICATION', code }),
+      ),
+    ).toBe(400);
   });
 
   it('refuse un code expiré', async () => {
-    await otp.request({ phone, purpose: 'PHONE_VERIFICATION' });
+    await otp.request({ channel: 'SMS', recipient: phone, purpose: 'PHONE_VERIFICATION' });
     const code = sms.lastCodeFor(phone);
     await prisma.$executeRaw`UPDATE otp_challenges SET created_at = now() - interval '20 minutes', expires_at = now() - interval '10 minutes'`;
-    expect(await statusOf(otp.verify({ phone, purpose: 'PHONE_VERIFICATION', code }))).toBe(400);
+    expect(
+      await statusOf(
+        otp.verify({ channel: 'SMS', recipient: phone, purpose: 'PHONE_VERIFICATION', code }),
+      ),
+    ).toBe(400);
   });
 
   it("invalide l'ancien code quand un nouveau est envoyé", async () => {
-    await otp.request({ phone, purpose: 'PHONE_VERIFICATION' });
+    await otp.request({ channel: 'SMS', recipient: phone, purpose: 'PHONE_VERIFICATION' });
     await resetCooldown(app);
-    await otp.request({ phone, purpose: 'PHONE_VERIFICATION' });
+    await otp.request({ channel: 'SMS', recipient: phone, purpose: 'PHONE_VERIFICATION' });
     const active = await prisma.otpChallenge.count({
-      where: { phone, consumedAt: null, expiresAt: { gt: new Date() } },
+      where: { recipient: phone, consumedAt: null, expiresAt: { gt: new Date() } },
     });
     expect(active).toBe(1);
     const code = sms.lastCodeFor(phone);
-    await expect(otp.verify({ phone, purpose: 'PHONE_VERIFICATION', code })).resolves.toBeTruthy();
+    await expect(
+      otp.verify({ channel: 'SMS', recipient: phone, purpose: 'PHONE_VERIFICATION', code }),
+    ).resolves.toBeTruthy();
   });
 
   it('impose un délai entre deux envois au même numéro', async () => {
-    await otp.request({ phone, purpose: 'PHONE_VERIFICATION' });
-    expect(await statusOf(otp.request({ phone, purpose: 'PHONE_VERIFICATION' }))).toBe(429);
+    await otp.request({ channel: 'SMS', recipient: phone, purpose: 'PHONE_VERIFICATION' });
+    expect(
+      await statusOf(
+        otp.request({ channel: 'SMS', recipient: phone, purpose: 'PHONE_VERIFICATION' }),
+      ),
+    ).toBe(429);
     expect(sms.sent).toHaveLength(1);
   });
 
   it('limite le nombre de codes par numéro et par heure', async () => {
-    for (let i = 0; i < OTP_POLICY.maxPerPhonePerHour; i++) {
-      await otp.request({ phone, purpose: 'PHONE_VERIFICATION' });
+    for (let i = 0; i < OTP_POLICY.maxPerRecipientPerHour; i++) {
+      await otp.request({ channel: 'SMS', recipient: phone, purpose: 'PHONE_VERIFICATION' });
       await resetCooldown(app);
     }
-    expect(await statusOf(otp.request({ phone, purpose: 'PHONE_VERIFICATION' }))).toBe(429);
-    expect(sms.sent).toHaveLength(OTP_POLICY.maxPerPhonePerHour);
+    expect(
+      await statusOf(
+        otp.request({ channel: 'SMS', recipient: phone, purpose: 'PHONE_VERIFICATION' }),
+      ),
+    ).toBe(429);
+    expect(sms.sent).toHaveLength(OTP_POLICY.maxPerRecipientPerHour);
   });
 
   it('limite le nombre de codes par adresse IP et par heure', async () => {
     const ipAddress = '10.0.0.9';
     for (let i = 0; i < OTP_POLICY.maxPerIpPerHour; i++) {
       await otp.request({
-        phone: `+22901970000${String(i).padStart(2, '0')}`,
+        channel: 'SMS',
+        recipient: `+22901970000${String(i).padStart(2, '0')}`,
         purpose: 'PHONE_VERIFICATION',
         ipAddress,
       });
     }
     expect(
       await statusOf(
-        otp.request({ phone: '+2290197009999', purpose: 'PHONE_VERIFICATION', ipAddress }),
+        otp.request({
+          channel: 'SMS',
+          recipient: '+2290197009999',
+          purpose: 'PHONE_VERIFICATION',
+          ipAddress,
+        }),
       ),
     ).toBe(429);
   });
 
   it("trace les envois dans le journal d'audit sans le code", async () => {
-    await otp.request({ phone, purpose: 'PHONE_VERIFICATION', ipAddress: '10.0.0.1' });
+    await otp.request({
+      channel: 'SMS',
+      recipient: phone,
+      purpose: 'PHONE_VERIFICATION',
+      ipAddress: '10.0.0.1',
+    });
     const code = sms.lastCodeFor(phone);
     const events = await prisma.auditEvent.findMany();
     expect(events).toHaveLength(1);

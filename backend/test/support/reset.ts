@@ -18,3 +18,11 @@ export async function resetState(app: INestApplication): Promise<void> {
   }
   await redis.flushdb();
 }
+
+export async function clearRateLimits(app: INestApplication): Promise<void> {
+  const redis = app.get<Redis>(REDIS);
+  if (redis.options.db !== 1) {
+    throw new Error(`Réinitialisation refusée sur la base Redis ${redis.options.db}`);
+  }
+  await redis.flushdb();
+}

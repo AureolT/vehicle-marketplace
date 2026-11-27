@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 1.6
+Dernière mise à jour : tâche 1.6d
 
 ## PHASE 0 — INITIALISATION
 
@@ -67,11 +67,11 @@ quand un service d'e-mails sera branché.
 - [x] 1.6 Écrans profil (modification, mot de passe, devenir propriétaire), agences et invitations
 - [x] 1.6b Rôles d'agence Titulaire / Gérant (`STAFF` supprimé), transfert de titularité, règles de versement documentées
 - [x] 1.6c Messages de confirmation (inscription, connexion, déconnexion)
-- [ ] 1.6d Inscription par e-mail (code par e-mail), numéro demandé quand il sert, champ téléphone avec indicatif, question « Que souhaitez-vous faire ? », menu et badges selon les rôles
+- [x] 1.6d Inscription par e-mail (code par e-mail), numéro demandé quand il sert, champ téléphone avec indicatif, question « Que souhaitez-vous faire ? », menu et badges selon les rôles
   - [x] Menu et badges selon les rôles, liens discrets, page de création d’agence
   - [x] Champ téléphone avec indicatif (+229), chiffres uniquement ; e-mail validé à la sortie du champ ; retour sur la page demandée après Google ; notifications en haut
   - [x] Inscription par e-mail (code par e-mail exigé avant toute session), mot de passe oublié par e-mail ou SMS, changement d’e-mail par code, numéro demandé quand il sert
-  - [ ] Question « Que souhaitez-vous faire ? » après une inscription directe
+  - [x] Question « Que souhaitez-vous faire ? » après une inscription directe (retour direct sur la page d’origine sinon)
 - [ ] Plus tard : exiger un numéro vérifié pour réserver (phase réservations) et publier (phase véhicules)
 - [ ] Plus tard : vérification de l'e-mail par lien et rattachement de Google depuis le compte
 
@@ -184,6 +184,9 @@ quand un service d'e-mails sera branché.
 | 1.6d | feature/backend-email-signup | feat(frontend): email signup, email change and phone setup when needed |
 | 1.6d | feature/backend-email-signup | docs: describe email signup and phone verification on demand |
 | 1.6d | develop | Merge pull request #21 (feature/backend-email-signup → develop) |
+| 1.6d | feature/frontend-signup-intent | feat(backend): welcome page for new Google accounts and invitation link in SMS |
+| 1.6d | feature/frontend-signup-intent | feat(frontend): ask what new users want to do after direct signup |
+| 1.6d | develop | Merge pull request #22 (feature/frontend-signup-intent → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

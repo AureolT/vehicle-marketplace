@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-26 (tâche 1.6 — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-11-26 (tâche 1.6d — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -127,7 +127,11 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   l’agence ? » à la création, gérant invité par SMS, transfert de titularité confirmé par code SMS ; le titulaire
   garde tous les droits et ne peut pas partir sans transférer. Règles de versement décrites dans
   [`documentation/PAIEMENTS.md`](../documentation/PAIEMENTS.md) (rien de codé).
-- À venir : inscription par e-mail, menu et badges selon les rôles (1.6d), tests de bout en bout (1.7),
-  version v0.1.0 (1.8).
+- **1.6d — Inscription par e-mail et parcours selon le profil** ✅ : inscription avec prénom, nom, e-mail et
+  mot de passe, puis code reçu par e-mail exigé avant d'utiliser le compte ; numéro demandé et vérifié par SMS
+  seulement quand il sert (agence, propriétaire, invitation) ; champ téléphone avec indicatif (+229) et chiffres
+  uniquement ; mot de passe oublié par e-mail ou SMS ; changement d'e-mail par code ; menu et badges selon les
+  rôles ; « Que souhaitez-vous faire ? » après une inscription directe ; notifications en haut de l'écran.
+- À venir : tests de bout en bout et revue de sécurité (1.7), version v0.1.0 (1.8).
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

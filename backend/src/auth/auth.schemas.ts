@@ -41,7 +41,6 @@ export const signupSchema = z
     firstName: nameSchema('Prénom', 'Rodrigue'),
     lastName: nameSchema('Nom', 'Houngbo'),
     email: emailSchema,
-    phone: mobilePhoneSchema,
     password: passwordSchema,
   })
   .meta({ id: 'SignupRequest' });
@@ -74,6 +73,14 @@ const loginIdentifierSchema = z
     example: 'rodrigue@example.com',
   });
 
+export const identifierRequestSchema = z
+  .object({ identifier: loginIdentifierSchema })
+  .meta({ id: 'IdentifierRequest' });
+
+export const emailVerificationSchema = z
+  .object({ identifier: loginIdentifierSchema, code: codeSchema })
+  .meta({ id: 'EmailVerificationRequest' });
+
 export const loginSchema = z
   .object({
     identifier: loginIdentifierSchema,
@@ -82,13 +89,16 @@ export const loginSchema = z
   .meta({ id: 'LoginRequest' });
 
 export const passwordResetSchema = z
-  .object({ phone: mobilePhoneSchema, code: codeSchema, password: passwordSchema })
+  .object({ identifier: loginIdentifierSchema, code: codeSchema, password: passwordSchema })
   .meta({ id: 'PasswordResetRequest' });
 
 export const userProfileSchema = z
   .object({
     id: z.uuid(),
-    phone: z.string().meta({ example: '+2290197000000' }),
+    phone: z
+      .string()
+      .nullable()
+      .meta({ description: 'Mobile, demandé quand il sert', example: '+2290197000000' }),
     phoneVerified: z.boolean().meta({ description: 'Numéro confirmé par un code SMS' }),
     email: z.string().meta({ example: 'rodrigue@example.com' }),
     emailVerified: z.boolean().meta({ description: 'Adresse e-mail confirmée' }),
@@ -104,12 +114,13 @@ export const userProfileSchema = z
 
 export const codeRequestAcceptedSchema = z.object({ message: z.string() }).meta({
   id: 'CodeRequestAccepted',
-  example: { message: 'Si ce numéro peut recevoir un code, un SMS vient de lui être envoyé.' },
+  example: { message: 'Si un compte correspond, un code vient de lui être envoyé.' },
 });
 
 export type SignupInput = z.output<typeof signupSchema>;
 export type LoginInput = z.output<typeof loginSchema>;
 export type PasswordResetInput = z.output<typeof passwordResetSchema>;
+export type EmailVerificationInput = z.output<typeof emailVerificationSchema>;
 
 export const googleStartQuerySchema = z.object({
   suite: z.string().max(200).optional().meta({
@@ -120,9 +131,8 @@ export const googleStartQuerySchema = z.object({
 
 export const googleCompleteSchema = z
   .object({
-    phone: mobilePhoneSchema,
-    firstName: nameSchema('Prénom (si Google ne le fournit pas)', 'Aïcha').optional(),
-    lastName: nameSchema('Nom (si Google ne le fournit pas)', 'Dossou').optional(),
+    firstName: nameSchema('Prénom (si Google ne le fournit pas)', 'Aïcha'),
+    lastName: nameSchema('Nom (si Google ne le fournit pas)', 'Dossou'),
   })
   .meta({ id: 'GoogleCompleteRequest' });
 
@@ -134,7 +144,7 @@ export const googlePendingSchema = z
   })
   .meta({
     id: 'GooglePendingSignup',
-    description: 'Informations transmises par Google, en attente du numéro de téléphone',
+    description: 'Informations transmises par Google, en attente du prénom ou du nom',
   });
 
 export type GoogleCompleteInput = z.output<typeof googleCompleteSchema>;

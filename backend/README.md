@@ -61,6 +61,7 @@ invalide, l'API refuse de démarrer et liste les erreurs.
 | `REDIS_URL`    | **oui**     | —             | URL `redis://…` (base 0 en développement, 1 pour les tests) |
 | `OTP_SECRET`   | **oui**     | —             | Clé secrète des codes SMS, 32 caractères minimum |
 | `SMS_PROVIDER` | non         | `console`     | Fournisseur SMS ; `console` affiche les codes dans les logs et est interdit en production |
+| `EMAIL_PROVIDER` | non       | `console`     | Fournisseur d'e-mails ; `console` affiche les e-mails dans les logs et est interdit en production |
 | `FRONTEND_URL` | non         | `http://localhost:3000` | Application web (redirections après la connexion Google) |
 | `TRUST_PROXY`  | non         | `0`           | Intermédiaires de confiance devant l'API : `1` en production (Next.js relaie l'en-tête du serveur frontal sans y ajouter d'entrée) ; une valeur trop haute permet de falsifier l'IP |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | non | — | Connexion Google : les trois ou aucune |

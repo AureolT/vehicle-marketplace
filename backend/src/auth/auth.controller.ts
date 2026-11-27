@@ -3,7 +3,6 @@ import { ConfigService } from '@nestjs/config';
 import {
   ApiAcceptedResponse,
   ApiCookieAuth,
-  ApiCreatedResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
@@ -16,11 +15,14 @@ import { SESSION_COOKIE } from './auth.constants.js';
 import { type AuthenticatedRequest, CurrentUser, Public } from './auth.decorators.js';
 import {
   codeRequestAcceptedSchema,
+  type EmailVerificationInput,
+  emailVerificationSchema,
+  identifierRequestSchema,
+  type LoginIdentifier,
   type LoginInput,
   loginSchema,
   type PasswordResetInput,
   passwordResetSchema,
-  phoneRequestSchema,
   type SignupInput,
   signupSchema,
   userProfileSchema,
@@ -48,22 +50,59 @@ export class AuthController {
 
   @Public()
   @Post('signup')
+  @HttpCode(HttpStatus.ACCEPTED)
   @ApiOperation({
     summary: 'Créer un compte',
     description:
-      "Crée un compte locataire et ouvre une session (cookie httpOnly). Le numéro n'est pas encore vérifié : il le sera par SMS depuis le compte. Limité à 10 inscriptions par heure et par adresse IP.",
+      'Crée un compte locataire et envoie un code de confirmation par e-mail. Aucune session n’est ouverte avant la confirmation (POST /auth/email/verify). Le numéro de téléphone sera demandé plus tard, quand il sert. Une inscription jamais confirmée peut être reprise avec la même adresse. 409 si l’adresse appartient à un compte déjà confirmé. Limité à 10 inscriptions par heure et par adresse IP.',
   })
-  @ApiCreatedResponse({
-    description: 'Compte créé, session ouverte',
-    standardSchema: userProfileSchema,
+  @ApiAcceptedResponse({
+    description: 'Compte créé, code envoyé par e-mail',
+    standardSchema: codeRequestAcceptedSchema,
   })
   @ApiErrorResponses(400, 409, 429)
-  async signup(
-    @Body({ schema: signupSchema }) body: SignupInput,
+  signup(@Body({ schema: signupSchema }) body: SignupInput, @Req() request: AuthenticatedRequest) {
+    return this.auth.signup(body, contextOf(request));
+  }
+
+  @Public()
+  @Post('email/request-code')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({
+    summary: 'Recevoir à nouveau le code de confirmation de l’e-mail',
+    description:
+      'Identifiant : e-mail ou numéro du compte. Réponse identique que le compte existe ou non ; aucun e-mail si l’adresse est déjà confirmée.',
+  })
+  @ApiAcceptedResponse({
+    description: 'Demande prise en compte',
+    standardSchema: codeRequestAcceptedSchema,
+  })
+  @ApiErrorResponses(400, 429)
+  requestEmailCode(
+    @Body({ schema: identifierRequestSchema }) body: { identifier: LoginIdentifier },
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.auth.requestEmailCode(body.identifier, contextOf(request));
+  }
+
+  @Public()
+  @Post('email/verify')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Confirmer son adresse e-mail avec le code reçu',
+    description: 'Confirme l’adresse et ouvre la session (cookie httpOnly).',
+  })
+  @ApiOkResponse({
+    description: 'Adresse confirmée, session ouverte',
+    standardSchema: userProfileSchema,
+  })
+  @ApiErrorResponses(400, 403)
+  async verifyEmail(
+    @Body({ schema: emailVerificationSchema }) body: EmailVerificationInput,
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,
   ) {
-    return this.openSession(response, await this.auth.signup(body, contextOf(request)));
+    return this.openSession(response, await this.auth.verifyEmail(body, contextOf(request)));
   }
 
   @Public()
@@ -72,7 +111,7 @@ export class AuthController {
   @ApiOperation({
     summary: 'Se connecter avec son e-mail ou son numéro et son mot de passe',
     description:
-      'Ouvre une session (cookie httpOnly). Bloqué temporairement après 5 échecs en 15 minutes pour un même identifiant.',
+      'Ouvre une session (cookie httpOnly). Bloqué temporairement après 5 échecs en 15 minutes pour un même identifiant. Adresse e-mail pas encore confirmée : 403 avec `code: EMAIL_NOT_VERIFIED`, et un nouveau code est envoyé par e-mail.',
   })
   @ApiOkResponse({ description: 'Session ouverte', standardSchema: userProfileSchema })
   @ApiErrorResponses(400, 401, 403, 429)
@@ -105,7 +144,7 @@ export class AuthController {
   @ApiOperation({
     summary: 'Demander un code de réinitialisation du mot de passe',
     description:
-      "Réponse identique que le numéro ait un compte ou non (aucun SMS s'il n'en a pas).",
+      'Identifiant : e-mail (code envoyé par e-mail) ou numéro de mobile (code envoyé par SMS). Réponse identique que le compte existe ou non.',
   })
   @ApiAcceptedResponse({
     description: 'Demande prise en compte',
@@ -113,18 +152,19 @@ export class AuthController {
   })
   @ApiErrorResponses(400, 429)
   requestPasswordReset(
-    @Body({ schema: phoneRequestSchema }) body: { phone: string },
+    @Body({ schema: identifierRequestSchema }) body: { identifier: LoginIdentifier },
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.auth.requestPasswordReset(body.phone, contextOf(request));
+    return this.auth.requestPasswordReset(body.identifier, contextOf(request));
   }
 
   @Public()
   @Post('password/reset')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
-    summary: 'Choisir un nouveau mot de passe avec le code reçu par SMS',
-    description: 'Toutes les sessions ouvertes du compte sont révoquées.',
+    summary: 'Choisir un nouveau mot de passe avec le code reçu',
+    description:
+      'Toutes les sessions ouvertes du compte sont révoquées. Le code reçu confirme aussi l’adresse e-mail ou le numéro utilisé.',
   })
   @ApiNoContentResponse({ description: 'Mot de passe modifié' })
   @ApiErrorResponses(400)

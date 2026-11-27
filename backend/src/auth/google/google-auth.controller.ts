@@ -80,7 +80,7 @@ export class GoogleAuthController {
   @ApiOperation({
     summary: 'Retour de Google après authentification',
     description:
-      'Compte déjà lié : session ouverte puis redirection vers la page demandée au départ, par défaut /compte (`?notification=connexion-google`). Nouvelle adresse : redirection vers l’écran qui demande le téléphone. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte suspendu ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `compte-suspendu` ou `google`.',
+      'Compte déjà lié, ou nouvelle adresse avec prénom et nom fournis par Google : session ouverte puis redirection vers la page demandée au départ, par défaut /compte (`?notification=connexion-google` ou `bienvenue-google`). Prénom ou nom manquant : redirection vers l’écran qui les demande. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte lié dont l’adresse (différente) n’est pas confirmée, compte suspendu ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `email-non-confirme`, `compte-suspendu` ou `google`.',
   })
   @ApiFoundResponse({ description: 'Redirection vers l’application web' })
   async callback(@Req() request: AuthenticatedRequest, @Res() response: Response): Promise<void> {
@@ -98,7 +98,10 @@ export class GoogleAuthController {
       if (result.kind === 'session') {
         setSessionCookie(response, result.session, this.secure);
         const target = new URL(result.returnPath, `${this.frontendUrl}/`);
-        target.searchParams.set('notification', 'connexion-google');
+        target.searchParams.set(
+          'notification',
+          result.created ? 'bienvenue-google' : 'connexion-google',
+        );
         response.redirect(HttpStatus.FOUND, target.toString());
         return;
       }
@@ -119,7 +122,7 @@ export class GoogleAuthController {
   @ApiOperation({
     summary: 'Consulter l’inscription Google en attente',
     description:
-      'Nom et e-mail transmis par Google, pour pré-remplir l’écran qui demande le téléphone.',
+      'Nom et e-mail transmis par Google, pour pré-remplir l’écran qui demande le prénom et le nom manquants.',
   })
   @ApiOkResponse({ description: 'Inscription en attente', standardSchema: googlePendingSchema })
   @ApiErrorResponses(404)
@@ -133,7 +136,7 @@ export class GoogleAuthController {
   @ApiOperation({
     summary: 'Finaliser l’inscription avec Google',
     description:
-      'Crée un compte locataire sans mot de passe, avec l’adresse vérifiée par Google et le numéro saisi (à vérifier par SMS depuis le compte). Ouvre une session. 409 si le numéro ou l’adresse est déjà utilisé.',
+      'Quand Google n’a pas fourni le prénom ou le nom : crée le compte locataire sans mot de passe, avec l’adresse vérifiée par Google, et ouvre une session. 409 si l’adresse appartient déjà à un compte.',
   })
   @ApiCreatedResponse({ description: 'Session ouverte', standardSchema: userProfileSchema })
   @ApiErrorResponses(400, 409)

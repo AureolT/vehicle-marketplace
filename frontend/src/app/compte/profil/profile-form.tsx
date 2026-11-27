@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
+import { EmailField } from '@/components/ui/email-field';
 import { TextField } from '@/components/ui/text-field';
 import { api, call } from '@/lib/api/client';
 import { type FormErrors, toFormErrors } from '@/lib/api/errors';
@@ -64,10 +65,9 @@ export function ProfileForm() {
             error={errors.fields.lastName}
           />
         </div>
-        <TextField
+        <EmailField
           label="E-mail"
           name="email"
-          type="email"
           autoComplete="email"
           defaultValue={user.email}
           hint="Une nouvelle adresse devra être vérifiée."

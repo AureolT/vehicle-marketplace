@@ -130,7 +130,7 @@ export interface paths {
         };
         /**
          * Démarrer la connexion avec Google
-         * @description Redirige le navigateur vers Google (code d’autorisation + PKCE, state, nonce).
+         * @description Redirige le navigateur vers Google (code d’autorisation + PKCE, state, nonce). Après la connexion, le navigateur revient sur `suite` (adresse du site uniquement), par défaut /compte.
          */
         get: operations["GoogleAuthController_start_v1"];
         put?: never;
@@ -150,7 +150,7 @@ export interface paths {
         };
         /**
          * Retour de Google après authentification
-         * @description Compte déjà lié : session ouverte puis redirection vers l’accueil (`?notification=connexion-google`). Nouvelle adresse : redirection vers l’écran qui demande le téléphone. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte suspendu ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `compte-suspendu` ou `google`.
+         * @description Compte déjà lié : session ouverte puis redirection vers la page demandée au départ, par défaut /compte (`?notification=connexion-google`). Nouvelle adresse : redirection vers l’écran qui demande le téléphone. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte suspendu ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `compte-suspendu` ou `google`.
          */
         get: operations["GoogleAuthController_callback_v1"];
         put?: never;
@@ -1277,7 +1277,10 @@ export interface operations {
     };
     GoogleAuthController_start_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Page du site où revenir après la connexion */
+                suite?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;

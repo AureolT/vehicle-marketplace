@@ -51,8 +51,15 @@ export interface PendingGoogleSignup {
 
 type Session = { token: string; expiresAt: Date };
 
+export const DEFAULT_RETURN_PATH = '/compte';
+
+// Seule une adresse du site est acceptée comme retour : jamais un autre domaine (« //pirate.example »).
+export function safeReturnPath(value: string | undefined): string {
+  return value && /^\/(?![/\\])\S*$/.test(value) ? value : DEFAULT_RETURN_PATH;
+}
+
 export type GoogleCallbackResult =
-  | { kind: 'session'; user: AuthenticatedUser; session: Session }
+  | { kind: 'session'; user: AuthenticatedUser; session: Session; returnPath: string }
   | { kind: 'pending'; pendingToken: string };
 
 @Injectable()
@@ -69,12 +76,12 @@ export class GoogleAuthService {
     return this.provider.isEnabled();
   }
 
-  async start(): Promise<{ url: string; state: string }> {
+  async start(returnPath?: string): Promise<{ url: string; state: string }> {
     if (!this.provider.isEnabled()) throw new NotFoundException('Connexion Google indisponible.');
     const { url, state, nonce, codeVerifier } = await this.provider.createAuthorization();
     await this.redis.set(
       `oauth:google:${state}`,
-      JSON.stringify({ nonce, codeVerifier }),
+      JSON.stringify({ nonce, codeVerifier, returnPath: safeReturnPath(returnPath) }),
       'EX',
       GOOGLE_FLOW.stateTtlSeconds,
     );
@@ -92,7 +99,11 @@ export class GoogleAuthService {
     }
     const stored = await this.redis.getdel(`oauth:google:${state}`);
     if (!stored) throw new BadRequestException('Réponse Google expirée.');
-    const { nonce, codeVerifier } = JSON.parse(stored) as { nonce: string; codeVerifier: string };
+    const { nonce, codeVerifier, returnPath } = JSON.parse(stored) as {
+      nonce: string;
+      codeVerifier: string;
+      returnPath?: string;
+    };
 
     const profile = await this.provider.exchange(callbackUrl, { state, nonce, codeVerifier });
     const identity = await this.prisma.authIdentity.findUnique({
@@ -109,7 +120,12 @@ export class GoogleAuthService {
         ...context,
         metadata: { provider: 'google' },
       });
-      return { kind: 'session', user: toAuthenticatedUser(identity.user), session };
+      return {
+        kind: 'session',
+        user: toAuthenticatedUser(identity.user),
+        session,
+        returnPath: safeReturnPath(returnPath),
+      };
     }
 
     if (!profile.email || !profile.emailVerified) {

@@ -112,6 +112,25 @@ describe('Authentification (e2e)', () => {
       );
     });
 
+    it('refuse un téléphone contenant une lettre ou un symbole', async () => {
+      for (const phone of ['01 97 00 00 0a', '01-97-00-00-00']) {
+        const res = await signUp(agent(), { phone });
+        expect(res.res.status).toBe(400);
+        expect(res.res.body.message).toEqual([
+          'phone: le numéro ne doit contenir que des chiffres',
+        ]);
+      }
+    });
+
+    it('n’attribue aucun rôle envoyé dans la requête', async () => {
+      const { res } = await signUp(agent(), { roles: 'ADMIN', role: 'ADMIN' } as Record<
+        string,
+        string
+      >);
+      expect(res.status).toBe(201);
+      expect(res.body.roles).toEqual(['RENTER']);
+    });
+
     it("exige l'adresse e-mail", async () => {
       const res = await http()
         .post('/api/v1/auth/signup')

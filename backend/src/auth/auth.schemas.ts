@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { mobilePhoneSchema, normalizeMobilePhone } from '../common/phone.js';
+import {
+  DIGITS_ONLY,
+  hasOnlyPhoneDigits,
+  mobilePhoneSchema,
+  normalizeMobilePhone,
+} from '../common/phone.js';
 
 export const codeSchema = z
   .string()
@@ -55,6 +60,10 @@ const loginIdentifierSchema = z
       ctx.addIssue({ code: 'custom', message: 'adresse e-mail invalide' });
       return z.NEVER;
     }
+    if (!hasOnlyPhoneDigits(value)) {
+      ctx.addIssue({ code: 'custom', message: DIGITS_ONLY });
+      return z.NEVER;
+    }
     const phone = normalizeMobilePhone(value);
     if (phone) return { kind: 'phone', value: phone };
     ctx.addIssue({ code: 'custom', message: 'numéro de mobile invalide' });
@@ -101,6 +110,13 @@ export const codeRequestAcceptedSchema = z.object({ message: z.string() }).meta(
 export type SignupInput = z.output<typeof signupSchema>;
 export type LoginInput = z.output<typeof loginSchema>;
 export type PasswordResetInput = z.output<typeof passwordResetSchema>;
+
+export const googleStartQuerySchema = z.object({
+  suite: z.string().max(200).optional().meta({
+    description: 'Page du site où revenir après la connexion',
+    example: '/compte/agences',
+  }),
+});
 
 export const googleCompleteSchema = z
   .object({

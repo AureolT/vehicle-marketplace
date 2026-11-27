@@ -6,6 +6,7 @@ import {
   Logger,
   NotFoundException,
   Post,
+  Query,
   Req,
   Res,
 } from '@nestjs/common';
@@ -25,6 +26,7 @@ import { type AuthenticatedRequest, Public } from '../auth.decorators.js';
 import {
   type GoogleCompleteInput,
   googleCompleteSchema,
+  googleStartQuerySchema,
   googlePendingSchema,
   userProfileSchema,
 } from '../auth.schemas.js';
@@ -56,12 +58,16 @@ export class GoogleAuthController {
   @Get()
   @ApiOperation({
     summary: 'Démarrer la connexion avec Google',
-    description: 'Redirige le navigateur vers Google (code d’autorisation + PKCE, state, nonce).',
+    description:
+      'Redirige le navigateur vers Google (code d’autorisation + PKCE, state, nonce). Après la connexion, le navigateur revient sur `suite` (adresse du site uniquement), par défaut /compte.',
   })
   @ApiFoundResponse({ description: 'Redirection vers Google' })
   @ApiErrorResponses(404)
-  async start(@Res() response: Response): Promise<void> {
-    const { url, state } = await this.google.start();
+  async start(
+    @Query({ schema: googleStartQuerySchema }) query: { suite?: string },
+    @Res() response: Response,
+  ): Promise<void> {
+    const { url, state } = await this.google.start(query.suite);
     response.cookie(
       OAUTH_STATE_COOKIE,
       state,
@@ -74,7 +80,7 @@ export class GoogleAuthController {
   @ApiOperation({
     summary: 'Retour de Google après authentification',
     description:
-      'Compte déjà lié : session ouverte puis redirection vers l’accueil (`?notification=connexion-google`). Nouvelle adresse : redirection vers l’écran qui demande le téléphone. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte suspendu ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `compte-suspendu` ou `google`.',
+      'Compte déjà lié : session ouverte puis redirection vers la page demandée au départ, par défaut /compte (`?notification=connexion-google`). Nouvelle adresse : redirection vers l’écran qui demande le téléphone. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte suspendu ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `compte-suspendu` ou `google`.',
   })
   @ApiFoundResponse({ description: 'Redirection vers l’application web' })
   async callback(@Req() request: AuthenticatedRequest, @Res() response: Response): Promise<void> {
@@ -91,7 +97,9 @@ export class GoogleAuthController {
       );
       if (result.kind === 'session') {
         setSessionCookie(response, result.session, this.secure);
-        response.redirect(HttpStatus.FOUND, `${this.frontendUrl}/?notification=connexion-google`);
+        const target = new URL(result.returnPath, `${this.frontendUrl}/`);
+        target.searchParams.set('notification', 'connexion-google');
+        response.redirect(HttpStatus.FOUND, target.toString());
         return;
       }
       response.cookie(

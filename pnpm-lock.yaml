@@ -286,6 +286,9 @@ importers:
 
   frontend:
     dependencies:
+      libphonenumber-js:
+        specifier: 1.13.17
+        version: 1.13.17
       next:
         specifier: 16.4.6
         version: 16.4.6(@babel/core@7.29.13(supports-color@10.2.2))(@types/node@24.19.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)

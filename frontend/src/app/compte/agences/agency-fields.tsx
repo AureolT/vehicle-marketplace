@@ -1,3 +1,5 @@
+import { EmailField } from '@/components/ui/email-field';
+import { PhoneInput } from '@/components/ui/phone-input';
 import { TextField } from '@/components/ui/text-field';
 import type { Agency } from '@/lib/api/client';
 
@@ -32,12 +34,9 @@ export function AgencyFields({
           readOnly={readOnly}
           error={errors.city}
         />
-        <TextField
+        <PhoneInput
           label="Téléphone de l’agence"
           name="agencyPhone"
-          type="tel"
-          inputMode="tel"
-          placeholder="01 21 30 00 00"
           hint={readOnly ? undefined : 'Fixe ou mobile.'}
           defaultValue={agency?.phone}
           required
@@ -45,10 +44,9 @@ export function AgencyFields({
           error={errors.agencyPhone}
         />
       </div>
-      <TextField
+      <EmailField
         label="E-mail de l’agence (facultatif)"
         name="email"
-        type="email"
         defaultValue={agency?.email ?? ''}
         readOnly={readOnly}
         error={errors.email}

@@ -16,6 +16,7 @@ export function AgencyInvitations({ agencyId }: { agencyId: string }) {
   const [errors, setErrors] = useState<FormErrors>({ fields: {} });
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [formKey, setFormKey] = useState(0);
   const agencyPath = { params: { path: { id: agencyId } } };
 
   useEffect(() => {
@@ -48,6 +49,7 @@ export function AgencyInvitations({ agencyId }: { agencyId: string }) {
     }
     setErrors({ fields: {} });
     formElement.reset();
+    setFormKey((key) => key + 1);
     setInvitations((current) => [result.data, ...current]);
     setNotice(`Invitation envoyée par SMS au ${result.data.phone}.`);
   }
@@ -75,7 +77,7 @@ export function AgencyInvitations({ agencyId }: { agencyId: string }) {
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         {notice && <FormAlert tone="success">{notice}</FormAlert>}
         {errors.form && <FormAlert>{errors.form}</FormAlert>}
-        <PhoneField error={errors.fields.phone} />
+        <PhoneField key={formKey} error={errors.fields.phone} />
         <Button type="submit" loading={busy} className="w-fit">
           Inviter
         </Button>

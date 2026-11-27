@@ -1,3 +1,4 @@
+import { PhoneInput } from '@/components/ui/phone-input';
 import { TextField } from '@/components/ui/text-field';
 
 export function CodeField({ error }: { error?: string }) {
@@ -20,19 +21,19 @@ export function PhoneField({
   error,
   hint,
   defaultValue,
+  label = 'Numéro de téléphone',
+  name = 'phone',
 }: {
   error?: string;
   hint?: string;
   defaultValue?: string;
+  label?: string;
+  name?: string;
 }) {
   return (
-    <TextField
-      label="Numéro de téléphone"
-      name="phone"
-      type="tel"
-      inputMode="tel"
-      autoComplete="tel"
-      placeholder="01 97 00 00 00"
+    <PhoneInput
+      label={label}
+      name={name}
       hint={hint}
       defaultValue={defaultValue}
       required

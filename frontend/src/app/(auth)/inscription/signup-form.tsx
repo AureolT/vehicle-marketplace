@@ -7,6 +7,7 @@ import { GoogleLink, PhoneField } from '@/components/auth/auth-fields';
 import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { PasswordField } from '@/components/ui/password-field';
+import { EmailField } from '@/components/ui/email-field';
 import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
 import { api, call } from '@/lib/api/client';
@@ -70,10 +71,9 @@ export function SignupForm() {
             error={errors.fields.lastName}
           />
         </div>
-        <TextField
+        <EmailField
           label="E-mail"
           name="email"
-          type="email"
           autoComplete="email"
           placeholder="vous@exemple.com"
           required

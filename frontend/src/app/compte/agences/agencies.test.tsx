@@ -124,7 +124,7 @@ describe('Agences', () => {
       expect(calls.at(-1)?.body).toEqual({
         name: 'Bénin Auto Location',
         city: 'Cotonou',
-        phone: '01 21 30 00 00',
+        phone: '+2290121300000',
         selfManaged: true,
       });
       expect(screen.getByText(/Vous en êtes titulaire et gérant/)).toBeVisible();
@@ -160,7 +160,7 @@ describe('Agences', () => {
       await waitFor(() => expect(router.push).toHaveBeenCalled());
       expect(calls.at(-1)?.body).toMatchObject({
         selfManaged: false,
-        managerPhone: '01 90 00 00 02',
+        managerPhone: '+2290190000002',
       });
     });
   });
@@ -212,7 +212,7 @@ describe('Agences', () => {
       expect(
         await within(card).findByText('Invitation envoyée par SMS au +2290190000009.'),
       ).toBeVisible();
-      expect(calls.at(-1)?.body).toEqual({ phone: '01 90 00 00 09', role: 'MANAGER' });
+      expect(calls.at(-1)?.body).toEqual({ phone: '+2290190000009', role: 'MANAGER' });
     });
 
     it('transfère la titularité avec le code SMS', async () => {

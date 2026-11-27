@@ -36,7 +36,7 @@ describe('Formulaire d’inscription', () => {
       firstName: 'Aïcha',
       lastName: 'Dossou',
       email: 'aicha@example.com',
-      phone: '01 97 00 00 00',
+      phone: '+2290197000000',
       password: 'MonVoyage2026!',
     });
   });

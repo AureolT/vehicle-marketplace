@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   HttpException,
@@ -7,12 +8,14 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
-import { Prisma } from '../generated/prisma/client.js';
+import type { OtpChannel } from '../generated/prisma/client.js';
+import { EMAIL_NOT_VERIFIED } from '../common/http/error-codes.js';
 import { OTP_POLICY, OtpService } from '../otp/otp.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RateLimiter } from '../redis/rate-limiter.service.js';
 import { LOGIN_POLICY, SIGNUP_POLICY } from './auth.constants.js';
 import type {
+  EmailVerificationInput,
   LoginIdentifier,
   LoginInput,
   PasswordResetInput,
@@ -27,14 +30,20 @@ import {
   userSelect,
 } from './session.service.js';
 
-export const CODE_SENT_MESSAGE =
-  'Si ce numéro peut recevoir un code, un SMS vient de lui être envoyé.';
+export const CODE_SENT_MESSAGE = 'Si un compte correspond, un code vient de lui être envoyé.';
+
 const INVALID_CREDENTIALS = 'Identifiant ou mot de passe incorrect.';
+const INVALID_CODE = 'Code invalide ou expiré.';
+const SUSPENDED = 'Ce compte est suspendu. Contactez le support.';
 
 export interface AuthResult {
   user: AuthenticatedUser;
   session: { token: string; expiresAt: Date };
 }
+
+const channelOf = ({ kind }: LoginIdentifier): OtpChannel => (kind === 'email' ? 'EMAIL' : 'SMS');
+const whereIdentifier = ({ kind, value }: LoginIdentifier) =>
+  kind === 'email' ? { email: value } : { phone: value };
 
 @Injectable()
 export class AuthService {
@@ -47,45 +56,93 @@ export class AuthService {
     private readonly audit: AuditService,
   ) {}
 
-  async signup(input: SignupInput, context: RequestContext): Promise<AuthResult> {
-    if (context.ipAddress) {
-      const { allowed, retryAfterSeconds } = await this.rateLimiter.consume(
-        `signup:ip:${context.ipAddress}`,
-        SIGNUP_POLICY.maxPerIpPerHour,
-        3600,
-      );
-      if (!allowed) {
-        throw new HttpException(
-          `Trop d'inscriptions depuis cette connexion. Réessayez dans ${Math.ceil(retryAfterSeconds / 60)} min.`,
-          HttpStatus.TOO_MANY_REQUESTS,
-        );
-      }
-    }
-    await this.assertAvailable(input.phone, input.email);
-
+  async signup(input: SignupInput, context: RequestContext): Promise<{ message: string }> {
+    await this.consumeSignupQuota(context);
     const passwordHash = await this.passwords.hash(input.password);
-    let user;
-    try {
-      user = await this.prisma.user.create({
-        data: {
-          phone: input.phone,
-          email: input.email,
-          passwordHash,
-          firstName: input.firstName,
-          lastName: input.lastName,
-          roles: { create: { role: 'RENTER' } },
-        },
-        select: userSelect,
-      });
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException('Un compte existe déjà avec ces informations.');
-      }
-      throw error;
+    const profile = { firstName: input.firstName, lastName: input.lastName, passwordHash };
+
+    const existing = await this.prisma.user.findUnique({
+      where: { email: input.email },
+      select: {
+        id: true,
+        emailVerifiedAt: true,
+        phoneVerifiedAt: true,
+        _count: { select: { sessions: true, identities: true } },
+      },
+    });
+    // Une inscription jamais confirmée ni utilisée ne prouve rien : le vrai titulaire de l'adresse
+    // peut la reprendre, ce qui empêche de bloquer une adresse en s'inscrivant à sa place.
+    const claimable =
+      existing &&
+      !existing.emailVerifiedAt &&
+      !existing.phoneVerifiedAt &&
+      existing._count.sessions === 0 &&
+      existing._count.identities === 0;
+    if (existing && !claimable) {
+      throw new ConflictException('Cette adresse e-mail est déjà utilisée.');
     }
 
+    const user = existing
+      ? await this.prisma.user.update({ where: { id: existing.id }, data: profile })
+      : await this.prisma.user.create({
+          data: { ...profile, email: input.email, roles: { create: { role: 'RENTER' } } },
+        });
+    await this.otp.request({
+      channel: 'EMAIL',
+      recipient: input.email,
+      purpose: 'EMAIL_VERIFICATION',
+      ipAddress: context.ipAddress,
+    });
+    await this.audit.record({
+      action: existing ? 'auth.signup.restarted' : 'auth.signup',
+      actorId: user.id,
+      ...context,
+    });
+    return { message: `Un code de confirmation vient d’être envoyé à ${input.email}.` };
+  }
+
+  async requestEmailCode(
+    identifier: LoginIdentifier,
+    context: RequestContext,
+  ): Promise<{ message: string }> {
+    const user = await this.prisma.user.findUnique({
+      where: whereIdentifier(identifier),
+      select: { email: true, emailVerifiedAt: true },
+    });
+    if (user && !user.emailVerifiedAt) {
+      await this.otp.request({
+        channel: 'EMAIL',
+        recipient: user.email,
+        purpose: 'EMAIL_VERIFICATION',
+        ipAddress: context.ipAddress,
+      });
+    } else {
+      await this.consumeAnonymousCodeQuota(context);
+    }
+    return { message: CODE_SENT_MESSAGE };
+  }
+
+  async verifyEmail(input: EmailVerificationInput, context: RequestContext): Promise<AuthResult> {
+    const found = await this.prisma.user.findUnique({
+      where: whereIdentifier(input.identifier),
+      select: { id: true, email: true, emailVerifiedAt: true, status: true },
+    });
+    if (!found || found.emailVerifiedAt) throw new BadRequestException(INVALID_CODE);
+    await this.otp.verify({
+      channel: 'EMAIL',
+      recipient: found.email,
+      purpose: 'EMAIL_VERIFICATION',
+      code: input.code,
+    });
+    if (found.status !== 'ACTIVE') throw new ForbiddenException(SUSPENDED);
+
+    const user = await this.prisma.user.update({
+      where: { id: found.id },
+      data: { emailVerifiedAt: new Date() },
+      select: userSelect,
+    });
     const session = await this.sessions.create(user.id, context);
-    await this.audit.record({ action: 'auth.signup', actorId: user.id, ...context });
+    await this.audit.record({ action: 'auth.email.verified', actorId: user.id, ...context });
     return { user: toAuthenticatedUser(user), session };
   }
 
@@ -93,8 +150,7 @@ export class AuthService {
     await this.assertLoginAllowed(identifier, context.ipAddress);
 
     const user = await this.prisma.user.findUnique({
-      where:
-        identifier.kind === 'email' ? { email: identifier.value } : { phone: identifier.value },
+      where: whereIdentifier(identifier),
       select: userSelect,
     });
     const valid = user?.passwordHash
@@ -105,11 +161,17 @@ export class AuthService {
       await this.recordLoginFailure(identifier, context);
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
-    if (user.status !== 'ACTIVE') {
-      throw new ForbiddenException('Ce compte est suspendu. Contactez le support.');
+    if (user.status !== 'ACTIVE') throw new ForbiddenException(SUSPENDED);
+    await this.rateLimiter.reset(loginKey(identifier));
+
+    if (!user.emailVerifiedAt) {
+      await this.sendVerificationCodeQuietly(user.email, context);
+      throw new ForbiddenException({
+        message: 'Confirmez votre adresse e-mail : un code vient de vous être envoyé.',
+        code: EMAIL_NOT_VERIFIED,
+      });
     }
 
-    await this.rateLimiter.reset(loginKey(identifier));
     const session = await this.sessions.create(user.id, context);
     await this.audit.record({ action: 'auth.login', actorId: user.id, ...context });
     return { user: toAuthenticatedUser(user), session };
@@ -120,56 +182,98 @@ export class AuthService {
     await this.audit.record({ action: 'auth.logout', actorId: user.id, ...context });
   }
 
-  async requestPasswordReset(phone: string, context: RequestContext): Promise<{ message: string }> {
-    if (await this.phoneIsRegistered(phone)) {
-      await this.otp.request({ phone, purpose: 'PASSWORD_RESET', ipAddress: context.ipAddress });
-    } else if (context.ipAddress) {
-      await this.rateLimiter.consume(
-        `otp:ip:${context.ipAddress}`,
-        OTP_POLICY.maxPerIpPerHour,
-        3600,
-      );
+  async requestPasswordReset(
+    identifier: LoginIdentifier,
+    context: RequestContext,
+  ): Promise<{ message: string }> {
+    const exists = (await this.prisma.user.count({ where: whereIdentifier(identifier) })) > 0;
+    if (exists) {
+      await this.otp.request({
+        channel: channelOf(identifier),
+        recipient: identifier.value,
+        purpose: 'PASSWORD_RESET',
+        ipAddress: context.ipAddress,
+      });
+    } else {
+      await this.consumeAnonymousCodeQuota(context);
     }
     return { message: CODE_SENT_MESSAGE };
   }
 
   async resetPassword(input: PasswordResetInput, context: RequestContext): Promise<void> {
-    await this.otp.verify({ phone: input.phone, purpose: 'PASSWORD_RESET', code: input.code });
+    const { identifier } = input;
+    await this.otp.verify({
+      channel: channelOf(identifier),
+      recipient: identifier.value,
+      purpose: 'PASSWORD_RESET',
+      code: input.code,
+    });
     const passwordHash = await this.passwords.hash(input.password);
     const current = await this.prisma.user.findUniqueOrThrow({
-      where: { phone: input.phone },
-      select: { id: true, email: true, phoneVerifiedAt: true },
+      where: whereIdentifier(identifier),
+      select: { id: true, email: true, phone: true, emailVerifiedAt: true, phoneVerifiedAt: true },
     });
-    // Le code SMS prouve la possession du numéro : il vaut vérification du téléphone.
+    // Recevoir le code prouve la possession de l'adresse ou du numéro : il vaut vérification.
+    const now = new Date();
     const user = await this.prisma.user.update({
       where: { id: current.id },
-      data: { passwordHash, phoneVerifiedAt: current.phoneVerifiedAt ?? new Date() },
+      data: {
+        passwordHash,
+        ...(identifier.kind === 'email'
+          ? { emailVerifiedAt: current.emailVerifiedAt ?? now }
+          : { phoneVerifiedAt: current.phoneVerifiedAt ?? now }),
+      },
       select: { id: true },
     });
     const revokedSessions = await this.sessions.revokeAllForUser(user.id);
     await Promise.all([
-      this.rateLimiter.reset(loginKey({ kind: 'phone', value: input.phone })),
       this.rateLimiter.reset(loginKey({ kind: 'email', value: current.email })),
+      ...(current.phone
+        ? [this.rateLimiter.reset(loginKey({ kind: 'phone', value: current.phone }))]
+        : []),
     ]);
     await this.audit.record({
       action: 'auth.password.reset',
       actorId: user.id,
       ...context,
-      metadata: { revokedSessions },
+      metadata: { revokedSessions, channel: channelOf(identifier) },
     });
   }
 
-  private async phoneIsRegistered(phone: string): Promise<boolean> {
-    return (await this.prisma.user.count({ where: { phone } })) > 0;
+  private async sendVerificationCodeQuietly(email: string, context: RequestContext) {
+    try {
+      await this.otp.request({
+        channel: 'EMAIL',
+        recipient: email,
+        purpose: 'EMAIL_VERIFICATION',
+        ipAddress: context.ipAddress,
+      });
+    } catch (error) {
+      // Un code envoyé il y a moins d'une minute reste valable : la limite n'empêche pas la connexion.
+      if (!(error instanceof HttpException && error.getStatus() === HttpStatus.TOO_MANY_REQUESTS)) {
+        throw error;
+      }
+    }
   }
 
-  private async assertAvailable(phone: string, email: string): Promise<void> {
-    if (await this.phoneIsRegistered(phone)) {
-      throw new ConflictException('Un compte existe déjà avec ce numéro.');
+  private async consumeSignupQuota(context: RequestContext): Promise<void> {
+    if (!context.ipAddress) return;
+    const { allowed, retryAfterSeconds } = await this.rateLimiter.consume(
+      `signup:ip:${context.ipAddress}`,
+      SIGNUP_POLICY.maxPerIpPerHour,
+      3600,
+    );
+    if (!allowed) {
+      throw new HttpException(
+        `Trop d'inscriptions depuis cette connexion. Réessayez dans ${Math.ceil(retryAfterSeconds / 60)} min.`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
-    if ((await this.prisma.user.count({ where: { email } })) > 0) {
-      throw new ConflictException('Cette adresse e-mail est déjà utilisée.');
-    }
+  }
+
+  private async consumeAnonymousCodeQuota(context: RequestContext): Promise<void> {
+    if (!context.ipAddress) return;
+    await this.rateLimiter.consume(`otp:ip:${context.ipAddress}`, OTP_POLICY.maxPerIpPerHour, 3600);
   }
 
   private async assertLoginAllowed(

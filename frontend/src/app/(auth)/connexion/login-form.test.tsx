@@ -79,6 +79,31 @@ describe('Formulaire de connexion', () => {
     );
   });
 
+  it('fait confirmer l’adresse e-mail quand elle ne l’est pas encore, puis connecte', async () => {
+    const { calls } = mockApi({
+      'POST /api/v1/auth/login': {
+        status: 403,
+        body: {
+          statusCode: 403,
+          error: 'Forbidden',
+          message: 'Confirmez votre adresse e-mail : un code vient de vous être envoyé.',
+          code: 'EMAIL_NOT_VERIFIED',
+        },
+      },
+      'POST /api/v1/auth/email/verify': { status: 200, body: { firstName: 'Aïcha' } },
+    });
+    renderWithToasts(<LoginForm />);
+    fillAndSubmit('aicha@example.com', 'MonVoyage2026!');
+    fireEvent.change(await screen.findByLabelText(/Code reçu par e-mail/), {
+      target: { value: '482915' },
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer mon adresse' }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/compte'));
+    expect(calls.at(-1)?.body).toEqual({ identifier: 'aicha@example.com', code: '482915' });
+    expect(screen.getByText('Adresse confirmée. Bon retour, Aïcha !')).toBeVisible();
+  });
+
   it('ne considère jamais une coupure réseau comme une connexion réussie', async () => {
     mockApi({ 'POST /api/v1/auth/login': 'network-error' });
     renderWithToasts(<LoginForm />);

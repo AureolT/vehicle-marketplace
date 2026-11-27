@@ -3,7 +3,8 @@ import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nes
 import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../audit/audit.service.js';
 import type { Env } from '../config/env.schema.js';
-import type { OtpPurpose } from '../generated/prisma/client.js';
+import { EmailSender } from '../email/email-sender.js';
+import type { OtpChannel, OtpPurpose } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RateLimiter } from '../redis/rate-limiter.service.js';
 import { SmsSender } from '../sms/sms-sender.js';
@@ -12,13 +13,13 @@ export const OTP_POLICY = {
   codeTtlSeconds: 10 * 60,
   maxAttempts: 5,
   resendCooldownSeconds: 60,
-  maxPerPhonePerHour: 5,
+  maxPerRecipientPerHour: 5,
   maxPerIpPerHour: 20,
 } as const;
 
 const INVALID_CODE = 'Code invalide ou expiré.';
 
-const messages: Record<OtpPurpose, (code: string) => string> = {
+const smsMessages: Partial<Record<OtpPurpose, (code: string) => string>> = {
   PHONE_VERIFICATION: (code) =>
     `Dohoun : votre code de vérification est ${code}. Il expire dans 10 minutes. Ne le communiquez à personne.`,
   AGENCY_OWNERSHIP_TRANSFER: (code) =>
@@ -27,9 +28,26 @@ const messages: Record<OtpPurpose, (code: string) => string> = {
     `Dohoun : votre code de réinitialisation est ${code}. Il expire dans 10 minutes. Si vous n'avez rien demandé, ignorez ce message.`,
 };
 
-export interface OtpRequest {
-  phone: string;
+const emailMessages: Partial<
+  Record<OtpPurpose, (code: string) => { subject: string; text: string }>
+> = {
+  EMAIL_VERIFICATION: (code) => ({
+    subject: `${code} est votre code de confirmation Dohoun`,
+    text: `Bienvenue sur Dohoun ! Votre code de confirmation est ${code}. Il expire dans 10 minutes. Si vous n'avez pas créé de compte, ignorez cet e-mail.`,
+  }),
+  PASSWORD_RESET: (code) => ({
+    subject: `${code} est votre code de réinitialisation Dohoun`,
+    text: `Votre code pour choisir un nouveau mot de passe est ${code}. Il expire dans 10 minutes. Si vous n'avez rien demandé, ignorez cet e-mail : votre mot de passe reste inchangé.`,
+  }),
+};
+
+export interface OtpTarget {
+  channel: OtpChannel;
+  recipient: string;
   purpose: OtpPurpose;
+}
+
+export interface OtpRequest extends OtpTarget {
   ipAddress?: string | null;
 }
 
@@ -40,6 +58,7 @@ export class OtpService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly sms: SmsSender,
+    private readonly email: EmailSender,
     private readonly rateLimiter: RateLimiter,
     private readonly audit: AuditService,
     config: ConfigService<Env, true>,
@@ -47,8 +66,14 @@ export class OtpService {
     this.secret = config.get('OTP_SECRET', { infer: true });
   }
 
-  async request({ phone, purpose, ipAddress }: OtpRequest): Promise<{ expiresAt: Date }> {
-    await this.enforceLimits(phone, purpose, ipAddress);
+  async request({
+    channel,
+    recipient,
+    purpose,
+    ipAddress,
+  }: OtpRequest): Promise<{ expiresAt: Date }> {
+    const send = this.sender(channel, purpose);
+    await this.enforceLimits({ channel, recipient, purpose }, ipAddress);
 
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
     const now = new Date();
@@ -56,30 +81,38 @@ export class OtpService {
 
     await this.prisma.$transaction([
       this.prisma.otpChallenge.updateMany({
-        where: { phone, purpose, consumedAt: null, expiresAt: { gt: now } },
+        where: { channel, recipient, purpose, consumedAt: null, expiresAt: { gt: now } },
         data: { expiresAt: now },
       }),
       this.prisma.otpChallenge.create({
-        data: { phone, purpose, codeHash: this.hash(phone, purpose, code), ipAddress, expiresAt },
+        data: {
+          channel,
+          recipient,
+          purpose,
+          codeHash: this.hash({ channel, recipient, purpose }, code),
+          ipAddress,
+          expiresAt,
+        },
       }),
     ]);
 
-    await this.sms.send(phone, messages[purpose](code));
+    await send(recipient, code);
     await this.audit.record({
       action: 'otp.requested',
-      targetType: 'phone',
-      targetId: phone,
+      targetType: targetType(channel),
+      targetId: recipient,
       ipAddress,
-      metadata: { purpose },
+      metadata: { purpose, channel },
     });
     return { expiresAt };
   }
 
-  async verify({ phone, purpose, code }: OtpRequest & { code: string }): Promise<string> {
+  async verify(target: OtpTarget & { code: string }): Promise<string> {
+    const { channel, recipient, purpose, code } = target;
     if (!/^\d{6}$/.test(code)) throw new BadRequestException(INVALID_CODE);
 
     const challenge = await this.prisma.otpChallenge.findFirst({
-      where: { phone, purpose, consumedAt: null, expiresAt: { gt: new Date() } },
+      where: { channel, recipient, purpose, consumedAt: null, expiresAt: { gt: new Date() } },
       orderBy: { createdAt: 'desc' },
     });
     if (!challenge) throw new BadRequestException(INVALID_CODE);
@@ -90,7 +123,7 @@ export class OtpService {
       select: { attempts: true },
     });
     const expected = Buffer.from(challenge.codeHash, 'hex');
-    const received = Buffer.from(this.hash(phone, purpose, code), 'hex');
+    const received = Buffer.from(this.hash(target, code), 'hex');
     if (attempts > OTP_POLICY.maxAttempts || !timingSafeEqual(expected, received)) {
       throw new BadRequestException(INVALID_CODE);
     }
@@ -103,17 +136,40 @@ export class OtpService {
 
     await this.audit.record({
       action: 'otp.verified',
-      targetType: 'phone',
-      targetId: phone,
-      metadata: { purpose },
+      targetType: targetType(channel),
+      targetId: recipient,
+      metadata: { purpose, channel },
     });
     return challenge.id;
   }
 
-  private async enforceLimits(phone: string, purpose: OtpPurpose, ipAddress?: string | null) {
+  private sender(channel: OtpChannel, purpose: OtpPurpose) {
+    if (channel === 'SMS') {
+      const message = smsMessages[purpose];
+      if (!message) throw new Error(`Aucun SMS prévu pour ${purpose}`);
+      return (to: string, code: string) => this.sms.send(to, message(code));
+    }
+    const message = emailMessages[purpose];
+    if (!message) throw new Error(`Aucun e-mail prévu pour ${purpose}`);
+    return (to: string, code: string) => this.email.send({ to, ...message(code) });
+  }
+
+  private async enforceLimits(
+    { channel, recipient, purpose }: OtpTarget,
+    ipAddress?: string | null,
+  ) {
     const checks = [
-      () => this.rateLimiter.cooldown(`otp:${purpose}:${phone}`, OTP_POLICY.resendCooldownSeconds),
-      () => this.rateLimiter.consume(`otp:phone:${phone}`, OTP_POLICY.maxPerPhonePerHour, 3600),
+      () =>
+        this.rateLimiter.cooldown(
+          `otp:${channel}:${purpose}:${recipient}`,
+          OTP_POLICY.resendCooldownSeconds,
+        ),
+      () =>
+        this.rateLimiter.consume(
+          `otp:${channel}:${recipient}`,
+          OTP_POLICY.maxPerRecipientPerHour,
+          3600,
+        ),
       ...(ipAddress
         ? [() => this.rateLimiter.consume(`otp:ip:${ipAddress}`, OTP_POLICY.maxPerIpPerHour, 3600)]
         : []),
@@ -129,7 +185,11 @@ export class OtpService {
     }
   }
 
-  private hash(phone: string, purpose: OtpPurpose, code: string): string {
-    return createHmac('sha256', this.secret).update(`${purpose}:${phone}:${code}`).digest('hex');
+  private hash({ channel, recipient, purpose }: OtpTarget, code: string): string {
+    return createHmac('sha256', this.secret)
+      .update(`${channel}:${purpose}:${recipient}:${code}`)
+      .digest('hex');
   }
 }
+
+const targetType = (channel: OtpChannel) => (channel === 'SMS' ? 'phone' : 'email');

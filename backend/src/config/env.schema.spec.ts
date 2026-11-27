@@ -14,6 +14,7 @@ const rawDefaults = {
   REDIS_URL: validEnv.REDIS_URL,
   OTP_SECRET: validEnv.OTP_SECRET,
   SMS_PROVIDER: 'console' as const,
+  EMAIL_PROVIDER: 'console' as const,
   FRONTEND_URL: 'http://localhost:3000',
   TRUST_PROXY: 0,
 };
@@ -25,6 +26,7 @@ describe('validateEnv', () => {
       PORT: 3001,
       SWAGGER_ENABLED: true,
       SMS_PROVIDER: 'console',
+      EMAIL_PROVIDER: 'console',
       FRONTEND_URL: 'http://localhost:3000',
       TRUST_PROXY: 0,
     });
@@ -58,13 +60,17 @@ describe('validateEnv', () => {
     ['REDIS_URL', { REDIS_URL: 'http://127.0.0.1:6379' }],
     ['OTP_SECRET', { OTP_SECRET: 'trop-court' }],
     ['SMS_PROVIDER', { SMS_PROVIDER: 'inconnu' }],
+    ['EMAIL_PROVIDER', { EMAIL_PROVIDER: 'inconnu' }],
   ])('refuse une valeur invalide pour %s', (name, override) => {
     expect(() => validateEnv({ ...validEnv, ...override })).toThrow(new RegExp(name));
   });
 
-  it('interdit le fournisseur SMS « console » en production', () => {
+  it('interdit les fournisseurs SMS et e-mail « console » en production', () => {
     expect(() => validateEnv({ ...validEnv, NODE_ENV: 'production' })).toThrow(
       /SMS_PROVIDER: le fournisseur « console » est interdit en production/,
+    );
+    expect(() => validateEnv({ ...validEnv, NODE_ENV: 'production' })).toThrow(
+      /EMAIL_PROVIDER: le fournisseur « console » est interdit en production/,
     );
   });
 });

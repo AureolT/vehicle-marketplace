@@ -8,6 +8,7 @@ import {
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthenticatedUser, RequestContext } from '../auth/session.service.js';
 import type { AgencyRole, Prisma } from '../generated/prisma/client.js';
+import { PHONE_NOT_VERIFIED } from '../common/http/error-codes.js';
 import { OtpService } from '../otp/otp.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
@@ -34,7 +35,9 @@ export class AgenciesService {
   ) {}
 
   async create(user: AuthenticatedUser, input: CreateAgencyInput, context: RequestContext) {
-    if (!user.phoneVerified) throw new ForbiddenException(VERIFY_PHONE);
+    if (!user.phoneVerified) {
+      throw new ForbiddenException({ message: VERIFY_PHONE, code: PHONE_NOT_VERIFIED });
+    }
     if (!input.selfManaged && input.managerPhone === user.phone) {
       throw new BadRequestException(
         'managerPhone: indiquez le numéro d’une autre personne, ou gérez vous-même l’agence',
@@ -172,10 +175,14 @@ export class AgenciesService {
   ): Promise<{ message: string }> {
     await this.access.require(agencyId, user.id, { roles: OWNER_ONLY, mutation: true });
     if (!user.phoneVerified) {
-      throw new ForbiddenException('Vérifiez votre numéro de téléphone pour recevoir le code.');
+      throw new ForbiddenException({
+        message: 'Vérifiez votre numéro de téléphone pour recevoir le code.',
+        code: PHONE_NOT_VERIFIED,
+      });
     }
     await this.otp.request({
-      phone: user.phone,
+      channel: 'SMS',
+      recipient: user.phone as string,
       purpose: 'AGENCY_OWNERSHIP_TRANSFER',
       ipAddress: context.ipAddress,
     });
@@ -193,7 +200,12 @@ export class AgenciesService {
       throw new BadRequestException('newOwnerId: choisissez un autre membre que vous-même');
     }
     await this.assertTransferable(this.prisma, agencyId, newOwnerId);
-    await this.otp.verify({ phone: user.phone, purpose: 'AGENCY_OWNERSHIP_TRANSFER', code });
+    await this.otp.verify({
+      channel: 'SMS',
+      recipient: user.phone ?? '',
+      purpose: 'AGENCY_OWNERSHIP_TRANSFER',
+      code,
+    });
 
     await this.prisma.$transaction(async (tx) => {
       await this.lockAgency(tx, agencyId);

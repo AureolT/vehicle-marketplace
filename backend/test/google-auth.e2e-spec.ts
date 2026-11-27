@@ -10,6 +10,7 @@ import {
   OAUTH_STATE_COOKIE,
 } from '../src/auth/google/google-auth.controller.js';
 import { GoogleIdentityProvider } from '../src/auth/google/google-identity.provider.js';
+import { PasswordService } from '../src/auth/password.service.js';
 import { errorResponseSchema } from '../src/common/http/error-response.schema.js';
 import { configureApp } from '../src/configure-app.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -17,7 +18,7 @@ import { FakeGoogleProvider, VALID_GOOGLE_CODE } from './support/fake-google.pro
 import { resetState } from './support/reset.js';
 import { createUser } from './support/users.js';
 
-const phone = '+2290197000000';
+const googleEmail = 'aicha@gmail.com';
 
 function cookieValue(setCookie: string[] | string | undefined, name: string): string | undefined {
   const cookies = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
@@ -38,9 +39,8 @@ describe('Connexion avec Google (e2e)', () => {
     return client.get(`/api/v1/auth/google/callback?code=${code}&state=${state}`).expect(302);
   }
 
-  function completeWithPhone(client: TestAgent, extra: Record<string, string> = {}) {
-    return client.post('/api/v1/auth/google/complete').send({ phone, ...extra });
-  }
+  const complete = (client: TestAgent, names: Record<string, string>) =>
+    client.post('/api/v1/auth/google/complete').send(names);
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -57,7 +57,7 @@ describe('Connexion avec Google (e2e)', () => {
     google.enabled = true;
     google.profile = {
       subject: 'google-sub-123',
-      email: 'aicha@gmail.com',
+      email: googleEmail,
       emailVerified: true,
       firstName: 'Aïcha',
       lastName: 'Dossou',
@@ -76,64 +76,107 @@ describe('Connexion avec Google (e2e)', () => {
     expect(res.headers['set-cookie']?.[0]).toMatch(/HttpOnly/i);
   });
 
-  it('crée un compte avec l’adresse vérifiée par Google et le numéro saisi', async () => {
+  it('crée directement le compte, sans numéro, avec l’adresse vérifiée par Google', async () => {
     const client = agent();
     const callback = await returnFromGoogle(client);
-    expect(callback.headers.location).toBe('http://localhost:3000/inscription/google');
-    expect(cookieValue(callback.headers['set-cookie'], GOOGLE_PENDING_COOKIE)).toBeTruthy();
+    expect(callback.headers.location).toBe(
+      'http://localhost:3000/compte?notification=bienvenue-google',
+    );
+    expect(cookieValue(callback.headers['set-cookie'], SESSION_COOKIE)).toBeTruthy();
 
-    const pending = await client.get('/api/v1/auth/google/pending').expect(200);
-    expect(pending.body).toEqual({
-      firstName: 'Aïcha',
-      lastName: 'Dossou',
-      email: 'aicha@gmail.com',
-    });
-
-    const res = await completeWithPhone(client, { phone: '01 97 00 00 00' });
-    expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({
-      phone,
+    const me = await client.get('/api/v1/auth/me').expect(200);
+    expect(me.body).toMatchObject({
+      email: googleEmail,
+      emailVerified: true,
+      phone: null,
       phoneVerified: false,
       firstName: 'Aïcha',
-      email: 'aicha@gmail.com',
-      emailVerified: true,
       roles: ['RENTER'],
       hasPassword: false,
     });
-    await client.get('/api/v1/auth/me').expect(200);
-
     const user = await prisma.user.findUniqueOrThrow({
-      where: { phone },
+      where: { email: googleEmail },
       include: { identities: true },
     });
-    expect(user.passwordHash).toBeNull();
-    expect(user.emailVerifiedAt).toBeInstanceOf(Date);
     expect(user.identities).toEqual([
       expect.objectContaining({ provider: 'GOOGLE', subject: 'google-sub-123' }),
     ]);
   });
 
   it('connecte directement un compte Google déjà lié', async () => {
-    const first = agent();
-    await returnFromGoogle(first);
-    await completeWithPhone(first);
-
+    await returnFromGoogle(agent());
     const second = agent();
     const callback = await returnFromGoogle(second);
     expect(callback.headers.location).toBe(
       'http://localhost:3000/compte?notification=connexion-google',
     );
-    expect(cookieValue(callback.headers['set-cookie'], SESSION_COOKIE)).toBeTruthy();
     await second.get('/api/v1/auth/me').expect(200);
   });
 
-  it('renvoie vers la connexion quand l’adresse Google appartient déjà à un compte', async () => {
-    await createUser(app, { phone: '+2290197000001', email: 'aicha@gmail.com' });
+  it('confirme l’adresse d’un compte lié quand Google atteste la même adresse', async () => {
+    await returnFromGoogle(agent());
+    await prisma.user.update({ where: { email: googleEmail }, data: { emailVerifiedAt: null } });
     const client = agent();
-    const res = await returnFromGoogle(client);
+    const callback = await returnFromGoogle(client);
+    expect(callback.headers.location).toBe(
+      'http://localhost:3000/compte?notification=connexion-google',
+    );
+    const me = await client.get('/api/v1/auth/me').expect(200);
+    expect(me.body.emailVerified).toBe(true);
+  });
+
+  it('renvoie vers la connexion si le compte lié a une autre adresse, non confirmée', async () => {
+    await returnFromGoogle(agent());
+    await prisma.user.update({
+      where: { email: googleEmail },
+      data: { email: 'autre@example.com', emailVerifiedAt: null },
+    });
+    const res = await returnFromGoogle(agent());
+    expect(res.headers.location).toBe('http://localhost:3000/connexion?erreur=email-non-confirme');
+    expect(cookieValue(res.headers['set-cookie'], SESSION_COOKIE)).toBeUndefined();
+  });
+
+  it('demande le prénom et le nom quand Google ne les fournit pas', async () => {
+    google.profile = { ...google.profile, firstName: null, lastName: null };
+    const client = agent();
+    const callback = await returnFromGoogle(client);
+    expect(callback.headers.location).toBe('http://localhost:3000/inscription/google');
+    expect(cookieValue(callback.headers['set-cookie'], GOOGLE_PENDING_COOKIE)).toBeTruthy();
+
+    const pending = await client.get('/api/v1/auth/google/pending').expect(200);
+    expect(pending.body).toEqual({ firstName: null, lastName: null, email: googleEmail });
+
+    const missing = await complete(client, {}).expect(400);
+    expect(missing.body.message).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^firstName: /)]),
+    );
+    const res = await complete(client, { firstName: 'Koffi', lastName: 'Agossou' }).expect(201);
+    expect(res.body).toMatchObject({ firstName: 'Koffi', lastName: 'Agossou', phone: null });
+    await client.get('/api/v1/auth/me').expect(200);
+  });
+
+  it('renvoie vers la connexion quand l’adresse Google appartient à un compte actif', async () => {
+    await createUser(app, { email: googleEmail });
+    const res = await returnFromGoogle(agent());
     expect(res.headers.location).toBe('http://localhost:3000/connexion?erreur=email-existant');
-    expect(cookieValue(res.headers['set-cookie'], GOOGLE_PENDING_COOKIE)).toBeUndefined();
     expect(await prisma.authIdentity.count()).toBe(0);
+  });
+
+  it('reprend une inscription par e-mail jamais confirmée, en effaçant son mot de passe', async () => {
+    await prisma.user.create({
+      data: {
+        email: googleEmail,
+        firstName: 'Inconnu',
+        lastName: 'Inconnu',
+        passwordHash: await app.get(PasswordService).hash('MotDePasseDuSquatteur'),
+        roles: { create: { role: 'RENTER' } },
+      },
+    });
+    const client = agent();
+    await returnFromGoogle(client);
+    const me = await client.get('/api/v1/auth/me').expect(200);
+    expect(me.body).toMatchObject({ firstName: 'Aïcha', emailVerified: true, hasPassword: false });
+    expect(await prisma.user.count()).toBe(1);
   });
 
   it('refuse une adresse que Google n’a pas vérifiée', async () => {
@@ -142,23 +185,8 @@ describe('Connexion avec Google (e2e)', () => {
     expect(res.headers.location).toBe('http://localhost:3000/connexion?erreur=email-non-verifie');
   });
 
-  it('refuse un numéro déjà utilisé, sans rattacher Google au compte', async () => {
-    await createUser(app, { phone });
-    const client = agent();
-    await returnFromGoogle(client);
-    const res = await completeWithPhone(client).expect(409);
-    expect(res.body.message).toMatch(/Un compte existe déjà avec ce numéro/);
-    expect(await prisma.authIdentity.count()).toBe(0);
-
-    const retry = await completeWithPhone(client, { phone: '+2290197000002' }).expect(201);
-    expect(retry.body).toMatchObject({ phone: '+2290197000002' });
-  });
-
   it('revient sur la page demandée, mais jamais vers un autre site', async () => {
-    const first = agent();
-    await returnFromGoogle(first);
-    await first.post('/api/v1/auth/google/complete').send({ phone }).expect(201);
-
+    await returnFromGoogle(agent());
     const back = await returnFromGoogle(agent(), VALID_GOOGLE_CODE, '?suite=%2Fcompte%2Fagences');
     expect(back.headers.location).toBe(
       'http://localhost:3000/compte/agences?notification=connexion-google',
@@ -204,32 +232,14 @@ describe('Connexion avec Google (e2e)', () => {
   });
 
   it('exige une connexion Google en attente pour finaliser', async () => {
-    const res = await completeWithPhone(agent()).expect(400);
+    const res = await complete(agent(), { firstName: 'Koffi', lastName: 'Agossou' }).expect(400);
     expect(errorResponseSchema.safeParse(res.body).success).toBe(true);
     expect(await prisma.user.count()).toBe(0);
   });
 
-  it('demande le nom quand Google ne le fournit pas', async () => {
-    google.profile = { ...google.profile, firstName: null, lastName: null };
-    const client = agent();
-    await returnFromGoogle(client);
-
-    const missing = await completeWithPhone(client);
-    expect(missing.status).toBe(400);
-    expect(missing.body.message).toBe('Le prénom et le nom sont obligatoires.');
-
-    const res = await completeWithPhone(client, { firstName: 'Koffi', lastName: 'Agossou' }).expect(
-      201,
-    );
-    expect(res.body).toMatchObject({ firstName: 'Koffi', lastName: 'Agossou' });
-  });
-
   it('refuse la connexion Google à un compte suspendu', async () => {
-    const first = agent();
-    await returnFromGoogle(first);
-    await completeWithPhone(first);
-    await prisma.user.update({ where: { phone }, data: { status: 'SUSPENDED' } });
-
+    await returnFromGoogle(agent());
+    await prisma.user.update({ where: { email: googleEmail }, data: { status: 'SUSPENDED' } });
     const res = await returnFromGoogle(agent());
     expect(res.headers.location).toBe('http://localhost:3000/connexion?erreur=compte-suspendu');
   });

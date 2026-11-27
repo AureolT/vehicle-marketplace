@@ -8,6 +8,7 @@ const rawEnvSchema = z.object({
   REDIS_URL: z.url({ protocol: /^rediss?$/, error: 'doit être une URL redis://…' }),
   OTP_SECRET: z.string().min(32, 'doit contenir au moins 32 caractères'),
   SMS_PROVIDER: z.enum(['console']).default('console'),
+  EMAIL_PROVIDER: z.enum(['console']).default('console'),
   FRONTEND_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
@@ -29,6 +30,10 @@ export function applyDefaults(env: RawEnv) {
 export const envSchema = rawEnvSchema
   .refine((env) => !(env.NODE_ENV === 'production' && env.SMS_PROVIDER === 'console'), {
     path: ['SMS_PROVIDER'],
+    message: 'le fournisseur « console » est interdit en production',
+  })
+  .refine((env) => !(env.NODE_ENV === 'production' && env.EMAIL_PROVIDER === 'console'), {
+    path: ['EMAIL_PROVIDER'],
     message: 'le fournisseur « console » est interdit en production',
   })
   .superRefine((env, ctx) => {

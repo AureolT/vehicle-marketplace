@@ -39,6 +39,19 @@ describe('HttpExceptionFilter', () => {
     });
   });
 
+  it('transmet le code stable d’une erreur métier', () => {
+    const { body } = setup().run(
+      new HttpException({ message: 'Confirmez votre e-mail.', code: 'EMAIL_NOT_VERIFIED' }, 403),
+    );
+    expect(body).toEqual({
+      statusCode: 403,
+      error: 'Forbidden',
+      message: 'Confirmez votre e-mail.',
+      code: 'EMAIL_NOT_VERIFIED',
+    });
+    expect(errorResponseSchema.safeParse(body).success).toBe(true);
+  });
+
   it('complète une exception construite avec une simple chaîne', () => {
     const { body } = setup().run(new HttpException('Trop de requêtes', 429));
     expect(body).toEqual({

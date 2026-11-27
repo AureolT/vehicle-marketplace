@@ -7,6 +7,7 @@ import { useToast } from './toast';
 // Messages déclenchés par une redirection de l'API (ex. retour de Google), qui ne passe pas par le site.
 const messages: Record<string, string> = {
   'connexion-google': 'Vous êtes connecté avec Google.',
+  'bienvenue-google': 'Bienvenue sur Dohoun ! Votre compte est créé avec Google.',
 };
 
 export function FlashFromUrl() {

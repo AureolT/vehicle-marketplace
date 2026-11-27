@@ -19,9 +19,10 @@ Une personne crée un compte, déclare son agence, choisit de la gérer elle-mê
 
 ```mermaid
 flowchart LR
-    A[Inscription<br/>nom, email, mobile] --> B[Code SMS<br/>numéro vérifié]
+    A[Inscription<br/>nom, email, mot de passe] --> B[Code par e-mail<br/>adresse confirmée]
     B --> C[Profil : agence]
-    C --> D[Agence créée<br/>titulaire, en attente]
+    C --> N[Mobile + code SMS<br/>numéro vérifié]
+    N --> D[Agence créée<br/>titulaire, en attente]
     D --> E{Gère lui-même ?}
     E -- oui --> F[Titulaire + Gérant]
     E -- non --> G[Gérant invité<br/>accepte sous 7 jours]
@@ -40,14 +41,15 @@ Exemple : Koffi, propriétaire de « Cotonou Auto Location », 8 véhicules.
 **A. Compte personnel** (commun à toutes les inscriptions)
 
 1. Koffi clique sur « S'inscrire ».
-2. Il saisit prénom, nom, email (format vérifié) et numéro de mobile (chiffres uniquement, indicatif +229 par défaut), puis un mot de passe, ou choisit Google.
-3. Le système envoie un code par SMS ; Koffi le saisit. Le numéro est vérifié.
-4. Le système crée le compte avec le rôle Locataire.
+2. Il saisit prénom, nom, email (format vérifié) et un mot de passe, ou choisit Google. Aucun numéro n'est demandé à ce stade.
+3. Le système envoie un code par e-mail ; Koffi le saisit. L'adresse est confirmée (avec Google, elle l'est déjà).
+4. Le système ouvre le compte avec le rôle Locataire.
 
 **B. Déclaration de l'agence**
 
 5. À la question « Que souhaitez-vous faire ? », Koffi choisit « Je représente une agence ».
-6. Il saisit le nom de l'agence, la ville, l'adresse, le téléphone de contact (fixe accepté) et, s'il le souhaite, le logo.
+6. Comme une agence exige un titulaire joignable, le système lui demande son numéro de mobile (chiffres uniquement, indicatif +229 par défaut) et lui envoie un code par SMS ; Koffi le saisit. Le numéro est vérifié.
+6 bis. Il saisit le nom de l'agence, la ville, l'adresse, le téléphone de contact (fixe accepté) et, s'il le souhaite, le logo.
 7. Le système crée l'agence au statut En attente de vérification et attribue à Koffi le rôle Titulaire. Un badge « Titulaire — Cotonou Auto Location » apparaît dans son profil.
 8. À la question « Gérerez-vous vous-même l'agence ? », Koffi répond Oui. Il devient aussi Gérant.
 
@@ -84,10 +86,14 @@ Koffi répond Non à l'étape 8 : il confie la gestion quotidienne à Awa, sa re
 | Étape | Situation | Réponse du système |
 | --- | --- | --- |
 | 2 | Email au mauvais format | « Saisissez une adresse email valide » sous le champ, envoi bloqué |
-| 2 | Lettre ou symbole dans le téléphone | Caractère refusé dès la frappe ; « Le numéro ne doit contenir que des chiffres » |
-| 2 | Numéro ou email déjà utilisé | Proposition de se connecter ou de réinitialiser le mot de passe, sans révéler à qui appartient le compte |
-| 3 | Code SMS faux | Nouvel essai ; au-delà du nombre d'essais autorisé, code annulé et nouveau code à demander |
+| 2 | Email déjà utilisé par un compte confirmé | Proposition de se connecter ou de réinitialiser le mot de passe |
+| 2 | Email d'une inscription jamais confirmée | L'inscription est reprise ; un nouveau code est envoyé à l'adresse |
+| 3 | Code e-mail faux | Nouvel essai ; au-delà du nombre d'essais autorisé, code annulé et nouveau code à demander |
 | 3 | Code non reçu | Renvoi possible après un délai, nombre de renvois limité par heure |
+| 3 | Connexion avant d'avoir saisi le code | Connexion refusée, nouveau code envoyé et écran de saisie du code |
+| 6 | Lettre ou symbole dans le téléphone | Caractère refusé dès la frappe ; « Le numéro ne doit contenir que des chiffres » |
+| 6 | Numéro déjà utilisé par un autre compte | Numéro refusé, sans révéler à qui il appartient |
+| 6 | Code SMS faux ou non reçu | Nouvel essai, renvoi après un délai, nombre de renvois limité par heure |
 | 6 | Plus de 5 agences déjà créées par ce compte | Création refusée avec un message explicatif |
 | 9 | Document illisible, expiré ou au mauvais format | Fichier refusé à l'envoi (format, taille) ou rejeté par l'admin avec le motif |
 | 12 | Dossier rejeté par l'admin | Agence reste En attente ; Koffi reçoit le motif et peut renvoyer les documents corrigés |

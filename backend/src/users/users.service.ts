@@ -1,9 +1,11 @@
 import {
   BadRequestException,
+  ForbiddenException,
   ConflictException,
   HttpException,
   HttpStatus,
   Injectable,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { CODE_SENT_MESSAGE } from '../auth/auth.service.js';
@@ -16,9 +18,16 @@ import {
   userSelect,
 } from '../auth/session.service.js';
 import { OtpService } from '../otp/otp.service.js';
+import { PHONE_NOT_VERIFIED } from '../common/http/error-codes.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RateLimiter } from '../redis/rate-limiter.service.js';
-import type { ChangePasswordInput, UpdateProfileInput, VerifyPhoneInput } from './users.schemas.js';
+import type {
+  ChangePasswordInput,
+  EmailChangeInput,
+  UpdateProfileInput,
+  VerifyPhoneInput,
+} from './users.schemas.js';
 
 const PASSWORD_CHANGE_POLICY = { maxFailures: 5, windowSeconds: 15 * 60 } as const;
 
@@ -33,13 +42,52 @@ export class UsersService {
     private readonly otp: OtpService,
   ) {}
 
+  async setPhone(
+    user: AuthenticatedUser,
+    phone: string,
+    context: RequestContext,
+  ): Promise<{ message: string }> {
+    if (phone === user.phone && user.phoneVerified) {
+      throw new ConflictException('Ce numéro est déjà vérifié.');
+    }
+    if (phone !== user.phone) {
+      const taken = await this.prisma.user.count({ where: { phone, NOT: { id: user.id } } });
+      if (taken > 0) throw new ConflictException('Ce numéro est déjà utilisé par un autre compte.');
+      try {
+        await this.prisma.user.update({
+          where: { id: user.id },
+          data: { phone, phoneVerifiedAt: null },
+        });
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+          throw new ConflictException('Ce numéro est déjà utilisé par un autre compte.');
+        }
+        throw error;
+      }
+      await this.audit.record({
+        action: user.phone ? 'user.phone.changed' : 'user.phone.added',
+        actorId: user.id,
+        ...context,
+      });
+    }
+    await this.otp.request({
+      channel: 'SMS',
+      recipient: phone,
+      purpose: 'PHONE_VERIFICATION',
+      ipAddress: context.ipAddress,
+    });
+    return { message: `Code envoyé au ${phone}.` };
+  }
+
   async requestPhoneVerification(
     user: AuthenticatedUser,
     context: RequestContext,
   ): Promise<{ message: string }> {
+    const phone = requirePhone(user);
     if (user.phoneVerified) throw new ConflictException('Ce numéro est déjà vérifié.');
     await this.otp.request({
-      phone: user.phone,
+      channel: 'SMS',
+      recipient: phone,
       purpose: 'PHONE_VERIFICATION',
       ipAddress: context.ipAddress,
     });
@@ -51,8 +99,14 @@ export class UsersService {
     input: VerifyPhoneInput,
     context: RequestContext,
   ): Promise<AuthenticatedUser> {
+    const phone = requirePhone(user);
     if (user.phoneVerified) throw new ConflictException('Ce numéro est déjà vérifié.');
-    await this.otp.verify({ phone: user.phone, purpose: 'PHONE_VERIFICATION', code: input.code });
+    await this.otp.verify({
+      channel: 'SMS',
+      recipient: phone,
+      purpose: 'PHONE_VERIFICATION',
+      code: input.code,
+    });
     const updated = await this.prisma.user.update({
       where: { id: user.id },
       data: { phoneVerifiedAt: new Date() },
@@ -67,21 +121,9 @@ export class UsersService {
     input: UpdateProfileInput,
     context: RequestContext,
   ): Promise<AuthenticatedUser> {
-    const emailChanged = input.email !== undefined && input.email !== user.email;
-    if (emailChanged) {
-      const taken = await this.prisma.user.count({
-        where: { email: input.email, NOT: { id: user.id } },
-      });
-      if (taken > 0) throw new ConflictException('Cette adresse e-mail est déjà utilisée.');
-    }
-
     const updated = await this.prisma.user.update({
       where: { id: user.id },
-      data: {
-        firstName: input.firstName,
-        lastName: input.lastName,
-        ...(emailChanged ? { email: input.email, emailVerifiedAt: null } : {}),
-      },
+      data: { firstName: input.firstName, lastName: input.lastName },
       select: userSelect,
     });
     await this.audit.record({
@@ -93,6 +135,58 @@ export class UsersService {
           .filter(([, value]) => value !== undefined)
           .map(([key]) => key),
       },
+    });
+    return toAuthenticatedUser(updated);
+  }
+
+  async requestEmailChange(
+    user: AuthenticatedUser,
+    email: string,
+    context: RequestContext,
+  ): Promise<{ message: string }> {
+    if (email === user.email) throw new ConflictException('C’est déjà votre adresse e-mail.');
+    await this.assertEmailAvailable(user, email);
+    await this.otp.request({
+      channel: 'EMAIL',
+      recipient: email,
+      purpose: 'EMAIL_VERIFICATION',
+      ipAddress: context.ipAddress,
+    });
+    return { message: `Code envoyé à ${email}.` };
+  }
+
+  // L'ancienne adresse reste en place tant que la nouvelle n'est pas confirmée :
+  // la session, qui exige une adresse confirmée, n'est jamais interrompue.
+  async changeEmail(
+    user: AuthenticatedUser,
+    input: EmailChangeInput,
+    context: RequestContext,
+  ): Promise<AuthenticatedUser> {
+    await this.assertEmailAvailable(user, input.email);
+    await this.otp.verify({
+      channel: 'EMAIL',
+      recipient: input.email,
+      purpose: 'EMAIL_VERIFICATION',
+      code: input.code,
+    });
+    let updated;
+    try {
+      updated = await this.prisma.user.update({
+        where: { id: user.id },
+        data: { email: input.email, emailVerifiedAt: new Date() },
+        select: userSelect,
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('Cette adresse e-mail est déjà utilisée.');
+      }
+      throw error;
+    }
+    await this.rateLimiter.reset(`login:email:${user.email}`);
+    await this.audit.record({
+      action: 'user.email.changed',
+      actorId: user.id,
+      ...context,
     });
     return toAuthenticatedUser(updated);
   }
@@ -148,6 +242,12 @@ export class UsersService {
   }
 
   async becomeOwner(user: AuthenticatedUser, context: RequestContext): Promise<AuthenticatedUser> {
+    if (!user.phoneVerified) {
+      throw new ForbiddenException({
+        message: 'Vérifiez votre numéro de téléphone pour proposer un véhicule.',
+        code: PHONE_NOT_VERIFIED,
+      });
+    }
     const { count } = await this.prisma.userRole.createMany({
       data: { userId: user.id, role: 'OWNER' },
       skipDuplicates: true,
@@ -168,4 +268,15 @@ export class UsersService {
     });
     return toAuthenticatedUser(refreshed);
   }
+
+  private async assertEmailAvailable(user: AuthenticatedUser, email: string): Promise<void> {
+    const taken = await this.prisma.user.count({ where: { email, NOT: { id: user.id } } });
+    if (taken > 0) throw new ConflictException('Cette adresse e-mail est déjà utilisée.');
+  }
+}
+
+function requirePhone(user: AuthenticatedUser): string {
+  if (!user.phone)
+    throw new UnprocessableEntityException('Ajoutez d’abord un numéro de téléphone.');
+  return user.phone;
 }

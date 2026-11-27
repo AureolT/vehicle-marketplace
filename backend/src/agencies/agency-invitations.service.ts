@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
+import { PHONE_NOT_VERIFIED } from '../common/http/error-codes.js';
 import type { AuthenticatedUser, RequestContext } from '../auth/session.service.js';
 import { type Agency, type AgencyInvitation, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -152,9 +153,9 @@ export class AgencyInvitationsService {
   }
 
   async listMine(user: AuthenticatedUser) {
-    assertPhoneVerified(user);
+    const phone = assertPhoneVerified(user);
     const invitations = await this.prisma.agencyInvitation.findMany({
-      where: { phone: user.phone, ...pendingWhere(new Date()) },
+      where: { phone, ...pendingWhere(new Date()) },
       orderBy: { createdAt: 'desc' },
       include: { agency: { select: { id: true, name: true } } },
     });
@@ -227,9 +228,9 @@ export class AgencyInvitationsService {
   }
 
   private async findMine(user: AuthenticatedUser, invitationId: string) {
-    assertPhoneVerified(user);
+    const phone = assertPhoneVerified(user);
     const invitation = await this.prisma.agencyInvitation.findFirst({
-      where: { id: invitationId, phone: user.phone, ...pendingWhere(new Date()) },
+      where: { id: invitationId, phone, ...pendingWhere(new Date()) },
     });
     if (!invitation) throw new NotFoundException(NOT_FOUND);
     return invitation;
@@ -258,8 +259,12 @@ export class AgencyInvitationsService {
 
 // Les invitations visent un numéro : sans vérification, un compte ayant saisi le numéro d'autrui
 // pourrait rejoindre l'agence à sa place.
-function assertPhoneVerified(user: AuthenticatedUser): void {
-  if (!user.phoneVerified) {
-    throw new ForbiddenException('Vérifiez votre numéro de téléphone pour gérer vos invitations.');
+function assertPhoneVerified(user: AuthenticatedUser): string {
+  if (!user.phoneVerified || !user.phone) {
+    throw new ForbiddenException({
+      message: 'Vérifiez votre numéro de téléphone pour gérer vos invitations.',
+      code: PHONE_NOT_VERIFIED,
+    });
   }
+  return user.phone;
 }

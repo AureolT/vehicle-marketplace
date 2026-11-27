@@ -29,12 +29,12 @@ const PENDING_EXPIRED =
   'Votre connexion Google a expiré. Recommencez avec « Continuer avec Google ».';
 
 export interface GoogleCompleteInput {
-  phone: string;
-  firstName?: string;
-  lastName?: string;
+  firstName: string;
+  lastName: string;
 }
 
-export type GoogleFailureReason = 'compte-suspendu' | 'email-non-verifie' | 'email-existant';
+export type GoogleFailureReason =
+  'compte-suspendu' | 'email-non-verifie' | 'email-existant' | 'email-non-confirme';
 
 export class GoogleCallbackError extends Error {
   constructor(readonly reason: GoogleFailureReason) {
@@ -59,7 +59,13 @@ export function safeReturnPath(value: string | undefined): string {
 }
 
 export type GoogleCallbackResult =
-  | { kind: 'session'; user: AuthenticatedUser; session: Session; returnPath: string }
+  | {
+      kind: 'session';
+      user: AuthenticatedUser;
+      session: Session;
+      returnPath: string;
+      created: boolean;
+    }
   | { kind: 'pending'; pendingToken: string };
 
 @Injectable()
@@ -113,6 +119,16 @@ export class GoogleAuthService {
 
     if (identity) {
       if (identity.user.status !== 'ACTIVE') throw new GoogleCallbackError('compte-suspendu');
+      if (!identity.user.emailVerifiedAt) {
+        // Google atteste l'adresse : elle confirme celle du compte si c'est la même.
+        const sameEmail =
+          profile.emailVerified && profile.email?.toLowerCase() === identity.user.email;
+        if (!sameEmail) throw new GoogleCallbackError('email-non-confirme');
+        await this.prisma.user.update({
+          where: { id: identity.user.id },
+          data: { emailVerifiedAt: new Date() },
+        });
+      }
       const session = await this.sessions.create(identity.user.id, context);
       await this.audit.record({
         action: 'auth.login',
@@ -125,6 +141,7 @@ export class GoogleAuthService {
         user: toAuthenticatedUser(identity.user),
         session,
         returnPath: safeReturnPath(returnPath),
+        created: false,
       };
     }
 
@@ -132,9 +149,9 @@ export class GoogleAuthService {
       throw new GoogleCallbackError('email-non-verifie');
     }
     const email = profile.email.toLowerCase();
-    // Pas de rattachement automatique : l'e-mail du compte existant n'est pas encore vérifié,
-    // le lier à Google donnerait l'accès à quiconque l'aurait saisi à l'inscription.
-    if (await this.emailIsTaken(email)) throw new GoogleCallbackError('email-existant');
+    if (await this.emailBelongsToActiveAccount(email)) {
+      throw new GoogleCallbackError('email-existant');
+    }
 
     const pending: PendingGoogleSignup = {
       subject: profile.subject,
@@ -142,6 +159,22 @@ export class GoogleAuthService {
       firstName: profile.firstName,
       lastName: profile.lastName,
     };
+    if (pending.firstName && pending.lastName) {
+      const { user, session } = await this.createUser(
+        pending,
+        pending.firstName,
+        pending.lastName,
+        context,
+      );
+      return {
+        kind: 'session',
+        user,
+        session,
+        returnPath: safeReturnPath(returnPath),
+        created: true,
+      };
+    }
+
     const pendingToken = randomBytes(32).toString('base64url');
     await this.redis.set(
       `oauth:pending:${pendingToken}`,
@@ -165,46 +198,57 @@ export class GoogleAuthService {
   ): Promise<{ user: AuthenticatedUser; session: Session }> {
     const pending = await this.getPending(pendingToken);
     if (!pending) throw new BadRequestException(PENDING_EXPIRED);
-
-    const firstName = input.firstName ?? pending.firstName;
-    const lastName = input.lastName ?? pending.lastName;
-    if (!firstName || !lastName) {
-      throw new BadRequestException('Le prénom et le nom sont obligatoires.');
-    }
-    if ((await this.prisma.user.count({ where: { phone: input.phone } })) > 0) {
-      throw new ConflictException(
-        'Un compte existe déjà avec ce numéro. Connectez-vous avec votre mot de passe.',
-      );
-    }
-    if (await this.emailIsTaken(pending.email)) {
+    if (await this.emailBelongsToActiveAccount(pending.email)) {
       throw new ConflictException('Un compte existe déjà avec cette adresse e-mail.');
     }
+    const result = await this.createUser(pending, input.firstName, input.lastName, context);
+    await this.redis.del(`oauth:pending:${pendingToken}`);
+    return result;
+  }
 
+  private async createUser(
+    pending: PendingGoogleSignup,
+    firstName: string,
+    lastName: string,
+    context: RequestContext,
+  ): Promise<{ user: AuthenticatedUser; session: Session }> {
+    const profile = { firstName, lastName, emailVerifiedAt: new Date() };
+    const identity = {
+      provider: 'GOOGLE' as const,
+      subject: pending.subject,
+      email: pending.email,
+    };
+    // Une inscription par e-mail jamais confirmée avec la même adresse est reprise : Google prouve
+    // la possession de l'adresse, et le mot de passe choisi par un inconnu est effacé.
+    const unconfirmed = await this.prisma.user.findUnique({
+      where: { email: pending.email },
+      select: { id: true },
+    });
     let user;
     try {
-      user = await this.prisma.user.create({
-        data: {
-          phone: input.phone,
-          email: pending.email,
-          emailVerifiedAt: new Date(),
-          firstName,
-          lastName,
-          roles: { create: { role: 'RENTER' } },
-          identities: {
-            create: { provider: 'GOOGLE', subject: pending.subject, email: pending.email },
-          },
-        },
-        select: userSelect,
-      });
+      user = unconfirmed
+        ? await this.prisma.user.update({
+            where: { id: unconfirmed.id },
+            data: { ...profile, passwordHash: null, identities: { create: identity } },
+            select: userSelect,
+          })
+        : await this.prisma.user.create({
+            data: {
+              ...profile,
+              email: pending.email,
+              roles: { create: { role: 'RENTER' } },
+              identities: { create: identity },
+            },
+            select: userSelect,
+          });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         throw new ConflictException('Un compte existe déjà avec ces informations.');
       }
       throw error;
     }
-    await this.redis.del(`oauth:pending:${pendingToken}`);
     await this.audit.record({
-      action: 'auth.signup',
+      action: unconfirmed ? 'auth.signup.restarted' : 'auth.signup',
       actorId: user.id,
       ...context,
       metadata: { provider: 'google' },
@@ -213,7 +257,23 @@ export class GoogleAuthService {
     return { user: toAuthenticatedUser(user), session };
   }
 
-  private async emailIsTaken(email: string): Promise<boolean> {
-    return (await this.prisma.user.count({ where: { email } })) > 0;
+  // Pas de rattachement automatique à un compte confirmé ou déjà utilisé : son titulaire se
+  // connecte avec son mot de passe (le rattachement depuis le compte viendra plus tard).
+  private async emailBelongsToActiveAccount(email: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      select: {
+        emailVerifiedAt: true,
+        phoneVerifiedAt: true,
+        _count: { select: { sessions: true, identities: true } },
+      },
+    });
+    return (
+      !!user &&
+      (!!user.emailVerifiedAt ||
+        !!user.phoneVerifiedAt ||
+        user._count.sessions > 0 ||
+        user._count.identities > 0)
+    );
   }
 }

@@ -11,7 +11,7 @@ export interface RequestContext {
 
 export interface AuthenticatedUser {
   id: string;
-  phone: string;
+  phone: string | null;
   phoneVerified: boolean;
   email: string;
   emailVerified: boolean;
@@ -38,7 +38,7 @@ export const userSelect = {
 
 export function toAuthenticatedUser(user: {
   id: string;
-  phone: string;
+  phone: string | null;
   phoneVerifiedAt: Date | null;
   email: string;
   emailVerifiedAt: Date | null;
@@ -102,7 +102,9 @@ export class SessionService {
       !session ||
       session.revokedAt ||
       session.expiresAt <= now ||
-      session.user.status !== 'ACTIVE'
+      session.user.status !== 'ACTIVE' ||
+      // Inscription par e-mail : le compte n'est utilisable qu'une fois l'adresse confirmée.
+      !session.user.emailVerifiedAt
     ) {
       return null;
     }

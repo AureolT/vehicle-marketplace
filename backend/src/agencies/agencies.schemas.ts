@@ -91,7 +91,7 @@ export const agencyMemberSchema = z
     userId: z.uuid(),
     firstName: z.string(),
     lastName: z.string(),
-    phone: z.string(),
+    phone: z.string().nullable(),
     roles: agencyRolesSchema,
     joinedAt: z.iso.datetime(),
   })

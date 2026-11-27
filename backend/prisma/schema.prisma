@@ -36,13 +36,19 @@ enum AgencyRole {
 
 enum OtpPurpose {
   PHONE_VERIFICATION
+  EMAIL_VERIFICATION
   PASSWORD_RESET
   AGENCY_OWNERSHIP_TRANSFER
 }
 
+enum OtpChannel {
+  SMS
+  EMAIL
+}
+
 model User {
   id              String     @id @default(uuid(7)) @db.Uuid
-  phone           String     @unique @db.VarChar(16)
+  phone           String?    @unique @db.VarChar(16)
   phoneVerifiedAt DateTime?  @map("phone_verified_at") @db.Timestamptz(3)
   email           String     @unique @db.VarChar(254)
   emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(3)
@@ -160,7 +166,8 @@ model Session {
 
 model OtpChallenge {
   id         String     @id @default(uuid(7)) @db.Uuid
-  phone      String     @db.VarChar(16)
+  channel    OtpChannel
+  recipient  String     @db.VarChar(254)
   purpose    OtpPurpose
   codeHash   String     @map("code_hash") @db.Char(64)
   attempts   Int        @default(0) @db.SmallInt
@@ -169,7 +176,7 @@ model OtpChallenge {
   expiresAt  DateTime   @map("expires_at") @db.Timestamptz(3)
   consumedAt DateTime?  @map("consumed_at") @db.Timestamptz(3)
 
-  @@index([phone, purpose, createdAt])
+  @@index([channel, recipient, purpose, createdAt])
   @@map("otp_challenges")
 }
 

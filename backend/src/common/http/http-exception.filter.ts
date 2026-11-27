@@ -27,11 +27,16 @@ export function toErrorBody(exception: HttpException): unknown {
   if (!('message' in response)) {
     return response;
   }
-  const { message, error } = response as { message: string | string[]; error?: unknown };
+  const { message, error, code } = response as {
+    message: string | string[];
+    error?: unknown;
+    code?: unknown;
+  };
   return {
     statusCode: status,
     error: typeof error === 'string' ? error : statusText(status),
     message,
+    ...(typeof code === 'string' ? { code } : {}),
   } satisfies ErrorResponse;
 }
 

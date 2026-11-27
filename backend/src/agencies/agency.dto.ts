@@ -16,7 +16,7 @@ export const toAgencyDto = (agency: Agency, myRoles: AgencyRole[]) => ({
 interface MembershipRow {
   role: AgencyRole;
   joinedAt: Date;
-  user: { id: string; firstName: string; lastName: string; phone: string };
+  user: { id: string; firstName: string; lastName: string; phone: string | null };
 }
 
 // Une ligne par rôle en base ; l'API présente un membre par personne avec ses rôles cumulés.

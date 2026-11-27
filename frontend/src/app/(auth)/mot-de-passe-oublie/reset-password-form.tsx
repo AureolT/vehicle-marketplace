@@ -3,10 +3,11 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
-import { CodeField, PhoneField } from '@/components/auth/auth-fields';
+import { CodeField } from '@/components/auth/auth-fields';
 import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { PasswordField } from '@/components/ui/password-field';
+import { TextField } from '@/components/ui/text-field';
 import { api, call } from '@/lib/api/client';
 import { type FormErrors, toFormErrors } from '@/lib/api/errors';
 
@@ -14,36 +15,41 @@ const noErrors: FormErrors = { fields: {} };
 
 export function ResetPasswordForm() {
   const router = useRouter();
-  const [phone, setPhone] = useState<string | null>(null);
+  const [identifier, setIdentifier] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [errors, setErrors] = useState<FormErrors>(noErrors);
   const [pending, setPending] = useState(false);
+  const byEmail = identifier?.includes('@') ?? false;
 
-  async function onPhoneSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onIdentifierSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const number = String(new FormData(event.currentTarget).get('phone'));
+    const value = String(new FormData(event.currentTarget).get('identifier') ?? '');
     setPending(true);
     const result = await call(
-      api.POST('/api/v1/auth/password/request-code', { body: { phone: number } }),
+      api.POST('/api/v1/auth/password/request-code', { body: { identifier: value } }),
     );
     setPending(false);
     if (!result.ok) {
-      setErrors(toFormErrors(result.error, ['phone']));
+      setErrors(toFormErrors(result.error, ['identifier']));
       return;
     }
     setErrors(noErrors);
     setNotice(result.data.message);
-    setPhone(number);
+    setIdentifier(value);
   }
 
   async function onResetSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!phone) return;
+    if (!identifier) return;
     const form = new FormData(event.currentTarget);
     setPending(true);
     const result = await call(
       api.POST('/api/v1/auth/password/reset', {
-        body: { phone, code: String(form.get('code')), password: String(form.get('password')) },
+        body: {
+          identifier,
+          code: String(form.get('code')),
+          password: String(form.get('password')),
+        },
       }),
     );
     if (result.ok) {
@@ -59,14 +65,22 @@ export function ResetPasswordForm() {
       <div className="flex flex-col gap-1">
         <h1 className="text-h1">Mot de passe oublié</h1>
         <p className="text-body text-secondary">
-          Recevez un code par SMS pour choisir un nouveau mot de passe.
+          Recevez un code par e-mail, ou par SMS si vous indiquez votre numéro.
         </p>
       </div>
 
-      {phone === null ? (
-        <form onSubmit={onPhoneSubmit} className="flex flex-col gap-4" noValidate>
+      {identifier === null ? (
+        <form onSubmit={onIdentifierSubmit} className="flex flex-col gap-4" noValidate>
           {errors.form && <FormAlert>{errors.form}</FormAlert>}
-          <PhoneField error={errors.fields.phone} />
+          <TextField
+            label="E-mail ou téléphone"
+            name="identifier"
+            autoComplete="username"
+            autoCapitalize="none"
+            placeholder="vous@exemple.com ou 01 97 00 00 00"
+            required
+            error={errors.fields.identifier}
+          />
           <Button type="submit" fullWidth loading={pending}>
             Recevoir le code
           </Button>
@@ -75,7 +89,10 @@ export function ResetPasswordForm() {
         <form onSubmit={onResetSubmit} className="flex flex-col gap-4" noValidate>
           {notice && <FormAlert tone="info">{notice}</FormAlert>}
           {errors.form && <FormAlert>{errors.form}</FormAlert>}
-          <CodeField error={errors.fields.code} />
+          <CodeField
+            label={byEmail ? 'Code reçu par e-mail' : 'Code reçu par SMS'}
+            error={errors.fields.code}
+          />
           <PasswordField
             label="Nouveau mot de passe"
             name="password"

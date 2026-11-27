@@ -67,6 +67,7 @@ try {
           phone,
           phoneVerifiedAt: new Date(),
           email: email.data,
+          emailVerifiedAt: new Date(),
           passwordHash: await app.get(PasswordService).hash(password),
           firstName,
           lastName,

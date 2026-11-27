@@ -5,30 +5,21 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
-import { SelectField } from '@/components/ui/select-field';
 import { useToast } from '@/components/ui/toast';
 import { type Agency, type AgencyMember, api, call } from '@/lib/api/client';
 import { toFormErrors } from '@/lib/api/errors';
 import { useCurrentUser } from '@/lib/current-user';
 import { agencyRoleLabels } from '@/lib/labels';
 
-const roleOptions = Object.entries(agencyRoleLabels).map(([value, label]) => ({ value, label }));
-
-export function AgencyMembers({
-  agency,
-  onMyRoleChanged,
-}: {
-  agency: Agency;
-  onMyRoleChanged: () => void;
-}) {
+export function AgencyMembers({ agency }: { agency: Agency }) {
   const router = useRouter();
   const toast = useToast();
   const { user } = useCurrentUser();
   const [members, setMembers] = useState<AgencyMember[] | null>(null);
   const [error, setError] = useState<string | undefined>();
   const [busyId, setBusyId] = useState<string | null>(null);
-  const isManager = agency.myRole === 'MANAGER' && agency.status !== 'SUSPENDED';
-  const path = (userId: string) => ({ params: { path: { id: agency.id, userId } } });
+  const iAmOwner = agency.myRoles.includes('OWNER');
+  const active = agency.status !== 'SUSPENDED';
 
   useEffect(() => {
     void call(
@@ -37,27 +28,7 @@ export function AgencyMembers({
       if (result.ok) setMembers(result.data);
       else setError(toFormErrors(result.error).form);
     });
-  }, [agency.id]);
-
-  async function changeRole(member: AgencyMember, role: AgencyMember['role']) {
-    setBusyId(member.userId);
-    const result = await call(
-      api.PATCH('/api/v1/agencies/{id}/members/{userId}', {
-        ...path(member.userId),
-        body: { role },
-      }),
-    );
-    setBusyId(null);
-    if (!result.ok) {
-      setError(toFormErrors(result.error).form);
-      return;
-    }
-    setError(undefined);
-    setMembers((current) =>
-      (current ?? []).map((item) => (item.userId === member.userId ? result.data : item)),
-    );
-    if (member.userId === user.id) onMyRoleChanged();
-  }
+  }, [agency.id, agency.myRoles]);
 
   async function remove(member: AgencyMember) {
     const leaving = member.userId === user.id;
@@ -67,7 +38,9 @@ export function AgencyMembers({
     if (!window.confirm(question)) return;
     setBusyId(member.userId);
     const result = await call(
-      api.DELETE('/api/v1/agencies/{id}/members/{userId}', path(member.userId)),
+      api.DELETE('/api/v1/agencies/{id}/members/{userId}', {
+        params: { path: { id: agency.id, userId: member.userId } },
+      }),
     );
     setBusyId(null);
     if (!result.ok) {
@@ -85,14 +58,23 @@ export function AgencyMembers({
   }
 
   return (
-    <Card title="Membres">
+    <Card
+      title="Membres"
+      description={
+        iAmOwner
+          ? 'Pour quitter l’agence, transférez d’abord la titularité à un gérant.'
+          : undefined
+      }
+    >
       {error && <FormAlert>{error}</FormAlert>}
       {members === null && !error && <p className="text-body text-secondary">Chargement…</p>}
       {members && (
         <ul className="flex flex-col">
           {members.map((member) => {
             const isMe = member.userId === user.id;
+            const isOwner = member.roles.includes('OWNER');
             const name = `${member.firstName} ${member.lastName}`;
+            const canRemove = !isOwner && (isMe || (iAmOwner && active));
             return (
               <li
                 key={member.userId}
@@ -105,21 +87,17 @@ export function AgencyMembers({
                   </span>
                   <span className="text-small text-secondary">{member.phone}</span>
                 </span>
-                {isManager ? (
-                  <SelectField
-                    label={`Rôle de ${name}`}
-                    hideLabel
-                    options={roleOptions}
-                    value={member.role}
-                    disabled={busyId === member.userId}
-                    onChange={(event) =>
-                      void changeRole(member, event.target.value as AgencyMember['role'])
-                    }
-                  />
-                ) : (
-                  <span className="text-small text-secondary">{agencyRoleLabels[member.role]}</span>
-                )}
-                {(isMe || isManager) && (
+                <span className="flex flex-wrap gap-1">
+                  {member.roles.map((role) => (
+                    <span
+                      key={role}
+                      className="rounded-sm bg-brand-subtle px-2 py-0.5 text-caption text-brand"
+                    >
+                      {agencyRoleLabels[role]}
+                    </span>
+                  ))}
+                </span>
+                {canRemove && (
                   <Button
                     size="sm"
                     variant="ghost"

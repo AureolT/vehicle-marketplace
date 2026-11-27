@@ -34,7 +34,7 @@ export function AgencyFields({
         />
         <TextField
           label="Téléphone de l’agence"
-          name="phone"
+          name="agencyPhone"
           type="tel"
           inputMode="tel"
           placeholder="01 21 30 00 00"
@@ -42,7 +42,7 @@ export function AgencyFields({
           defaultValue={agency?.phone}
           required
           readOnly={readOnly}
-          error={errors.phone}
+          error={errors.agencyPhone}
         />
       </div>
       <TextField

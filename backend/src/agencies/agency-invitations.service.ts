@@ -8,13 +8,13 @@ import {
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthenticatedUser, RequestContext } from '../auth/session.service.js';
-import { type AgencyInvitation, Prisma } from '../generated/prisma/client.js';
+import { type Agency, type AgencyInvitation, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RateLimiter } from '../redis/rate-limiter.service.js';
 import { SmsSender } from '../sms/sms-sender.js';
 import type { CreateInvitationInput } from './agencies.schemas.js';
-import { toAgencyDto } from './agencies.service.js';
-import { AGENCY_POLICY, AgencyAccess } from './agency-access.service.js';
+import { AGENCY_POLICY, AgencyAccess, OWNER_ONLY } from './agency-access.service.js';
+import { toAgencyDto } from './agency.dto.js';
 
 const NOT_FOUND = 'Invitation introuvable ou expirée.';
 
@@ -40,10 +40,21 @@ export class AgencyInvitationsService {
   async invite(
     user: AuthenticatedUser,
     agencyId: string,
+    input: CreateInvitationInput,
+    context: RequestContext,
+  ) {
+    await this.access.require(agencyId, user.id, { roles: OWNER_ONLY, mutation: true });
+    const agency = await this.prisma.agency.findUniqueOrThrow({ where: { id: agencyId } });
+    return this.send(user, agency, input, context);
+  }
+
+  async send(
+    user: AuthenticatedUser,
+    agency: Agency,
     { phone, role }: CreateInvitationInput,
     context: RequestContext,
   ) {
-    await this.access.require(agencyId, user.id, { roles: ['MANAGER'], mutation: true });
+    const agencyId = agency.id;
     const alreadyMember = await this.prisma.agencyMember.count({
       where: { agencyId, user: { phone } },
     });
@@ -109,7 +120,7 @@ export class AgencyInvitationsService {
   }
 
   async listForAgency(user: AuthenticatedUser, agencyId: string) {
-    await this.access.require(agencyId, user.id, { roles: ['MANAGER'] });
+    await this.access.require(agencyId, user.id, { roles: OWNER_ONLY });
     const invitations = await this.prisma.agencyInvitation.findMany({
       where: { agencyId, ...pendingWhere(new Date()) },
       orderBy: { createdAt: 'desc' },
@@ -124,7 +135,7 @@ export class AgencyInvitationsService {
     invitationId: string,
     context: RequestContext,
   ): Promise<void> {
-    await this.access.require(agencyId, user.id, { roles: ['MANAGER'], mutation: true });
+    await this.access.require(agencyId, user.id, { roles: OWNER_ONLY, mutation: true });
     const { count } = await this.prisma.agencyInvitation.updateMany({
       where: { id: invitationId, agencyId, ...pendingWhere(new Date()) },
       data: { revokedAt: new Date() },
@@ -188,7 +199,14 @@ export class AgencyInvitationsService {
       ...context,
       metadata: { invitationId, role: invitation.role },
     });
-    return toAgencyDto(agency, invitation.role);
+    const roles = await this.prisma.agencyMember.findMany({
+      where: { agencyId: invitation.agencyId, userId: user.id },
+      select: { role: true },
+    });
+    return toAgencyDto(
+      agency,
+      roles.map(({ role }) => role),
+    );
   }
 
   async decline(user: AuthenticatedUser, invitationId: string, context: RequestContext) {

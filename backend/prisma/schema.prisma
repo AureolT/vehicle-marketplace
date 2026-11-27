@@ -30,13 +30,14 @@ enum AgencyStatus {
 }
 
 enum AgencyRole {
+  OWNER
   MANAGER
-  STAFF
 }
 
 enum OtpPurpose {
   PHONE_VERIFICATION
   PASSWORD_RESET
+  AGENCY_OWNERSHIP_TRANSFER
 }
 
 model User {
@@ -101,7 +102,7 @@ model AgencyMember {
   agency Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@id([agencyId, userId])
+  @@id([agencyId, userId, role])
   @@index([userId])
   @@map("agency_members")
 }

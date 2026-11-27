@@ -1,11 +1,19 @@
 import { z } from 'zod';
-import { emailSchema } from '../auth/auth.schemas.js';
+import { codeSchema, emailSchema } from '../auth/auth.schemas.js';
 import { mobilePhoneSchema, phoneNumberSchema } from '../common/phone.js';
 
-const agencyRoleSchema = z.enum(['MANAGER', 'STAFF']).meta({
+const agencyRoleSchema = z.enum(['OWNER', 'MANAGER']).meta({
   description:
-    'MANAGER : gérant (tous les droits) ; STAFF : gestionnaire (véhicules et réservations)',
+    'OWNER : titulaire (tous les droits, dont versements et nomination des gérants) ; MANAGER : gérant (gestion quotidienne)',
 });
+
+const agencyRolesSchema = z
+  .array(agencyRoleSchema)
+  .meta({ description: 'Rôles cumulés dans l’agence', example: ['OWNER', 'MANAGER'] });
+
+const invitableRoleSchema = z
+  .enum(['MANAGER'])
+  .meta({ description: 'Rôle proposé : MANAGER (gérant)' });
 
 const agencyNameSchema = z
   .string()
@@ -29,6 +37,22 @@ export const createAgencySchema = z
     phone: phoneNumberSchema,
     email: emailSchema.optional(),
     city: citySchema,
+    selfManaged: z.boolean().meta({
+      description:
+        '« Gérerez-vous vous-même l’agence ? » Oui : le créateur est titulaire et gérant. Non : managerPhone obligatoire.',
+    }),
+    managerPhone: mobilePhoneSchema.optional().meta({
+      description: 'Mobile du gérant à inviter, obligatoire si selfManaged vaut false',
+    }),
+  })
+  .superRefine((body, ctx) => {
+    if (!body.selfManaged && !body.managerPhone) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['managerPhone'],
+        message: 'numéro du gérant obligatoire',
+      });
+    }
   })
   .meta({ id: 'CreateAgencyRequest' });
 
@@ -55,7 +79,7 @@ export const agencySchema = z
     status: z
       .enum(['PENDING_VERIFICATION', 'VERIFIED', 'SUSPENDED'])
       .meta({ description: 'Vérification des documents de l’agence : phase 2' }),
-    myRole: agencyRoleSchema,
+    myRoles: agencyRolesSchema,
     createdAt: z.iso.datetime(),
   })
   .meta({ id: 'Agency' });
@@ -68,27 +92,32 @@ export const agencyMemberSchema = z
     firstName: z.string(),
     lastName: z.string(),
     phone: z.string(),
-    role: agencyRoleSchema,
+    roles: agencyRolesSchema,
     joinedAt: z.iso.datetime(),
   })
   .meta({ id: 'AgencyMember' });
 
 export const agencyMemberListSchema = z.array(agencyMemberSchema).meta({ id: 'AgencyMemberList' });
 
-export const updateMemberSchema = z
-  .object({ role: agencyRoleSchema })
-  .meta({ id: 'UpdateAgencyMemberRequest' });
-
 export const createInvitationSchema = z
-  .object({ phone: mobilePhoneSchema, role: agencyRoleSchema })
+  .object({ phone: mobilePhoneSchema, role: invitableRoleSchema })
   .meta({ id: 'CreateAgencyInvitationRequest' });
+
+export const ownershipTransferSchema = z
+  .object({
+    newOwnerId: z.uuid('identifiant invalide').meta({
+      description: 'Membre gérant, au numéro vérifié, qui devient titulaire',
+    }),
+    code: codeSchema.meta({ description: 'Code reçu par SMS par le titulaire', example: '482915' }),
+  })
+  .meta({ id: 'AgencyOwnershipTransferRequest' });
 
 export const invitationSchema = z
   .object({
     id: z.uuid(),
     agency: z.object({ id: z.uuid(), name: z.string() }),
     phone: z.string(),
-    role: agencyRoleSchema,
+    role: invitableRoleSchema,
     invitedBy: z.object({ firstName: z.string(), lastName: z.string() }),
     createdAt: z.iso.datetime(),
     expiresAt: z.iso.datetime(),
@@ -99,5 +128,5 @@ export const invitationListSchema = z.array(invitationSchema).meta({ id: 'Agency
 
 export type CreateAgencyInput = z.output<typeof createAgencySchema>;
 export type UpdateAgencyInput = z.output<typeof updateAgencySchema>;
-export type UpdateMemberInput = z.output<typeof updateMemberSchema>;
 export type CreateInvitationInput = z.output<typeof createInvitationSchema>;
+export type OwnershipTransferInput = z.output<typeof ownershipTransferSchema>;

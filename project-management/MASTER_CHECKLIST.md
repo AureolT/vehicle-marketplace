@@ -66,7 +66,8 @@ quand un service d'e-mails sera branché.
 - [x] 1.6 Écrans inscription, connexion, Google, mot de passe oublié, compte avec vérification du numéro
 - [x] 1.6 Écrans profil (modification, mot de passe, devenir propriétaire), agences et invitations
 - [ ] 1.6b Rôles d'agence Titulaire / Gérant (`STAFF` supprimé), transfert de titularité, règles de versement documentées
-- [ ] 1.6c Messages de confirmation (inscription, connexion, déconnexion)
+- [x] 1.6c Messages de confirmation (inscription, connexion, déconnexion)
+- [ ] 1.6d Inscription par e-mail (code par e-mail), numéro demandé quand il sert, champ téléphone avec indicatif, question « Que souhaitez-vous faire ? », menu et badges selon les rôles
 - [ ] Plus tard : exiger un numéro vérifié pour réserver (phase réservations) et publier (phase véhicules)
 - [ ] Plus tard : vérification de l'e-mail par lien et rattachement de Google depuis le compte
 
@@ -157,6 +158,10 @@ quand un service d'e-mails sera branché.
 | 1.6 | feature/frontend-profile | feat(frontend): add agency, member and invitation screens |
 | 1.6 | feature/frontend-profile | docs(frontend): list account pages |
 | 1.6 | develop | Merge pull request #16 (feature/frontend-profile → develop) |
+| 1.6c | feature/frontend-toasts | feat(frontend): add toast notifications |
+| 1.6c | feature/frontend-toasts | feat: confirm signup, login, logout and agency actions with a toast |
+| 1.6c | feature/frontend-toasts | chore(frontend): regenerate API types |
+| 1.6c | develop | Merge pull request #17 (feature/frontend-toasts → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

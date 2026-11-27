@@ -74,7 +74,7 @@ export class GoogleAuthController {
   @ApiOperation({
     summary: 'Retour de Google après authentification',
     description:
-      'Compte déjà lié : session ouverte puis redirection vers l’accueil. Nouvelle adresse : redirection vers l’écran qui demande le téléphone. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte suspendu ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `compte-suspendu` ou `google`.',
+      'Compte déjà lié : session ouverte puis redirection vers l’accueil (`?notification=connexion-google`). Nouvelle adresse : redirection vers l’écran qui demande le téléphone. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte suspendu ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `compte-suspendu` ou `google`.',
   })
   @ApiFoundResponse({ description: 'Redirection vers l’application web' })
   async callback(@Req() request: AuthenticatedRequest, @Res() response: Response): Promise<void> {
@@ -91,7 +91,7 @@ export class GoogleAuthController {
       );
       if (result.kind === 'session') {
         setSessionCookie(response, result.session, this.secure);
-        response.redirect(HttpStatus.FOUND, `${this.frontendUrl}/`);
+        response.redirect(HttpStatus.FOUND, `${this.frontendUrl}/?notification=connexion-google`);
         return;
       }
       response.cookie(

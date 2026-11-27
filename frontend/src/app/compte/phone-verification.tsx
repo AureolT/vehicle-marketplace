@@ -5,6 +5,7 @@ import { CodeField } from '@/components/auth/auth-fields';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
+import { useToast } from '@/components/ui/toast';
 import { api, call, type UserProfile } from '@/lib/api/client';
 import { type FormErrors, toFormErrors } from '@/lib/api/errors';
 
@@ -17,6 +18,7 @@ export function PhoneVerification({
   phone: string;
   onVerified: (user: UserProfile) => void;
 }) {
+  const toast = useToast();
   const [codeSent, setCodeSent] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [errors, setErrors] = useState<FormErrors>(noErrors);
@@ -45,6 +47,7 @@ export function PhoneVerification({
     );
     setBusy(false);
     if (result.ok) {
+      toast('Numéro vérifié.');
       onVerified(result.data);
       return;
     }

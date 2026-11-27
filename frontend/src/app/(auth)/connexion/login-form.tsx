@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { PasswordField } from '@/components/ui/password-field';
 import { TextField } from '@/components/ui/text-field';
+import { useToast } from '@/components/ui/toast';
 import { api, call } from '@/lib/api/client';
 import { type FormErrors, safeRedirect, toFormErrors } from '@/lib/api/errors';
 
@@ -22,6 +23,7 @@ const callbackErrors: Record<string, string> = {
 
 export function LoginForm() {
   const router = useRouter();
+  const toast = useToast();
   const params = useSearchParams();
   const [errors, setErrors] = useState<FormErrors>({ fields: {} });
   const [pending, setPending] = useState(false);
@@ -41,6 +43,7 @@ export function LoginForm() {
       }),
     );
     if (result.ok) {
+      toast(`Bon retour, ${result.data.firstName} !`);
       router.push(safeRedirect(params.get('suite')));
       return;
     }

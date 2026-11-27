@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
+import { useToast } from '@/components/ui/toast';
 import { type Agency, type AgencyInvitation, api, call } from '@/lib/api/client';
 import { toFormErrors } from '@/lib/api/errors';
 import { useCurrentUser } from '@/lib/current-user';
@@ -12,6 +13,7 @@ import { agencyRoleLabels, formatDate } from '@/lib/labels';
 
 export function MyInvitations({ onAccepted }: { onAccepted: (agency: Agency) => void }) {
   const { user } = useCurrentUser();
+  const toast = useToast();
   const [invitations, setInvitations] = useState<AgencyInvitation[]>([]);
   const [error, setError] = useState<string | undefined>();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -36,7 +38,12 @@ export function MyInvitations({ onAccepted }: { onAccepted: (agency: Agency) => 
     }
     setError(undefined);
     setInvitations((current) => current.filter((item) => item.id !== invitation.id));
-    if (accept) onAccepted(result.data as Agency);
+    if (accept) {
+      toast(`Vous avez rejoint ${invitation.agency.name}.`);
+      onAccepted(result.data as Agency);
+    } else {
+      toast('Invitation refusée.', 'info');
+    }
   }
 
   if (!user.phoneVerified) {

@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from 'next';
+import { Suspense } from 'react';
+import { FlashFromUrl } from '@/components/ui/flash-from-url';
+import { ToastProvider } from '@/components/ui/toast';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -19,7 +22,14 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="fr" className="h-full antialiased">
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+      <body className="flex min-h-full flex-col font-sans">
+        <ToastProvider>
+          {children}
+          <Suspense>
+            <FlashFromUrl />
+          </Suspense>
+        </ToastProvider>
+      </body>
     </html>
   );
 }

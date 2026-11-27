@@ -120,7 +120,7 @@ describe('Connexion avec Google (e2e)', () => {
 
     const second = agent();
     const callback = await returnFromGoogle(second);
-    expect(callback.headers.location).toBe('http://localhost:3000/');
+    expect(callback.headers.location).toBe('http://localhost:3000/?notification=connexion-google');
     expect(cookieValue(callback.headers['set-cookie'], SESSION_COOKIE)).toBeTruthy();
     await second.get('/api/v1/auth/me').expect(200);
   });

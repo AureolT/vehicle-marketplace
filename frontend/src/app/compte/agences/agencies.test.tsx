@@ -82,6 +82,7 @@ describe('Agences', () => {
         `/compte/agences/${agency.id}`,
       );
       expect(screen.queryByText(/vous invite à rejoindre/)).toBeNull();
+      expect(screen.getByText('Vous avez rejoint Bénin Auto Location.')).toBeVisible();
     });
 
     it('demande de vérifier le numéro avant d’afficher les invitations', async () => {

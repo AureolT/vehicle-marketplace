@@ -5,12 +5,14 @@ import { type FormEvent, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
+import { useToast } from '@/components/ui/toast';
 import { api, call } from '@/lib/api/client';
 import { type FormErrors, toFormErrors } from '@/lib/api/errors';
 import { AgencyFields } from './agency-fields';
 
 export function CreateAgencyForm({ onCancel }: { onCancel: () => void }) {
   const router = useRouter();
+  const toast = useToast();
   const [errors, setErrors] = useState<FormErrors>({ fields: {} });
   const [busy, setBusy] = useState(false);
 
@@ -30,6 +32,7 @@ export function CreateAgencyForm({ onCancel }: { onCancel: () => void }) {
       }),
     );
     if (result.ok) {
+      toast(`Agence « ${result.data.name} » créée. Vous en êtes le gérant.`);
       router.push(`/compte/agences/${result.data.id}`);
       return;
     }

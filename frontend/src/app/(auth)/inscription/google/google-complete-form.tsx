@@ -7,6 +7,7 @@ import { PhoneField } from '@/components/auth/auth-fields';
 import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { TextField } from '@/components/ui/text-field';
+import { useToast } from '@/components/ui/toast';
 import { api, call } from '@/lib/api/client';
 import { type FormErrors, toFormErrors } from '@/lib/api/errors';
 
@@ -14,6 +15,7 @@ type Pending = { firstName: string | null; lastName: string | null; email: strin
 
 export function GoogleCompleteForm() {
   const router = useRouter();
+  const toast = useToast();
   const [pending, setPending] = useState<Pending | null | 'expired'>(null);
   const [errors, setErrors] = useState<FormErrors>({ fields: {} });
   const [busy, setBusy] = useState(false);
@@ -40,6 +42,7 @@ export function GoogleCompleteForm() {
       }),
     );
     if (result.ok) {
+      toast(`Bienvenue sur Dohoun, ${result.data.firstName} ! Votre compte est créé.`);
       router.push('/compte');
       return;
     }

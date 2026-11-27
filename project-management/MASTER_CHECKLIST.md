@@ -68,6 +68,10 @@ quand un service d'e-mails sera branché.
 - [x] 1.6b Rôles d'agence Titulaire / Gérant (`STAFF` supprimé), transfert de titularité, règles de versement documentées
 - [x] 1.6c Messages de confirmation (inscription, connexion, déconnexion)
 - [ ] 1.6d Inscription par e-mail (code par e-mail), numéro demandé quand il sert, champ téléphone avec indicatif, question « Que souhaitez-vous faire ? », menu et badges selon les rôles
+  - [x] Menu et badges selon les rôles, liens discrets, page de création d’agence
+  - [ ] Champ téléphone avec indicatif (+229), chiffres uniquement ; e-mail validé à la sortie du champ
+  - [ ] Inscription par e-mail (code par e-mail), mot de passe oublié par e-mail, numéro demandé quand il sert
+  - [ ] Question « Que souhaitez-vous faire ? » après une inscription directe
 - [ ] Plus tard : exiger un numéro vérifié pour réserver (phase réservations) et publier (phase véhicules)
 - [ ] Plus tard : vérification de l'e-mail par lien et rattachement de Google depuis le compte
 
@@ -166,6 +170,9 @@ quand un service d'e-mails sera branché.
 | 1.6b | feature/backend-agency-roles | feat(frontend): owner and manager roles in agency screens |
 | 1.6b | feature/backend-agency-roles | docs: document agency roles, payout rules and the agency signup use case |
 | 1.6b | develop | Merge pull request #18 (feature/backend-agency-roles → develop) |
+| 1.6d | feature/frontend-role-navigation | feat(frontend): role-based account menu, role badges and agency creation page |
+| 1.6d | feature/frontend-role-navigation | docs(frontend): owner-only agency actions in pages table |
+| 1.6d | develop | Merge pull request #19 (feature/frontend-role-navigation → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

@@ -70,7 +70,7 @@ quand un service d'e-mails sera branché.
 - [ ] 1.6d Inscription par e-mail (code par e-mail), numéro demandé quand il sert, champ téléphone avec indicatif, question « Que souhaitez-vous faire ? », menu et badges selon les rôles
   - [x] Menu et badges selon les rôles, liens discrets, page de création d’agence
   - [x] Champ téléphone avec indicatif (+229), chiffres uniquement ; e-mail validé à la sortie du champ ; retour sur la page demandée après Google ; notifications en haut
-  - [ ] Inscription par e-mail (code par e-mail), mot de passe oublié par e-mail, numéro demandé quand il sert
+  - [x] Inscription par e-mail (code par e-mail exigé avant toute session), mot de passe oublié par e-mail ou SMS, changement d’e-mail par code, numéro demandé quand il sert
   - [ ] Question « Que souhaitez-vous faire ? » après une inscription directe
 - [ ] Plus tard : exiger un numéro vérifié pour réserver (phase réservations) et publier (phase véhicules)
 - [ ] Plus tard : vérification de l'e-mail par lien et rattachement de Google depuis le compte
@@ -179,6 +179,11 @@ quand un service d'e-mails sera branché.
 | 1.6d | feature/frontend-phone-field | style(backend): format auth schemas |
 | 1.6d | feature/frontend-phone-field | feat(frontend): show toasts at the top of the screen |
 | 1.6d | develop | Merge pull request #20 (feature/frontend-phone-field → develop) |
+| 1.6d | feature/backend-email-signup | feat(backend): send verification codes by email or SMS |
+| 1.6d | feature/backend-email-signup | feat(backend): email signup with code, phone asked only when needed |
+| 1.6d | feature/backend-email-signup | feat(frontend): email signup, email change and phone setup when needed |
+| 1.6d | feature/backend-email-signup | docs: describe email signup and phone verification on demand |
+| 1.6d | develop | Merge pull request #21 (feature/backend-email-signup → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -212,5 +217,6 @@ quand un service d'e-mails sera branché.
 | 2026-11-26 | 1.6 | Build : `usePathname` hors `<Suspense>` refusé sur la route dynamique `/compte/agences/[id]` (cacheComponents) | Navigation et chargement du profil placés dans des `<Suspense>` |
 | 2026-11-27 | 1.6b | Fichiers supprimés sur le PC hors de toute commande du projet (`gh.exe`, lanceurs `.cmd` de node_modules, un fichier de Prisma, `backend/.env`, `frontend/.env.local`) ; rien dans la corbeille, rien dans Defender | Dépendances réinstallées (`pnpm install --force`), `gh` réinstallé (winget), fichiers .env recréés depuis les modèles (nouvel OTP_SECRET, identifiants Google remis par l'utilisateur). Cause à identifier (logiciel de nettoyage ?) |
 | 2026-11-27 | 1.6d | `nest start --watch` plante sous Windows au redémarrage (`taskkill` de l’ancien processus échoue) | Relance manuelle de l’API ; sans effet sur le code |
+| 2026-11-27 | 1.6d | Session refusée tant que l’e-mail n’est pas confirmé : un compte Google existant à l’adresse non confirmée aurait tourné en boucle | Connexion Google : confirme l’adresse si c’est celle attestée par Google ; sinon renvoi vers la connexion (`email-non-confirme`) |
 
 En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

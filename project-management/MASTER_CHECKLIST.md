@@ -69,7 +69,7 @@ quand un service d'e-mails sera branché.
 - [x] 1.6c Messages de confirmation (inscription, connexion, déconnexion)
 - [ ] 1.6d Inscription par e-mail (code par e-mail), numéro demandé quand il sert, champ téléphone avec indicatif, question « Que souhaitez-vous faire ? », menu et badges selon les rôles
   - [x] Menu et badges selon les rôles, liens discrets, page de création d’agence
-  - [ ] Champ téléphone avec indicatif (+229), chiffres uniquement ; e-mail validé à la sortie du champ
+  - [x] Champ téléphone avec indicatif (+229), chiffres uniquement ; e-mail validé à la sortie du champ ; retour sur la page demandée après Google ; notifications en haut
   - [ ] Inscription par e-mail (code par e-mail), mot de passe oublié par e-mail, numéro demandé quand il sert
   - [ ] Question « Que souhaitez-vous faire ? » après une inscription directe
 - [ ] Plus tard : exiger un numéro vérifié pour réserver (phase réservations) et publier (phase véhicules)
@@ -173,6 +173,12 @@ quand un service d'e-mails sera branché.
 | 1.6d | feature/frontend-role-navigation | feat(frontend): role-based account menu, role badges and agency creation page |
 | 1.6d | feature/frontend-role-navigation | docs(frontend): owner-only agency actions in pages table |
 | 1.6d | develop | Merge pull request #19 (feature/frontend-role-navigation → develop) |
+| 1.6d | feature/frontend-phone-field | feat(backend): reject phone numbers with letters or symbols |
+| 1.6d | feature/frontend-phone-field | feat(frontend): phone field with country code and email check on blur |
+| 1.6d | feature/frontend-phone-field | feat(auth): return to the requested page after Google sign-in |
+| 1.6d | feature/frontend-phone-field | style(backend): format auth schemas |
+| 1.6d | feature/frontend-phone-field | feat(frontend): show toasts at the top of the screen |
+| 1.6d | develop | Merge pull request #20 (feature/frontend-phone-field → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -205,5 +211,6 @@ quand un service d'e-mails sera branché.
 | 2026-11-26 | 1.6 | Tests : modules partagés entre fichiers (`isolate: false`), un écran gardait la simulation de navigation d'un autre fichier | Simulation unique de `next/navigation` dans `vitest.setup.ts`, réinitialisée après chaque test |
 | 2026-11-26 | 1.6 | Build : `usePathname` hors `<Suspense>` refusé sur la route dynamique `/compte/agences/[id]` (cacheComponents) | Navigation et chargement du profil placés dans des `<Suspense>` |
 | 2026-11-27 | 1.6b | Fichiers supprimés sur le PC hors de toute commande du projet (`gh.exe`, lanceurs `.cmd` de node_modules, un fichier de Prisma, `backend/.env`, `frontend/.env.local`) ; rien dans la corbeille, rien dans Defender | Dépendances réinstallées (`pnpm install --force`), `gh` réinstallé (winget), fichiers .env recréés depuis les modèles (nouvel OTP_SECRET, identifiants Google remis par l'utilisateur). Cause à identifier (logiciel de nettoyage ?) |
+| 2026-11-27 | 1.6d | `nest start --watch` plante sous Windows au redémarrage (`taskkill` de l’ancien processus échoue) | Relance manuelle de l’API ; sans effet sur le code |
 
 En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

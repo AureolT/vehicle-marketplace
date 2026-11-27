@@ -12,8 +12,8 @@ erDiagram
     users ||--o{ auth_identities : "se connecte via"
     users {
         uuid id PK
-        varchar phone UK "E.164, vérifié par SMS après l'inscription"
-        varchar email UK "obligatoire, en minuscules"
+        varchar phone UK "facultatif, E.164, vérifié par SMS quand il sert"
+        varchar email UK "obligatoire, en minuscules, confirmé par code avant toute session"
         text password_hash "argon2id, facultatif (compte Google)"
         varchar first_name
         varchar last_name
@@ -39,9 +39,10 @@ erDiagram
     }
     otp_challenges {
         uuid id PK
-        varchar phone
-        enum purpose "PHONE_VERIFICATION | PASSWORD_RESET | AGENCY_OWNERSHIP_TRANSFER"
-        char code_hash "SHA-256 du code"
+        enum channel "SMS | EMAIL"
+        varchar recipient "numéro E.164 ou e-mail"
+        enum purpose "EMAIL_VERIFICATION | PHONE_VERIFICATION | PASSWORD_RESET | AGENCY_OWNERSHIP_TRANSFER"
+        char code_hash "HMAC-SHA256 du code"
         smallint attempts
         timestamptz expires_at
         timestamptz consumed_at
@@ -62,7 +63,7 @@ erDiagram
 | `user_roles`     | Rôles cumulables : un utilisateur peut être à la fois locataire et propriétaire |
 | `sessions`       | Sessions de connexion révocables (déconnexion, compte suspendu)               |
 | `auth_identities`| Comptes externes liés (Google), unicité fournisseur + identifiant              |
-| `otp_challenges` | Codes de vérification envoyés par SMS (vérification du numéro, mot de passe oublié, transfert de titularité)      |
+| `otp_challenges` | Codes de vérification envoyés par SMS (confirmation de l'e-mail, vérification du numéro, mot de passe oublié, transfert de titularité), par e-mail ou par SMS      |
 | `audit_events`   | Journal des actions sensibles (connexion, changement de rôle, suspension…)    |
 
 Rôles : `RENTER` (à l'inscription), `OWNER` (sur demande), `ADMIN` (commande `admin:create`).

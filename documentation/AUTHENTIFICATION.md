@@ -2,30 +2,33 @@
 
 Décisions de la phase 1 :
 
-- **Inscription en un seul formulaire** : prénom, nom, e-mail, numéro de mobile et mot de passe
-  (haché avec argon2). L'e-mail et le numéro sont **obligatoires et uniques**. Aucun SMS à l'inscription.
-- **Numéro de mobile** : saisie locale acceptée (« 01 97 00 00 00 »), stockage au format international
-  E.164 (`+2290197000000`). Les mobiles étrangers sont acceptés (diaspora).
+- **Inscription par e-mail** : prénom, nom, e-mail et mot de passe (haché avec argon2), ou Google.
+  Aucun numéro ni SMS à l'inscription. Un **code envoyé par e-mail** doit être saisi avant toute
+  utilisation du compte : aucune session n'est ouverte, et aucune session existante n'est acceptée,
+  tant que l'adresse n'est pas confirmée.
+- **Un compte par personne**, identifié par son e-mail (unique). Le numéro est facultatif et unique
+  quand il est renseigné.
+- **Numéro demandé quand il sert** : il est ajouté et vérifié par SMS depuis le compte, et exigé
+  (403, `code: PHONE_NOT_VERIFIED`) pour créer une agence, devenir propriétaire, accepter une
+  invitation d'agence et, plus tard, réserver. Saisie locale acceptée (« 01 97 00 00 00 »), stockage
+  E.164 (`+2290197000000`), mobiles étrangers acceptés (diaspora). Chiffres uniquement (400 sinon).
 - **Connexion** : e-mail **ou** numéro, et mot de passe.
-- **Vérification du numéro par SMS, plus tard** : depuis le compte. Elle est exigée pour accepter une
-  invitation d'agence, et le sera pour réserver ou publier un véhicule. Le code de « Mot de passe oublié »
-  vaut aussi vérification, puisqu'il prouve la possession du numéro.
-- **Vérification de l'e-mail** : par lien, quand un service d'envoi d'e-mails sera branché. D'ici là,
-  l'adresse est enregistrée « non vérifiée » (sauf adresse confirmée par Google).
+- **Mot de passe oublié** : code par e-mail si l'on saisit son adresse, par SMS si l'on saisit son
+  numéro. Recevoir le code vaut confirmation de l'adresse ou du numéro.
 - **Sessions** : jeton aléatoire stocké en empreinte dans la base, transmis dans un cookie `httpOnly`
   sécurisé ; révocables à tout moment.
 
-## Codes de vérification (SMS)
+## Codes de vérification (e-mail et SMS)
 
 | Règle                          | Valeur                                                        |
 |--------------------------------|---------------------------------------------------------------|
 | Format                         | 6 chiffres, tirage cryptographique                            |
 | Validité                       | 10 minutes                                                    |
 | Essais                         | 5 maximum par code, puis le code est inutilisable             |
-| Usage                          | unique ; propre à un usage (vérification du numéro ≠ réinitialisation) |
+| Usage                          | unique ; propre à un canal (e-mail, SMS) et à un usage (confirmation de l'e-mail, vérification du numéro, réinitialisation, transfert de titularité) |
 | Nouveau code                   | invalide le précédent                                         |
-| Délai entre deux envois        | 60 secondes par numéro et par usage                           |
-| Plafond par numéro             | 5 codes par heure                                             |
+| Délai entre deux envois        | 60 secondes par destinataire et par usage                     |
+| Plafond par destinataire       | 5 codes par heure (adresse e-mail ou numéro)                  |
 | Plafond par adresse IP         | 20 codes par heure                                            |
 | Stockage                       | empreinte HMAC-SHA256 avec la clé `OTP_SECRET`, jamais le code |
 | Message d'erreur               | toujours « Code invalide ou expiré. » (ne révèle rien)        |
@@ -33,6 +36,17 @@ Décisions de la phase 1 :
 
 Pourquoi un HMAC et pas un simple SHA-256 : un code n'a qu'un million de valeurs possibles ; sans clé
 secrète, une fuite de la base permettrait de retrouver un code en quelques secondes.
+
+## Envoi des e-mails
+
+L'envoi passe par l'interface `EmailSender` (`backend/src/email/`), comme les SMS. Fournisseurs disponibles :
+
+| `EMAIL_PROVIDER` | Usage                                                                 |
+|------------------|-----------------------------------------------------------------------|
+| `console`        | Développement et tests : l'e-mail s'affiche dans les logs, adresse masquée. Interdit en production. |
+
+Le fournisseur réel (Brevo, Resend ou Mailjet) sera choisi avant la mise en ligne : l'API refuse de
+démarrer en production avec `console`.
 
 ## Envoi des SMS
 
@@ -57,19 +71,26 @@ Le détail des corps et des réponses est dans Swagger (`/api/docs`, rubrique «
 
 | Route                          | Accès     | Effet                                                              |
 |--------------------------------|-----------|--------------------------------------------------------------------|
-| `POST /signup`                 | public    | Crée le compte locataire, ouvre la session, 201 ; 10 par heure et par IP |
-| `POST /login`                  | public    | E-mail ou numéro + mot de passe, ouvre la session, 200              |
+| `POST /signup`                 | public    | Crée le compte (non confirmé) et envoie un code par e-mail, 202 ; 10 par heure et par IP |
+| `POST /email/verify`           | public    | Confirme l'adresse avec le code, ouvre la session, 200             |
+| `POST /email/request-code`     | public    | Renvoie le code de confirmation, 202 (réponse identique que le compte existe ou non) |
+| `POST /login`                  | public    | E-mail ou numéro + mot de passe, ouvre la session, 200 ; e-mail non confirmé : 403 `EMAIL_NOT_VERIFIED` et nouveau code |
 | `POST /logout`                 | connecté  | Révoque la session courante, 204                                    |
-| `POST /password/request-code`  | public    | Envoie le code de réinitialisation si le compte existe, 202         |
+| `POST /password/request-code`  | public    | Code par e-mail ou SMS selon l'identifiant, si le compte existe, 202 |
 | `POST /password/reset`         | public    | Vérifie le code, change le mot de passe, révoque toutes les sessions, 204 |
 | `GET /me`                      | connecté  | Profil de l'utilisateur connecté                                   |
 
-La demande de code « Mot de passe oublié » répond toujours la même chose (« Si ce numéro peut recevoir
-un code… »). L'inscription, elle, signale un numéro ou un e-mail déjà utilisé (409), comme tout formulaire
+Les demandes de code répondent toujours la même chose (« Si un compte correspond, un code vient de lui
+être envoyé. »). L'inscription, elle, signale une adresse déjà utilisée (409), comme tout formulaire
 classique : c'est pourquoi elle est limitée à 10 tentatives par heure et par adresse IP.
 
-Un numéro saisi par quelqu'un d'autre ne bloque pas son vrai titulaire : « Mot de passe oublié » lui
-envoie un code, lui donne la main sur le compte, ferme les sessions ouvertes et marque le numéro vérifié.
+Une adresse saisie par quelqu'un d'autre ne bloque pas son vrai titulaire : une inscription **jamais
+confirmée ni utilisée** (aucun e-mail ou numéro vérifié, aucune session, aucun compte Google lié) peut
+être reprise par une nouvelle inscription ou par Google, qui efface le mot de passe choisi par l'inconnu.
+« Mot de passe oublié » permet aussi au titulaire de reprendre la main.
+
+Le format d'erreur commun porte un champ facultatif `code` (`EMAIL_NOT_VERIFIED`,
+`PHONE_NOT_VERIFIED`) quand le site doit réagir à une erreur précise.
 
 ## Sessions
 
@@ -101,20 +122,21 @@ un oubli ne peut pas exposer une route. `SameSite=Lax` empêche l'envoi du cooki
 ## Connexion avec Google
 
 Flux OpenID Connect « code d'autorisation » avec PKCE, `state` et `nonce` (bibliothèque `openid-client`).
-Google fournit une adresse e-mail **vérifiée** ; il reste à saisir le numéro de mobile (sans code SMS,
-vérifiable ensuite depuis le compte).
+Google fournit une adresse e-mail **vérifiée** : le compte est créé directement, sans numéro. Si Google
+ne transmet pas le prénom ou le nom, un écran les demande.
 
 ```mermaid
 flowchart TD
     A[GET /auth/google] --> B[Google : choix du compte]
     B --> C[GET /auth/google/callback]
     C --> D{Compte Google déjà lié ?}
-    D -- Oui --> E[Session ouverte → accueil]
-    D -- Non --> F{Adresse déjà utilisée par un compte Dohoun ?}
+    D -- Oui --> E[Session ouverte → page demandée, par défaut /compte]
+    D -- Non --> F{Adresse d'un compte Dohoun actif ?}
     F -- Oui --> G[Connexion : « connectez-vous avec votre mot de passe »]
-    F -- Non --> H[Écran « Dernière étape » : numéro de mobile]
-    H --> I[POST /auth/google/complete]
-    I --> K[Nouveau compte locataire sans mot de passe]
+    F -- Non --> H{Prénom et nom fournis ?}
+    H -- Oui --> K[Nouveau compte locataire sans mot de passe]
+    H -- Non --> I[Écran prénom et nom → POST /auth/google/complete]
+    I --> K
     K --> E
 ```
 
@@ -123,15 +145,15 @@ flowchart TD
 | `GET /auth/google`                | Redirige vers Google ; 404 si la connexion Google n'est pas configurée |
 | `GET /auth/google/callback`       | Retour de Google, puis redirection vers l'application web              |
 | `GET /auth/google/pending`        | Nom et e-mail fournis par Google (pré-remplissage)                     |
-| `POST /auth/google/complete`      | Crée le compte avec le numéro saisi et ouvre la session ; 409 si le numéro est pris |
+| `POST /auth/google/complete`      | Crée le compte avec le prénom et le nom saisis, et ouvre la session |
 
-Redirections après le retour de Google (`FRONTEND_URL`) : `/` (connecté), `/inscription/google`
-(numéro à saisir), ou `/connexion?erreur=…` avec `email-existant`, `email-non-verifie`,
-`compte-suspendu` ou `google`.
+Redirections après le retour de Google (`FRONTEND_URL`) : la page demandée au départ (paramètre
+`suite`, adresse du site uniquement, par défaut `/compte`) avec `?notification=connexion-google` ou
+`bienvenue-google` ; `/inscription/google` (prénom ou nom à saisir) ; ou `/connexion?erreur=…` avec
+`email-existant`, `email-non-verifie`, `email-non-confirme` (compte lié dont l’adresse, différente de celle de Google, n’est pas confirmée), `compte-suspendu` ou `google`.
 
-Pourquoi pas de rattachement automatique à un compte existant de même adresse : cette adresse n'a pas
-encore été vérifiée. Quelqu'un pourrait s'inscrire avec l'adresse d'autrui puis profiter du rattachement.
-Le rattachement de Google depuis un compte connecté viendra avec la vérification des e-mails.
+Pas de rattachement automatique à un compte **actif** de même adresse : son titulaire se connecte avec son
+mot de passe. Le rattachement de Google depuis un compte connecté viendra plus tard.
 
 Sécurité :
 - `state`, `nonce` et vérificateur PKCE conservés 10 minutes dans Redis, lus une seule fois
@@ -176,11 +198,14 @@ par le même garde global que l'authentification, après elle.
 
 | Route                        | Effet                                                                     |
 |------------------------------|---------------------------------------------------------------------------|
-| `PATCH /users/me`            | Prénom, nom, e-mail (une nouvelle adresse repasse en « non vérifiée » ; l'e-mail ne peut pas être retiré) |
-| `POST /users/me/phone/request-code` | Envoie un code SMS au numéro du compte ; 409 s'il est déjà vérifié |
+| `PATCH /users/me`            | Prénom et nom                                                             |
+| `POST /users/me/email/request-code` | Envoie un code à la nouvelle adresse ; l'ancienne reste active      |
+| `POST /users/me/email`       | Change d'adresse avec le code reçu (la nouvelle est confirmée)            |
+| `POST /users/me/phone`       | Ajoute ou change le numéro (non vérifié) et envoie un code par SMS ; 409 s'il appartient à un autre compte |
+| `POST /users/me/phone/request-code` | Renvoie un code SMS ; 409 si déjà vérifié, 422 sans numéro    |
 | `POST /users/me/phone/verify` | Vérifie le code et marque le numéro comme vérifié                      |
 | `POST /users/me/password`    | Change le mot de passe (actuel exigé) ou le définit (compte Google) ; ferme les autres sessions ; 5 erreurs en 15 min → 429 |
-| `POST /users/me/roles/owner` | Devenir propriétaire (sans effet si déjà propriétaire)                    |
+| `POST /users/me/roles/owner` | Devenir propriétaire (sans effet si déjà propriétaire) ; numéro vérifié exigé |
 
 Le profil indique `phoneVerified`, `emailVerified` et `hasPassword` (faux pour un compte créé avec
 Google sans mot de passe).

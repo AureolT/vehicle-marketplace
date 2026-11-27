@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { FormAlert } from '@/components/ui/form-alert';
 import { type Agency, api, call } from '@/lib/api/client';
+import { useCurrentUser } from '@/lib/current-user';
 import { agencyStatusLabels, formatAgencyRoles } from '@/lib/labels';
 import { AgencyInfo } from './agency-info';
 import { AgencyInvitations } from './agency-invitations';
@@ -16,18 +17,21 @@ export function AgencyDetail() {
   const [agency, setAgency] = useState<Agency | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'not-found' | 'failed'>('loading');
   const [reloads, setReloads] = useState(0);
+  const { setAgencies } = useCurrentUser();
 
   useEffect(() => {
     void call(api.GET('/api/v1/agencies/{id}', { params: { path: { id } } })).then((result) => {
       if (result.ok) {
-        setAgency(result.data);
+        const loaded = result.data;
+        setAgency(loaded);
+        setAgencies((current) => current.map((item) => (item.id === loaded.id ? loaded : item)));
         setState('ready');
         return;
       }
       const status = (result.error as { statusCode?: number } | undefined)?.statusCode;
       setState(status === 404 || status === 400 ? 'not-found' : 'failed');
     });
-  }, [id, reloads]);
+  }, [id, reloads, setAgencies]);
 
   if (state === 'loading') return <p className="text-body text-secondary">Chargement…</p>;
   if (state === 'failed' || !agency) {

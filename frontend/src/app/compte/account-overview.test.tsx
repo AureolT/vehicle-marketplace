@@ -15,6 +15,7 @@ describe('Page compte', () => {
       user: { phoneVerified: false },
       replies: {
         'POST /api/v1/users/me/phone/request-code': { status: 202, body: { message: 'ok' } },
+        'GET /api/v1/agency-invitations': { status: 200, body: [] },
         'POST /api/v1/users/me/phone/verify': {
           status: 200,
           body: { ...testUser, phoneVerified: true },
@@ -31,12 +32,16 @@ describe('Page compte', () => {
     await waitFor(() =>
       expect(screen.queryByRole('heading', { name: 'Vérifiez votre numéro' })).toBeNull(),
     );
-    expect(calls.map((call) => `${call.method} ${call.path}`)).toEqual([
-      'GET /api/v1/auth/me',
-      'POST /api/v1/users/me/phone/request-code',
-      'POST /api/v1/users/me/phone/verify',
-    ]);
-    expect(calls[2]?.body).toEqual({ code: '482915' });
+    await waitFor(() =>
+      expect(calls.map((call) => `${call.method} ${call.path}`)).toEqual([
+        'GET /api/v1/auth/me',
+        'GET /api/v1/agencies/mine',
+        'POST /api/v1/users/me/phone/request-code',
+        'POST /api/v1/users/me/phone/verify',
+        'GET /api/v1/agency-invitations',
+      ]),
+    );
+    expect(calls[3]?.body).toEqual({ code: '482915' });
     expect(screen.getAllByText('Vérifié')).toHaveLength(1);
     expect(screen.getByText('Numéro vérifié.')).toBeVisible();
   });

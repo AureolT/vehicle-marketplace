@@ -26,6 +26,7 @@ export async function renderWithUser(
 ) {
   const api = mockApi({
     'GET /api/v1/auth/me': { status: 200, body: { ...testUser, ...user } },
+    'GET /api/v1/agencies/mine': { status: 200, body: [] },
     ...replies,
   });
   render(

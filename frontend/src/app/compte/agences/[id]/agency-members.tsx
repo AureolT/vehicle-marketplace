@@ -14,7 +14,7 @@ import { agencyRoleLabels } from '@/lib/labels';
 export function AgencyMembers({ agency }: { agency: Agency }) {
   const router = useRouter();
   const toast = useToast();
-  const { user } = useCurrentUser();
+  const { user, setAgencies } = useCurrentUser();
   const [members, setMembers] = useState<AgencyMember[] | null>(null);
   const [error, setError] = useState<string | undefined>();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -48,6 +48,7 @@ export function AgencyMembers({ agency }: { agency: Agency }) {
       return;
     }
     if (leaving) {
+      setAgencies((current) => current.filter((item) => item.id !== agency.id));
       toast(`Vous avez quitté ${agency.name}.`, 'info');
       router.push('/compte/agences');
       return;

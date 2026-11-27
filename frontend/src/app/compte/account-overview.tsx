@@ -3,18 +3,21 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Button, buttonClasses } from '@/components/ui/button';
-import { VerifiedBadge } from '@/components/ui/verified-badge';
+import { Button } from '@/components/ui/button';
+import { RoleBadges } from '@/components/ui/role-badges';
 import { useToast } from '@/components/ui/toast';
+import { VerifiedBadge } from '@/components/ui/verified-badge';
 import { api, call } from '@/lib/api/client';
 import { useCurrentUser } from '@/lib/current-user';
-import { roleLabels } from '@/lib/labels';
+import { MyInvitations } from './agences/my-invitations';
 import { PhoneVerification } from './phone-verification';
+
+const discreetLink = 'font-medium text-brand underline underline-offset-4';
 
 export function AccountOverview() {
   const router = useRouter();
   const toast = useToast();
-  const { user, setUser } = useCurrentUser();
+  const { user, setUser, agencies, setAgencies } = useCurrentUser();
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function logout() {
@@ -26,12 +29,17 @@ export function AccountOverview() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-2">
         <h1 className="text-h1">Bonjour {user.firstName}</h1>
-        <p className="text-body text-secondary">Votre espace Dohoun.</p>
+        <RoleBadges user={user} agencies={agencies} />
       </div>
 
       {!user.phoneVerified && <PhoneVerification phone={user.phone} onVerified={setUser} />}
+
+      <MyInvitations
+        hideWhenEmpty
+        onAccepted={(agency) => setAgencies((current) => [...current, agency])}
+      />
 
       <dl className="grid gap-4 rounded-lg border border-default bg-surface p-5 sm:grid-cols-2">
         <div>
@@ -46,30 +54,30 @@ export function AccountOverview() {
             {user.phone} <VerifiedBadge verified={user.phoneVerified} />
           </dd>
         </div>
-        <div>
+        <div className="sm:col-span-2">
           <dt className="text-caption text-secondary">E-mail</dt>
           <dd className="flex flex-wrap items-center gap-2 text-body">
             <span className="break-all">{user.email}</span>{' '}
             <VerifiedBadge verified={user.emailVerified} />
           </dd>
         </div>
-        <div>
-          <dt className="text-caption text-secondary">Rôles</dt>
-          <dd className="text-body">{user.roles.map((role) => roleLabels[role]).join(', ')}</dd>
-        </div>
       </dl>
 
-      <div className="flex flex-wrap gap-3">
-        <Link href="/compte/profil" className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
-          Modifier mon profil
+      <p className="text-small text-secondary">
+        Vous avez un véhicule ?{' '}
+        {user.roles.includes('OWNER') ? (
+          'Vous êtes propriétaire : la publication de véhicules arrive bientôt.'
+        ) : (
+          <Link href="/compte/profil#proprietaire" className={discreetLink}>
+            Mettre mon véhicule en location
+          </Link>
+        )}
+        {' · '}
+        Vous représentez une agence ?{' '}
+        <Link href="/compte/agences/nouvelle" className={discreetLink}>
+          Créer une agence
         </Link>
-        <Link
-          href="/compte/agences"
-          className={buttonClasses({ variant: 'secondary', size: 'sm' })}
-        >
-          Mes agences
-        </Link>
-      </div>
+      </p>
 
       <Button variant="ghost" onClick={() => void logout()} loading={loggingOut} className="w-fit">
         Se déconnecter

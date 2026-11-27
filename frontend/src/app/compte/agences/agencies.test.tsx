@@ -4,6 +4,7 @@ import { navigation, router } from '@/test/navigation';
 import { renderWithUser, testUser } from '@/test/render-with-user';
 import { AgencyDetail } from './[id]/agency-detail';
 import { AgenciesOverview } from './agencies-overview';
+import { NewAgency } from './nouvelle/new-agency';
 
 const confirm = vi.fn(() => true);
 
@@ -93,7 +94,7 @@ describe('Agences', () => {
       expect(screen.getByText('Vous avez rejoint Bénin Auto Location.')).toBeVisible();
     });
 
-    it('demande de vérifier le numéro avant les invitations et la création d’agence', async () => {
+    it('demande de vérifier le numéro avant d’afficher les invitations', async () => {
       const { calls } = await renderWithUser(<AgenciesOverview />, {
         user: { phoneVerified: false },
         replies: { 'GET /api/v1/agencies/mine': { status: 200, body: [] } },
@@ -101,21 +102,20 @@ describe('Agences', () => {
       expect(screen.getByRole('link', { name: 'Vérifiez-le' })).toHaveAttribute('href', '/compte');
       await screen.findByText('Vous ne faites partie d’aucune agence.');
       expect(calls.some((call) => call.path === '/api/v1/agency-invitations')).toBe(false);
+    });
 
-      fireEvent.click(screen.getByRole('button', { name: 'Créer une agence' }));
+    it('demande de vérifier le numéro avant de créer une agence', async () => {
+      await renderWithUser(<NewAgency />, { user: { phoneVerified: false } });
       expect(screen.getByRole('link', { name: 'Vérifier mon numéro' })).toBeVisible();
       expect(screen.queryByRole('button', { name: 'Créer l’agence' })).toBeNull();
     });
 
     it('crée une agence gérée par son titulaire', async () => {
-      const { calls } = await renderWithUser(<AgenciesOverview />, {
+      const { calls } = await renderWithUser(<NewAgency />, {
         replies: {
-          'GET /api/v1/agencies/mine': { status: 200, body: [] },
-          'GET /api/v1/agency-invitations': { status: 200, body: [] },
           'POST /api/v1/agencies': { status: 201, body: agency },
         },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Créer une agence' }));
       fillAgency();
       expect(screen.getByRole('radio', { name: /Oui, je la gère moi-même/ })).toBeChecked();
       fireEvent.click(screen.getByRole('button', { name: 'Créer l’agence' }));
@@ -131,10 +131,8 @@ describe('Agences', () => {
     });
 
     it('crée une agence en invitant un gérant, et affiche ses erreurs sous le bon champ', async () => {
-      const { calls } = await renderWithUser(<AgenciesOverview />, {
+      const { calls } = await renderWithUser(<NewAgency />, {
         replies: {
-          'GET /api/v1/agencies/mine': { status: 200, body: [] },
-          'GET /api/v1/agency-invitations': { status: 200, body: [] },
           'POST /api/v1/agencies': [
             {
               status: 400,
@@ -148,7 +146,6 @@ describe('Agences', () => {
           ],
         },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Créer une agence' }));
       fillAgency();
       fireEvent.click(screen.getByRole('radio', { name: /Non, j’invite un gérant/ }));
       const managerPhone = screen.getByLabelText(/Numéro de téléphone/);

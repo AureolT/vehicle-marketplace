@@ -6,6 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../audit/audit.service.js';
 import { PHONE_NOT_VERIFIED } from '../common/http/error-codes.js';
 import type { AuthenticatedUser, RequestContext } from '../auth/session.service.js';
@@ -13,6 +14,7 @@ import { type Agency, type AgencyInvitation, Prisma } from '../generated/prisma/
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RateLimiter } from '../redis/rate-limiter.service.js';
 import { SmsSender } from '../sms/sms-sender.js';
+import type { Env } from '../config/env.schema.js';
 import type { CreateInvitationInput } from './agencies.schemas.js';
 import { AGENCY_POLICY, AgencyAccess, OWNER_ONLY } from './agency-access.service.js';
 import { toAgencyDto } from './agency.dto.js';
@@ -30,13 +32,18 @@ type InvitationWithAgency = AgencyInvitation & { agency: { id: string; name: str
 
 @Injectable()
 export class AgencyInvitationsService {
+  private readonly invitationsUrl: string;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: AgencyAccess,
     private readonly sms: SmsSender,
     private readonly rateLimiter: RateLimiter,
     private readonly audit: AuditService,
-  ) {}
+    config: ConfigService<Env, true>,
+  ) {
+    this.invitationsUrl = `${config.get('FRONTEND_URL', { infer: true }).replace(/\/$/, '')}/compte/agences`;
+  }
 
   async invite(
     user: AuthenticatedUser,
@@ -107,7 +114,7 @@ export class AgencyInvitationsService {
 
     await this.sms.send(
       phone,
-      `Dohoun : ${user.firstName} ${user.lastName} vous invite à rejoindre l'agence « ${invitation.agency.name} ». Connectez-vous ou inscrivez-vous avec ce numéro pour répondre.`,
+      `Dohoun : ${user.firstName} ${user.lastName} vous invite à rejoindre l'agence « ${invitation.agency.name} ». Répondez sur ${this.invitationsUrl} (compte avec ce numéro).`,
     );
     await this.audit.record({
       action: 'agency.member.invited',

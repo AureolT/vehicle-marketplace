@@ -80,7 +80,7 @@ describe('Connexion avec Google (e2e)', () => {
     const client = agent();
     const callback = await returnFromGoogle(client);
     expect(callback.headers.location).toBe(
-      'http://localhost:3000/compte?notification=bienvenue-google',
+      'http://localhost:3000/compte/bienvenue?notification=bienvenue-google',
     );
     expect(cookieValue(callback.headers['set-cookie'], SESSION_COOKIE)).toBeTruthy();
 

@@ -57,7 +57,8 @@ faire tout ce que fait le gérant.
 ## Invitations
 
 1. Le titulaire invite une personne **par son numéro de mobile**, comme gérant.
-2. La personne reçoit un SMS ; elle répond une fois connectée avec ce numéro, **vérifié**.
+2. La personne reçoit un SMS avec le lien de ses invitations (`/compte/agences`) ; elle se connecte ou
+   s'inscrit (sans la question « Que souhaitez-vous faire ? »), puis ajoute et vérifie ce numéro.
 3. Elle accepte (elle devient gérante) ou refuse ; le titulaire peut annuler l'invitation.
 
 - Validité : **7 jours** ; une invitation expirée est ignorée et peut être renouvelée.

@@ -6,6 +6,11 @@ Décisions de la phase 1 :
   Aucun numéro ni SMS à l'inscription. Un **code envoyé par e-mail** doit être saisi avant toute
   utilisation du compte : aucune session n'est ouverte, et aucune session existante n'est acceptée,
   tant que l'adresse n'est pas confirmée.
+- **Après l'inscription** : une inscription directe (bouton « Créer un compte ») mène à
+  « Que souhaitez-vous faire ? » (`/compte/bienvenue`) : louer un véhicule, mettre son véhicule en
+  location, représenter une agence. Une inscription commencée depuis une page précise (paramètre
+  `suite`, par exemple une réservation ou le lien d'une invitation d'agence) y revient directement,
+  sans cette question. Même règle pour un nouveau compte Google.
 - **Un compte par personne**, identifié par son e-mail (unique). Le numéro est facultatif et unique
   quand il est renseigné.
 - **Numéro demandé quand il sert** : il est ajouté et vérifié par SMS depuis le compte, et exigé

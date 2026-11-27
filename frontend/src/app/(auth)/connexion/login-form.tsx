@@ -122,7 +122,14 @@ export function LoginForm() {
 
       <p className="text-center text-small text-secondary">
         Pas encore de compte ?{' '}
-        <Link href="/inscription" className="font-medium text-brand underline underline-offset-4">
+        <Link
+          href={
+            params.get('suite')
+              ? `/inscription?suite=${encodeURIComponent(safeRedirect(params.get('suite')))}`
+              : '/inscription'
+          }
+          className="font-medium text-brand underline underline-offset-4"
+        >
           Créer un compte
         </Link>
       </p>

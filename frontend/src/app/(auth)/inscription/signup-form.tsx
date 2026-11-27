@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { GoogleLink } from '@/components/auth/auth-fields';
 import { EmailCodeStep } from '@/components/auth/email-code-step';
@@ -12,7 +12,7 @@ import { PasswordField } from '@/components/ui/password-field';
 import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
 import { api, call } from '@/lib/api/client';
-import { type FormErrors, toFormErrors } from '@/lib/api/errors';
+import { type FormErrors, safeRedirect, toFormErrors } from '@/lib/api/errors';
 
 const fields = ['firstName', 'lastName', 'email', 'password'] as const;
 type Values = Record<(typeof fields)[number], string>;
@@ -20,6 +20,8 @@ type Values = Record<(typeof fields)[number], string>;
 export function SignupForm() {
   const router = useRouter();
   const toast = useToast();
+  const params = useSearchParams();
+  const returnTo = params.get('suite') ? safeRedirect(params.get('suite')) : null;
   const [errors, setErrors] = useState<FormErrors>({ fields: {} });
   const [pending, setPending] = useState(false);
   const [values, setValues] = useState<Values | null>(null);
@@ -62,7 +64,7 @@ export function SignupForm() {
           onBack={() => setSent(null)}
           onVerified={(user) => {
             toast(`Bienvenue sur Dohoun, ${user.firstName} ! Votre compte est créé.`);
-            router.push('/compte');
+            router.push(returnTo ?? '/compte/bienvenue');
           }}
         />
       ) : (
@@ -108,13 +110,16 @@ export function SignupForm() {
               Créer mon compte
             </Button>
           </form>
-          <GoogleLink />
+          <GoogleLink returnTo={returnTo} />
         </>
       )}
 
       <p className="text-center text-small text-secondary">
         Déjà inscrit ?{' '}
-        <Link href="/connexion" className="font-medium text-brand underline underline-offset-4">
+        <Link
+          href={returnTo ? `/connexion?suite=${encodeURIComponent(returnTo)}` : '/connexion'}
+          className="font-medium text-brand underline underline-offset-4"
+        >
           Se connecter
         </Link>
       </p>

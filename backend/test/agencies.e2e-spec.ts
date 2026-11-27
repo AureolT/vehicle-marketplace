@@ -119,6 +119,7 @@ describe('Comptes Agence (e2e)', () => {
         .expect(201);
       expect(res.body.myRoles).toEqual(['OWNER']);
       expect(sms.sent.at(-1)).toMatchObject({ to: MANAGER_PHONE });
+      expect(sms.sent.at(-1)?.message).toContain('http://localhost:3000/compte/agences');
 
       const mine = await http()
         .get('/api/v1/agency-invitations')

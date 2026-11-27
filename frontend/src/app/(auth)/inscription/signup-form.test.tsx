@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockApi } from '@/test/api-mock';
-import { router } from '@/test/navigation';
+import { navigation, router } from '@/test/navigation';
 import { renderWithToasts } from '@/test/render';
 import { SignupForm } from './signup-form';
 
@@ -46,9 +46,27 @@ describe('Formulaire d’inscription', () => {
 
     fill(/Code reçu par e-mail/, '482915');
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer mon adresse' }));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/compte'));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/compte/bienvenue'));
     expect(calls[1]?.body).toEqual({ identifier: 'aicha@example.com', code: '482915' });
     expect(screen.getByText('Bienvenue sur Dohoun, Aïcha ! Votre compte est créé.')).toBeVisible();
+  });
+
+  it('revient directement sur la page d’origine, sans la question du profil', async () => {
+    navigation.search = new URLSearchParams('suite=/compte/agences');
+    mockApi({
+      'POST /api/v1/auth/signup': codeSent,
+      'POST /api/v1/auth/email/verify': { status: 200, body: { firstName: 'Awa' } },
+    });
+    renderWithToasts(<SignupForm />);
+    expect(screen.getByRole('link', { name: 'Continuer avec Google' })).toHaveAttribute(
+      'href',
+      '/api/v1/auth/google?suite=%2Fcompte%2Fagences',
+    );
+    fillAndSubmit();
+    await screen.findByLabelText(/Code reçu par e-mail/);
+    fill(/Code reçu par e-mail/, '482915');
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer mon adresse' }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/compte/agences'));
   });
 
   it('signale un code faux sans ouvrir le compte', async () => {

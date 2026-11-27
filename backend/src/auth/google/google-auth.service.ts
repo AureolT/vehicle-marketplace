@@ -52,6 +52,7 @@ export interface PendingGoogleSignup {
 type Session = { token: string; expiresAt: Date };
 
 export const DEFAULT_RETURN_PATH = '/compte';
+export const WELCOME_PATH = '/compte/bienvenue';
 
 // Seule une adresse du site est acceptée comme retour : jamais un autre domaine (« //pirate.example »).
 export function safeReturnPath(value: string | undefined): string {
@@ -87,7 +88,11 @@ export class GoogleAuthService {
     const { url, state, nonce, codeVerifier } = await this.provider.createAuthorization();
     await this.redis.set(
       `oauth:google:${state}`,
-      JSON.stringify({ nonce, codeVerifier, returnPath: safeReturnPath(returnPath) }),
+      JSON.stringify({
+        nonce,
+        codeVerifier,
+        returnPath: returnPath ? safeReturnPath(returnPath) : undefined,
+      }),
       'EX',
       GOOGLE_FLOW.stateTtlSeconds,
     );
@@ -170,7 +175,8 @@ export class GoogleAuthService {
         kind: 'session',
         user,
         session,
-        returnPath: safeReturnPath(returnPath),
+        // Nouveau compte sans page de destination : il découvre « Que souhaitez-vous faire ? ».
+        returnPath: returnPath ? safeReturnPath(returnPath) : WELCOME_PATH,
         created: true,
       };
     }

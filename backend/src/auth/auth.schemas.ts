@@ -111,6 +111,17 @@ export type SignupInput = z.output<typeof signupSchema>;
 export type LoginInput = z.output<typeof loginSchema>;
 export type PasswordResetInput = z.output<typeof passwordResetSchema>;
 
+export const googleStartQuerySchema = z.object({
+  suite: z
+    .string()
+    .max(200)
+    .optional()
+    .meta({
+      description: 'Page du site où revenir après la connexion',
+      example: '/compte/agences',
+    }),
+});
+
 export const googleCompleteSchema = z
   .object({
     phone: mobilePhoneSchema,

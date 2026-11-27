@@ -99,6 +99,15 @@ describe('Formulaire de connexion', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Connectez-vous avec votre mot de passe');
   });
 
+  it('transmet à Google la page où revenir', () => {
+    navigation.search = new URLSearchParams('suite=/compte/agences');
+    renderWithToasts(<LoginForm />);
+    expect(screen.getByRole('link', { name: 'Continuer avec Google' })).toHaveAttribute(
+      'href',
+      '/api/v1/auth/google?suite=%2Fcompte%2Fagences',
+    );
+  });
+
   it('propose la connexion avec Google', () => {
     renderWithToasts(<LoginForm />);
     expect(screen.getByRole('link', { name: 'Continuer avec Google' })).toHaveAttribute(

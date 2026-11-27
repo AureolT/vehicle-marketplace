@@ -92,7 +92,7 @@ export function LoginForm() {
         </Button>
       </form>
 
-      <GoogleLink />
+      <GoogleLink returnTo={params.get('suite') ? safeRedirect(params.get('suite')) : null} />
 
       <p className="text-center text-small text-secondary">
         Pas encore de compte ?{' '}

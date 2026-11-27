@@ -32,8 +32,8 @@ describe('Connexion avec Google (e2e)', () => {
 
   const agent = () => request.agent(app.getHttpServer());
 
-  async function returnFromGoogle(client: TestAgent, code = VALID_GOOGLE_CODE) {
-    const start = await client.get('/api/v1/auth/google').expect(302);
+  async function returnFromGoogle(client: TestAgent, code = VALID_GOOGLE_CODE, query = '') {
+    const start = await client.get(`/api/v1/auth/google${query}`).expect(302);
     const state = cookieValue(start.headers['set-cookie'], OAUTH_STATE_COOKIE);
     return client.get(`/api/v1/auth/google/callback?code=${code}&state=${state}`).expect(302);
   }
@@ -120,7 +120,9 @@ describe('Connexion avec Google (e2e)', () => {
 
     const second = agent();
     const callback = await returnFromGoogle(second);
-    expect(callback.headers.location).toBe('http://localhost:3000/?notification=connexion-google');
+    expect(callback.headers.location).toBe(
+      'http://localhost:3000/compte?notification=connexion-google',
+    );
     expect(cookieValue(callback.headers['set-cookie'], SESSION_COOKIE)).toBeTruthy();
     await second.get('/api/v1/auth/me').expect(200);
   });
@@ -150,6 +152,27 @@ describe('Connexion avec Google (e2e)', () => {
 
     const retry = await completeWithPhone(client, { phone: '+2290197000002' }).expect(201);
     expect(retry.body).toMatchObject({ phone: '+2290197000002' });
+  });
+
+  it('revient sur la page demandée, mais jamais vers un autre site', async () => {
+    const first = agent();
+    await returnFromGoogle(first);
+    await first.post('/api/v1/auth/google/complete').send({ phone }).expect(201);
+
+    const back = await returnFromGoogle(agent(), VALID_GOOGLE_CODE, '?suite=%2Fcompte%2Fagences');
+    expect(back.headers.location).toBe(
+      'http://localhost:3000/compte/agences?notification=connexion-google',
+    );
+    for (const unsafe of ['//pirate.example', 'https://pirate.example', '/\\pirate.example']) {
+      const res = await returnFromGoogle(
+        agent(),
+        VALID_GOOGLE_CODE,
+        `?suite=${encodeURIComponent(unsafe)}`,
+      );
+      expect(res.headers.location).toBe(
+        'http://localhost:3000/compte?notification=connexion-google',
+      );
+    }
   });
 
   it('refuse un state qui ne correspond pas au navigateur', async () => {

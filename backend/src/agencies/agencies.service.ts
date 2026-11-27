@@ -1,55 +1,53 @@
-import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthenticatedUser, RequestContext } from '../auth/session.service.js';
-import type { Agency, AgencyRole, Prisma } from '../generated/prisma/client.js';
+import type { AgencyRole, Prisma } from '../generated/prisma/client.js';
+import { OtpService } from '../otp/otp.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { CreateAgencyInput, UpdateAgencyInput } from './agencies.schemas.js';
-import { AGENCY_POLICY, AgencyAccess } from './agency-access.service.js';
+import type {
+  CreateAgencyInput,
+  OwnershipTransferInput,
+  UpdateAgencyInput,
+} from './agencies.schemas.js';
+import { AGENCY_POLICY, AgencyAccess, OWNER_ONLY } from './agency-access.service.js';
+import { membershipSelect, toAgencyDto, toMemberDtos } from './agency.dto.js';
+import { AgencyInvitationsService } from './agency-invitations.service.js';
 
-export const toAgencyDto = (agency: Agency, myRole: AgencyRole) => ({
-  id: agency.id,
-  name: agency.name,
-  phone: agency.phone,
-  email: agency.email,
-  city: agency.city,
-  countryCode: agency.countryCode,
-  status: agency.status,
-  myRole,
-  createdAt: agency.createdAt,
-});
-
-const memberSelect = {
-  role: true,
-  joinedAt: true,
-  user: { select: { id: true, firstName: true, lastName: true, phone: true } },
-} as const;
-
-const toMemberDto = (member: Prisma.AgencyMemberGetPayload<{ select: typeof memberSelect }>) => ({
-  userId: member.user.id,
-  firstName: member.user.firstName,
-  lastName: member.user.lastName,
-  phone: member.user.phone,
-  role: member.role,
-  joinedAt: member.joinedAt,
-});
-
-const LAST_MANAGER = 'L’agence doit garder au moins un gérant.';
+const OWNER_CANNOT_LEAVE =
+  'Le titulaire ne peut pas quitter l’agence : transférez d’abord la titularité.';
+const VERIFY_PHONE = 'Vérifiez votre numéro de téléphone pour créer une agence.';
 
 @Injectable()
 export class AgenciesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: AgencyAccess,
+    private readonly invitations: AgencyInvitationsService,
+    private readonly otp: OtpService,
     private readonly audit: AuditService,
   ) {}
 
   async create(user: AuthenticatedUser, input: CreateAgencyInput, context: RequestContext) {
+    if (!user.phoneVerified) throw new ForbiddenException(VERIFY_PHONE);
+    if (!input.selfManaged && input.managerPhone === user.phone) {
+      throw new BadRequestException(
+        'managerPhone: indiquez le numéro d’une autre personne, ou gérez vous-même l’agence',
+      );
+    }
     const created = await this.prisma.agency.count({ where: { createdById: user.id } });
     if (created >= AGENCY_POLICY.maxCreatedPerUser) {
       throw new UnprocessableEntityException(
         `Vous avez atteint le nombre maximal d’agences créées (${AGENCY_POLICY.maxCreatedPerUser}).`,
       );
     }
+
+    const roles: AgencyRole[] = input.selfManaged ? ['OWNER', 'MANAGER'] : ['OWNER'];
     const agency = await this.prisma.agency.create({
       data: {
         name: input.name,
@@ -57,7 +55,7 @@ export class AgenciesService {
         email: input.email ?? null,
         city: input.city,
         createdById: user.id,
-        members: { create: { userId: user.id, role: 'MANAGER' } },
+        members: { create: roles.map((role) => ({ userId: user.id, role })) },
       },
     });
     await this.audit.record({
@@ -66,8 +64,17 @@ export class AgenciesService {
       targetType: 'agency',
       targetId: agency.id,
       ...context,
+      metadata: { selfManaged: input.selfManaged, roles },
     });
-    return toAgencyDto(agency, 'MANAGER');
+    if (!input.selfManaged && input.managerPhone) {
+      await this.invitations.send(
+        user,
+        agency,
+        { phone: input.managerPhone, role: 'MANAGER' },
+        context,
+      );
+    }
+    return toAgencyDto(agency, roles);
   }
 
   async listMine(user: AuthenticatedUser) {
@@ -76,13 +83,22 @@ export class AgenciesService {
       orderBy: { joinedAt: 'asc' },
       select: { role: true, agency: true },
     });
-    return memberships.map(({ agency, role }) => toAgencyDto(agency, role));
+    const byAgency = new Map<
+      string,
+      { agency: (typeof memberships)[number]['agency']; roles: AgencyRole[] }
+    >();
+    for (const { agency, role } of memberships) {
+      const entry = byAgency.get(agency.id) ?? { agency, roles: [] };
+      entry.roles.push(role);
+      byAgency.set(agency.id, entry);
+    }
+    return [...byAgency.values()].map(({ agency, roles }) => toAgencyDto(agency, roles));
   }
 
   async get(user: AuthenticatedUser, agencyId: string) {
-    const role = await this.access.require(agencyId, user.id);
+    const roles = await this.access.require(agencyId, user.id, { roles: ['OWNER', 'MANAGER'] });
     const agency = await this.prisma.agency.findUniqueOrThrow({ where: { id: agencyId } });
-    return toAgencyDto(agency, role);
+    return toAgencyDto(agency, roles);
   }
 
   async update(
@@ -91,7 +107,7 @@ export class AgenciesService {
     input: UpdateAgencyInput,
     context: RequestContext,
   ) {
-    await this.access.require(agencyId, user.id, { roles: ['MANAGER'], mutation: true });
+    const roles = await this.access.require(agencyId, user.id, { mutation: true });
     const agency = await this.prisma.agency.update({
       where: { id: agencyId },
       data: { name: input.name, phone: input.phone, email: input.email, city: input.city },
@@ -108,48 +124,16 @@ export class AgenciesService {
           .map(([key]) => key),
       },
     });
-    return toAgencyDto(agency, 'MANAGER');
+    return toAgencyDto(agency, roles);
   }
 
   async listMembers(user: AuthenticatedUser, agencyId: string) {
     await this.access.require(agencyId, user.id);
-    const members = await this.prisma.agencyMember.findMany({
+    const rows = await this.prisma.agencyMember.findMany({
       where: { agencyId },
-      orderBy: [{ role: 'asc' }, { joinedAt: 'asc' }],
-      select: memberSelect,
+      select: membershipSelect,
     });
-    return members.map(toMemberDto);
-  }
-
-  async updateMemberRole(
-    user: AuthenticatedUser,
-    agencyId: string,
-    memberUserId: string,
-    role: AgencyRole,
-    context: RequestContext,
-  ) {
-    await this.access.require(agencyId, user.id, { roles: ['MANAGER'], mutation: true });
-    const member = await this.prisma.$transaction(async (tx) => {
-      await this.lockAgency(tx, agencyId);
-      const current = await this.findMember(tx, agencyId, memberUserId);
-      if (current.role === 'MANAGER' && role !== 'MANAGER') {
-        await this.assertAnotherManager(tx, agencyId);
-      }
-      return tx.agencyMember.update({
-        where: { agencyId_userId: { agencyId, userId: memberUserId } },
-        data: { role },
-        select: memberSelect,
-      });
-    });
-    await this.audit.record({
-      action: 'agency.member.role_changed',
-      actorId: user.id,
-      targetType: 'agency',
-      targetId: agencyId,
-      ...context,
-      metadata: { memberUserId, role },
-    });
-    return toMemberDto(member);
+    return toMemberDtos(rows);
   }
 
   async removeMember(
@@ -162,15 +146,14 @@ export class AgenciesService {
     await this.access.require(
       agencyId,
       user.id,
-      leaving ? {} : { roles: ['MANAGER'], mutation: true },
+      leaving ? {} : { roles: OWNER_ONLY, mutation: true },
     );
     await this.prisma.$transaction(async (tx) => {
       await this.lockAgency(tx, agencyId);
-      const current = await this.findMember(tx, agencyId, memberUserId);
-      if (current.role === 'MANAGER') await this.assertAnotherManager(tx, agencyId);
-      await tx.agencyMember.delete({
-        where: { agencyId_userId: { agencyId, userId: memberUserId } },
-      });
+      const roles = await this.rolesOf(tx, agencyId, memberUserId);
+      if (roles.length === 0) throw new NotFoundException('Membre introuvable.');
+      if (roles.includes('OWNER')) throw new UnprocessableEntityException(OWNER_CANNOT_LEAVE);
+      await tx.agencyMember.deleteMany({ where: { agencyId, userId: memberUserId } });
     });
     await this.audit.record({
       action: leaving ? 'agency.member.left' : 'agency.member.removed',
@@ -182,22 +165,102 @@ export class AgenciesService {
     });
   }
 
-  // Verrou sur l'agence : deux gérants qui se rétrogradent en même temps ne peuvent pas la laisser sans gérant.
+  async requestOwnershipTransferCode(
+    user: AuthenticatedUser,
+    agencyId: string,
+    context: RequestContext,
+  ): Promise<{ message: string }> {
+    await this.access.require(agencyId, user.id, { roles: OWNER_ONLY, mutation: true });
+    if (!user.phoneVerified) {
+      throw new ForbiddenException('Vérifiez votre numéro de téléphone pour recevoir le code.');
+    }
+    await this.otp.request({
+      phone: user.phone,
+      purpose: 'AGENCY_OWNERSHIP_TRANSFER',
+      ipAddress: context.ipAddress,
+    });
+    return { message: `Code envoyé au ${user.phone}.` };
+  }
+
+  async transferOwnership(
+    user: AuthenticatedUser,
+    agencyId: string,
+    { newOwnerId, code }: OwnershipTransferInput,
+    context: RequestContext,
+  ) {
+    await this.access.require(agencyId, user.id, { roles: OWNER_ONLY, mutation: true });
+    if (newOwnerId === user.id) {
+      throw new BadRequestException('newOwnerId: choisissez un autre membre que vous-même');
+    }
+    await this.assertTransferable(this.prisma, agencyId, newOwnerId);
+    await this.otp.verify({ phone: user.phone, purpose: 'AGENCY_OWNERSHIP_TRANSFER', code });
+
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockAgency(tx, agencyId);
+      const myRoles = await this.rolesOf(tx, agencyId, user.id);
+      if (!myRoles.includes('OWNER')) {
+        throw new ForbiddenException('Action réservée au titulaire de l’agence.');
+      }
+      await this.assertTransferable(tx, agencyId, newOwnerId);
+      // L'ancien titulaire reste gérant : la gestion quotidienne de l'agence n'est pas interrompue.
+      await tx.agencyMember.delete({
+        where: { agencyId_userId_role: { agencyId, userId: user.id, role: 'OWNER' } },
+      });
+      await tx.agencyMember.createMany({
+        data: [
+          { agencyId, userId: user.id, role: 'MANAGER' },
+          { agencyId, userId: newOwnerId, role: 'OWNER' },
+        ],
+        skipDuplicates: true,
+      });
+    });
+    await this.audit.record({
+      action: 'agency.ownership.transferred',
+      actorId: user.id,
+      targetType: 'agency',
+      targetId: agencyId,
+      ...context,
+      metadata: { fromUserId: user.id, toUserId: newOwnerId },
+    });
+    const agency = await this.prisma.agency.findUniqueOrThrow({ where: { id: agencyId } });
+    return toAgencyDto(agency, await this.rolesOf(this.prisma, agencyId, user.id));
+  }
+
+  private async assertTransferable(
+    db: Prisma.TransactionClient,
+    agencyId: string,
+    newOwnerId: string,
+  ): Promise<void> {
+    const member = await db.agencyMember.findUnique({
+      where: { agencyId_userId_role: { agencyId, userId: newOwnerId, role: 'MANAGER' } },
+      select: { user: { select: { phoneVerifiedAt: true } } },
+    });
+    if (!member) {
+      throw new UnprocessableEntityException(
+        'La titularité ne peut être confiée qu’à un gérant de l’agence.',
+      );
+    }
+    if (!member.user.phoneVerifiedAt) {
+      throw new UnprocessableEntityException(
+        'Ce gérant doit d’abord vérifier son numéro de téléphone.',
+      );
+    }
+  }
+
+  // Verrou sur l'agence : deux opérations concurrentes ne peuvent pas la laisser sans titulaire.
   private async lockAgency(tx: Prisma.TransactionClient, agencyId: string): Promise<void> {
     await tx.$queryRaw`SELECT id FROM agencies WHERE id = ${agencyId}::uuid FOR UPDATE`;
   }
 
-  private async findMember(tx: Prisma.TransactionClient, agencyId: string, userId: string) {
-    const member = await tx.agencyMember.findUnique({
-      where: { agencyId_userId: { agencyId, userId } },
+  private async rolesOf(
+    db: Prisma.TransactionClient,
+    agencyId: string,
+    userId: string,
+  ): Promise<AgencyRole[]> {
+    const rows = await db.agencyMember.findMany({
+      where: { agencyId, userId },
       select: { role: true },
     });
-    if (!member) throw new NotFoundException('Membre introuvable.');
-    return member;
-  }
-
-  private async assertAnotherManager(tx: Prisma.TransactionClient, agencyId: string) {
-    const managers = await tx.agencyMember.count({ where: { agencyId, role: 'MANAGER' } });
-    if (managers <= 1) throw new UnprocessableEntityException(LAST_MANAGER);
+    return rows.map(({ role }) => role);
   }
 }

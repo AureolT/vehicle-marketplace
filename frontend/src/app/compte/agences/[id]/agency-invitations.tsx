@@ -5,16 +5,10 @@ import { PhoneField } from '@/components/auth/auth-fields';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
-import { SelectField } from '@/components/ui/select-field';
 import { useToast } from '@/components/ui/toast';
 import { type AgencyInvitation, api, call } from '@/lib/api/client';
 import { type FormErrors, toFormErrors } from '@/lib/api/errors';
 import { agencyRoleLabels, formatDate } from '@/lib/labels';
-
-const roleOptions = [
-  { value: 'STAFF', label: `${agencyRoleLabels.STAFF} : véhicules et réservations` },
-  { value: 'MANAGER', label: `${agencyRoleLabels.MANAGER} : tous les droits` },
-];
 
 export function AgencyInvitations({ agencyId }: { agencyId: string }) {
   const toast = useToast();
@@ -43,13 +37,13 @@ export function AgencyInvitations({ agencyId }: { agencyId: string }) {
         ...agencyPath,
         body: {
           phone: String(form.get('phone') ?? ''),
-          role: String(form.get('role')) as AgencyInvitation['role'],
+          role: 'MANAGER',
         },
       }),
     );
     setBusy(false);
     if (!result.ok) {
-      setErrors(toFormErrors(result.error, ['phone', 'role']));
+      setErrors(toFormErrors(result.error, ['phone']));
       return;
     }
     setErrors({ fields: {} });
@@ -75,16 +69,13 @@ export function AgencyInvitations({ agencyId }: { agencyId: string }) {
 
   return (
     <Card
-      title="Invitations"
-      description="La personne reçoit un SMS et accepte depuis son compte Dohoun, avec ce numéro vérifié. Invitation valable 7 jours."
+      title="Inviter un gérant"
+      description="Le gérant gère l’agence au quotidien (informations, véhicules, réservations), sans accès aux versements. Il reçoit un SMS et accepte depuis son compte Dohoun, avec ce numéro vérifié. Invitation valable 7 jours."
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         {notice && <FormAlert tone="success">{notice}</FormAlert>}
         {errors.form && <FormAlert>{errors.form}</FormAlert>}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <PhoneField error={errors.fields.phone} />
-          <SelectField label="Rôle" name="role" options={roleOptions} error={errors.fields.role} />
-        </div>
+        <PhoneField error={errors.fields.phone} />
         <Button type="submit" loading={busy} className="w-fit">
           Inviter
         </Button>

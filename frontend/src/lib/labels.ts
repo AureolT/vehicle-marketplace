@@ -8,10 +8,14 @@ export const roleLabels: Record<Schemas['UserProfile']['roles'][number], string>
   ADMIN: 'Administrateur',
 };
 
-export const agencyRoleLabels: Record<Schemas['Agency']['myRole'], string> = {
+export const agencyRoleLabels: Record<Schemas['Agency']['myRoles'][number], string> = {
+  OWNER: 'Titulaire',
   MANAGER: 'Gérant',
-  STAFF: 'Gestionnaire',
 };
+
+export function formatAgencyRoles(roles: Schemas['Agency']['myRoles']): string {
+  return roles.map((role) => agencyRoleLabels[role]).join(' et ');
+}
 
 export const agencyStatusLabels: Record<Schemas['Agency']['status'], string> = {
   PENDING_VERIFICATION: 'En attente de vérification',

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
 import { type Agency, api, call } from '@/lib/api/client';
-import { agencyRoleLabels, agencyStatusLabels } from '@/lib/labels';
+import { agencyStatusLabels, formatAgencyRoles } from '@/lib/labels';
 import { CreateAgencyForm } from './create-agency-form';
 import { MyInvitations } from './my-invitations';
 
@@ -56,7 +56,7 @@ export function AgenciesOverview() {
                     </span>
                   </span>
                   <span className="text-small text-secondary">
-                    {agencyRoleLabels[agency.myRole]}
+                    {formatAgencyRoles(agency.myRoles)}
                   </span>
                 </Link>
               </li>

@@ -5,16 +5,16 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { FormAlert } from '@/components/ui/form-alert';
 import { type Agency, api, call } from '@/lib/api/client';
-import { agencyRoleLabels, agencyStatusLabels } from '@/lib/labels';
+import { agencyStatusLabels, formatAgencyRoles } from '@/lib/labels';
 import { AgencyInfo } from './agency-info';
 import { AgencyInvitations } from './agency-invitations';
 import { AgencyMembers } from './agency-members';
+import { OwnershipTransfer } from './ownership-transfer';
 
 export function AgencyDetail() {
   const { id } = useParams<{ id: string }>();
   const [agency, setAgency] = useState<Agency | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'not-found' | 'failed'>('loading');
-
   const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
@@ -43,7 +43,8 @@ export function AgencyDetail() {
     );
   }
 
-  const isManager = agency.myRole === 'MANAGER';
+  const isOwner = agency.myRoles.includes('OWNER');
+  const active = agency.status !== 'SUSPENDED';
   return (
     <div className="flex flex-col gap-6">
       <BackLink />
@@ -51,15 +52,18 @@ export function AgencyDetail() {
         <h1 className="text-h1">{agency.name}</h1>
         <p className="text-body text-secondary">
           {agencyStatusLabels[agency.status]} · Vous êtes{' '}
-          {agencyRoleLabels[agency.myRole].toLowerCase()}
+          {formatAgencyRoles(agency.myRoles).toLowerCase()}
         </p>
       </div>
-      {agency.status === 'SUSPENDED' && (
+      {!active && (
         <FormAlert>Cette agence est suspendue : elle ne peut plus être modifiée.</FormAlert>
       )}
-      <AgencyInfo agency={agency} canEdit={isManager} onSaved={setAgency} />
-      <AgencyMembers agency={agency} onMyRoleChanged={() => setReloads((count) => count + 1)} />
-      {isManager && <AgencyInvitations agencyId={agency.id} />}
+      <AgencyInfo agency={agency} canEdit={active} onSaved={setAgency} />
+      <AgencyMembers agency={agency} />
+      {isOwner && active && <AgencyInvitations agencyId={agency.id} />}
+      {isOwner && active && (
+        <OwnershipTransfer agency={agency} onTransferred={() => setReloads((count) => count + 1)} />
+      )}
     </div>
   );
 }

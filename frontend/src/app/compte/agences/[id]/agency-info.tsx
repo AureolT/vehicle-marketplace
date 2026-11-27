@@ -34,14 +34,21 @@ export function AgencyInfo({
         body: {
           name: String(form.get('name') ?? ''),
           city: String(form.get('city') ?? ''),
-          phone: String(form.get('phone') ?? ''),
+          phone: String(form.get('agencyPhone') ?? ''),
           email: email || null,
         },
       }),
     );
     setBusy(false);
     if (!result.ok) {
-      setErrors(toFormErrors(result.error, ['name', 'city', 'phone', 'email']));
+      const { form: general, fields } = toFormErrors(result.error, [
+        'name',
+        'city',
+        'phone',
+        'email',
+      ]);
+      const { phone, ...rest } = fields;
+      setErrors({ form: general, fields: { ...rest, ...(phone ? { agencyPhone: phone } : {}) } });
       return;
     }
     setErrors({ fields: {} });
@@ -52,7 +59,7 @@ export function AgencyInfo({
   return (
     <Card
       title="Informations"
-      description={editable ? undefined : 'Seul un gérant peut modifier ces informations.'}
+      description={editable ? undefined : 'Agence suspendue : informations en lecture seule.'}
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         {saved && <FormAlert tone="success">Agence enregistrée.</FormAlert>}

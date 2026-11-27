@@ -11,6 +11,7 @@ import {
   Req,
 } from '@nestjs/common';
 import {
+  ApiAcceptedResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -21,12 +22,12 @@ import {
 } from '@nestjs/swagger';
 import { contextOf } from '../auth/auth.controller.js';
 import { type AuthenticatedRequest, CurrentUser } from '../auth/auth.decorators.js';
+import { codeRequestAcceptedSchema } from '../auth/auth.schemas.js';
 import type { AuthenticatedUser } from '../auth/session.service.js';
 import { ApiErrorResponses } from '../common/http/api-error-responses.decorator.js';
 import {
   agencyListSchema,
   agencyMemberListSchema,
-  agencyMemberSchema,
   agencySchema,
   type CreateAgencyInput,
   createAgencySchema,
@@ -34,10 +35,10 @@ import {
   createInvitationSchema,
   invitationListSchema,
   invitationSchema,
+  type OwnershipTransferInput,
+  ownershipTransferSchema,
   type UpdateAgencyInput,
   updateAgencySchema,
-  type UpdateMemberInput,
-  updateMemberSchema,
   uuidParamSchema,
 } from './agencies.schemas.js';
 import { AgenciesService } from './agencies.service.js';
@@ -59,10 +60,10 @@ export class AgenciesController {
   @ApiOperation({
     summary: 'Créer une agence',
     description:
-      'Le créateur devient gérant (MANAGER). Statut initial : en attente de vérification (documents en phase 2). 5 agences créées maximum par utilisateur.',
+      'Numéro vérifié exigé (403). Le créateur devient titulaire (OWNER), et aussi gérant (MANAGER) s’il gère lui-même l’agence ; sinon, une invitation est envoyée par SMS au gérant indiqué. Statut initial : en attente de vérification. 5 agences créées maximum par utilisateur.',
   })
   @ApiCreatedResponse({ description: 'Agence créée', standardSchema: agencySchema })
-  @ApiErrorResponses(400, 401, 422)
+  @ApiErrorResponses(400, 401, 403, 409, 422, 429)
   create(
     @CurrentUser() user: AuthenticatedUser,
     @Body({ schema: createAgencySchema }) body: CreateAgencyInput,
@@ -74,7 +75,7 @@ export class AgenciesController {
   @Get('mine')
   @ApiOperation({
     summary: 'Lister mes agences',
-    description: 'Agences dont je suis membre, avec mon rôle.',
+    description: 'Agences dont je suis membre, avec mes rôles.',
   })
   @ApiOkResponse({ description: 'Mes agences', standardSchema: agencyListSchema })
   @ApiErrorResponses(401)
@@ -101,7 +102,7 @@ export class AgenciesController {
   @AgencyIdParam()
   @ApiOperation({
     summary: 'Modifier une agence',
-    description: 'Rôle d’agence requis : gérant (MANAGER).',
+    description: 'Rôle d’agence requis : titulaire ou gérant.',
   })
   @ApiOkResponse({ description: 'Agence mise à jour', standardSchema: agencySchema })
   @ApiErrorResponses(400, 401, 403, 404)
@@ -126,25 +127,6 @@ export class AgenciesController {
     return this.agencies.listMembers(user, id);
   }
 
-  @Patch(':id/members/:userId')
-  @AgencyIdParam()
-  @ApiParam({ name: 'userId', description: 'Identifiant du membre', format: 'uuid' })
-  @ApiOperation({
-    summary: 'Changer le rôle d’un membre',
-    description: 'Rôle d’agence requis : gérant. L’agence doit garder au moins un gérant (422).',
-  })
-  @ApiOkResponse({ description: 'Membre mis à jour', standardSchema: agencyMemberSchema })
-  @ApiErrorResponses(400, 401, 403, 404, 422)
-  updateMember(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id', { schema: uuidParamSchema }) id: string,
-    @Param('userId', { schema: uuidParamSchema }) userId: string,
-    @Body({ schema: updateMemberSchema }) body: UpdateMemberInput,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    return this.agencies.updateMemberRole(user, id, userId, body.role, contextOf(request));
-  }
-
   @Delete(':id/members/:userId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @AgencyIdParam()
@@ -152,7 +134,7 @@ export class AgenciesController {
   @ApiOperation({
     summary: 'Retirer un membre ou quitter l’agence',
     description:
-      'Retirer un autre membre : rôle gérant requis. Quitter (son propre identifiant) : tout membre. L’agence doit garder au moins un gérant (422).',
+      'Retirer un autre membre : titulaire uniquement. Quitter (son propre identifiant) : tout membre sauf le titulaire, qui doit d’abord transférer la titularité (422).',
   })
   @ApiNoContentResponse({ description: 'Membre retiré' })
   @ApiErrorResponses(400, 401, 403, 404, 422)
@@ -170,7 +152,7 @@ export class AgenciesController {
   @ApiOperation({
     summary: 'Inviter une personne par son numéro',
     description:
-      'Rôle d’agence requis : gérant. La personne est prévenue par SMS et répond une fois connectée avec ce numéro. Invitation valable 7 jours ; 20 invitations par jour et par agence.',
+      'Rôle d’agence requis : titulaire. La personne est prévenue par SMS et répond une fois connectée avec ce numéro, vérifié. Invitation valable 7 jours ; 20 invitations par jour et par agence.',
   })
   @ApiCreatedResponse({ description: 'Invitation envoyée', standardSchema: invitationSchema })
   @ApiErrorResponses(400, 401, 403, 404, 409, 429)
@@ -187,7 +169,7 @@ export class AgenciesController {
   @AgencyIdParam()
   @ApiOperation({
     summary: 'Lister les invitations en attente',
-    description: 'Rôle d’agence requis : gérant.',
+    description: 'Rôle d’agence requis : titulaire.',
   })
   @ApiOkResponse({ description: 'Invitations en attente', standardSchema: invitationListSchema })
   @ApiErrorResponses(400, 401, 403, 404)
@@ -204,7 +186,7 @@ export class AgenciesController {
   @ApiParam({ name: 'invitationId', description: 'Identifiant de l’invitation', format: 'uuid' })
   @ApiOperation({
     summary: 'Annuler une invitation',
-    description: 'Rôle d’agence requis : gérant.',
+    description: 'Rôle d’agence requis : titulaire.',
   })
   @ApiNoContentResponse({ description: 'Invitation annulée' })
   @ApiErrorResponses(400, 401, 403, 404)
@@ -215,5 +197,45 @@ export class AgenciesController {
     @Req() request: AuthenticatedRequest,
   ): Promise<void> {
     await this.invitations.revoke(user, id, invitationId, contextOf(request));
+  }
+
+  @Post(':id/ownership/request-code')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @AgencyIdParam()
+  @ApiOperation({
+    summary: 'Recevoir le code de transfert de titularité',
+    description:
+      'Rôle d’agence requis : titulaire, au numéro vérifié. Envoie un code par SMS au titulaire.',
+  })
+  @ApiAcceptedResponse({ description: 'Code envoyé', standardSchema: codeRequestAcceptedSchema })
+  @ApiErrorResponses(400, 401, 403, 404, 429)
+  requestOwnershipCode(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', { schema: uuidParamSchema }) id: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.agencies.requestOwnershipTransferCode(user, id, contextOf(request));
+  }
+
+  @Post(':id/ownership')
+  @HttpCode(HttpStatus.OK)
+  @AgencyIdParam()
+  @ApiOperation({
+    summary: 'Transférer la titularité de l’agence',
+    description:
+      'Rôle d’agence requis : titulaire. Le nouveau titulaire doit être gérant de l’agence avec un numéro vérifié (422 sinon). Code SMS du titulaire exigé (400 s’il est faux). L’ancien titulaire reste gérant.',
+  })
+  @ApiOkResponse({
+    description: 'Titularité transférée ; agence vue par l’ancien titulaire',
+    standardSchema: agencySchema,
+  })
+  @ApiErrorResponses(400, 401, 403, 404, 422)
+  transferOwnership(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', { schema: uuidParamSchema }) id: string,
+    @Body({ schema: ownershipTransferSchema }) body: OwnershipTransferInput,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.agencies.transferOwnership(user, id, body, contextOf(request));
   }
 }

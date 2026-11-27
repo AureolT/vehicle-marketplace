@@ -349,7 +349,7 @@ export interface paths {
         put?: never;
         /**
          * Créer une agence
-         * @description Le créateur devient gérant (MANAGER). Statut initial : en attente de vérification (documents en phase 2). 5 agences créées maximum par utilisateur.
+         * @description Numéro vérifié exigé (403). Le créateur devient titulaire (OWNER), et aussi gérant (MANAGER) s’il gère lui-même l’agence ; sinon, une invitation est envoyée par SMS au gérant indiqué. Statut initial : en attente de vérification. 5 agences créées maximum par utilisateur.
          */
         post: operations["AgenciesController_create_v1"];
         delete?: never;
@@ -367,7 +367,7 @@ export interface paths {
         };
         /**
          * Lister mes agences
-         * @description Agences dont je suis membre, avec mon rôle.
+         * @description Agences dont je suis membre, avec mes rôles.
          */
         get: operations["AgenciesController_listMine_v1"];
         put?: never;
@@ -397,7 +397,7 @@ export interface paths {
         head?: never;
         /**
          * Modifier une agence
-         * @description Rôle d’agence requis : gérant (MANAGER).
+         * @description Rôle d’agence requis : titulaire ou gérant.
          */
         patch: operations["AgenciesController_update_v1"];
         trace?: never;
@@ -434,16 +434,12 @@ export interface paths {
         post?: never;
         /**
          * Retirer un membre ou quitter l’agence
-         * @description Retirer un autre membre : rôle gérant requis. Quitter (son propre identifiant) : tout membre. L’agence doit garder au moins un gérant (422).
+         * @description Retirer un autre membre : titulaire uniquement. Quitter (son propre identifiant) : tout membre sauf le titulaire, qui doit d’abord transférer la titularité (422).
          */
         delete: operations["AgenciesController_removeMember_v1"];
         options?: never;
         head?: never;
-        /**
-         * Changer le rôle d’un membre
-         * @description Rôle d’agence requis : gérant. L’agence doit garder au moins un gérant (422).
-         */
-        patch: operations["AgenciesController_updateMember_v1"];
+        patch?: never;
         trace?: never;
     };
     "/api/v1/agencies/{id}/invitations": {
@@ -455,13 +451,13 @@ export interface paths {
         };
         /**
          * Lister les invitations en attente
-         * @description Rôle d’agence requis : gérant.
+         * @description Rôle d’agence requis : titulaire.
          */
         get: operations["AgenciesController_listInvitations_v1"];
         put?: never;
         /**
          * Inviter une personne par son numéro
-         * @description Rôle d’agence requis : gérant. La personne est prévenue par SMS et répond une fois connectée avec ce numéro. Invitation valable 7 jours ; 20 invitations par jour et par agence.
+         * @description Rôle d’agence requis : titulaire. La personne est prévenue par SMS et répond une fois connectée avec ce numéro, vérifié. Invitation valable 7 jours ; 20 invitations par jour et par agence.
          */
         post: operations["AgenciesController_invite_v1"];
         delete?: never;
@@ -482,9 +478,49 @@ export interface paths {
         post?: never;
         /**
          * Annuler une invitation
-         * @description Rôle d’agence requis : gérant.
+         * @description Rôle d’agence requis : titulaire.
          */
         delete: operations["AgenciesController_revokeInvitation_v1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agencies/{id}/ownership/request-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recevoir le code de transfert de titularité
+         * @description Rôle d’agence requis : titulaire, au numéro vérifié. Envoie un code par SMS au titulaire.
+         */
+        post: operations["AgenciesController_requestOwnershipCode_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agencies/{id}/ownership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transférer la titularité de l’agence
+         * @description Rôle d’agence requis : titulaire. Le nouveau titulaire doit être gérant de l’agence avec un numéro vérifié (422 sinon). Code SMS du titulaire exigé (400 s’il est faux). L’ancien titulaire reste gérant.
+         */
+        post: operations["AgenciesController_transferOwnership_v1"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -807,6 +843,13 @@ export interface components {
             email?: string;
             /** @example Cotonou */
             city: string;
+            /** @description « Gérerez-vous vous-même l’agence ? » Oui : le créateur est titulaire et gérant. Non : managerPhone obligatoire. */
+            selfManaged: boolean;
+            /**
+             * @description Mobile du gérant à inviter, obligatoire si selfManaged vaut false
+             * @example +2290197000000
+             */
+            managerPhone?: string;
         };
         Agency: {
             /** Format: uuid */
@@ -824,10 +867,13 @@ export interface components {
              */
             status: "PENDING_VERIFICATION" | "VERIFIED" | "SUSPENDED";
             /**
-             * @description MANAGER : gérant (tous les droits) ; STAFF : gestionnaire (véhicules et réservations)
-             * @enum {string}
+             * @description Rôles cumulés dans l’agence
+             * @example [
+             *       "OWNER",
+             *       "MANAGER"
+             *     ]
              */
-            myRole: "MANAGER" | "STAFF";
+            myRoles: ("OWNER" | "MANAGER")[];
             /** Format: date-time */
             createdAt: string;
         };
@@ -856,19 +902,15 @@ export interface components {
             lastName: string;
             phone: string;
             /**
-             * @description MANAGER : gérant (tous les droits) ; STAFF : gestionnaire (véhicules et réservations)
-             * @enum {string}
+             * @description Rôles cumulés dans l’agence
+             * @example [
+             *       "OWNER",
+             *       "MANAGER"
+             *     ]
              */
-            role: "MANAGER" | "STAFF";
+            roles: ("OWNER" | "MANAGER")[];
             /** Format: date-time */
             joinedAt: string;
-        };
-        UpdateAgencyMemberRequest: {
-            /**
-             * @description MANAGER : gérant (tous les droits) ; STAFF : gestionnaire (véhicules et réservations)
-             * @enum {string}
-             */
-            role: "MANAGER" | "STAFF";
         };
         CreateAgencyInvitationRequest: {
             /**
@@ -877,10 +919,10 @@ export interface components {
              */
             phone: string;
             /**
-             * @description MANAGER : gérant (tous les droits) ; STAFF : gestionnaire (véhicules et réservations)
+             * @description Rôle proposé : MANAGER (gérant)
              * @enum {string}
              */
-            role: "MANAGER" | "STAFF";
+            role: "MANAGER";
         };
         AgencyInvitation: {
             /** Format: uuid */
@@ -892,10 +934,10 @@ export interface components {
             };
             phone: string;
             /**
-             * @description MANAGER : gérant (tous les droits) ; STAFF : gestionnaire (véhicules et réservations)
+             * @description Rôle proposé : MANAGER (gérant)
              * @enum {string}
              */
-            role: "MANAGER" | "STAFF";
+            role: "MANAGER";
             invitedBy: {
                 firstName: string;
                 lastName: string;
@@ -906,6 +948,18 @@ export interface components {
             expiresAt: string;
         };
         AgencyInvitationList: components["schemas"]["AgencyInvitation"][];
+        AgencyOwnershipTransferRequest: {
+            /**
+             * Format: uuid
+             * @description Membre gérant, au numéro vérifié, qui devient titulaire
+             */
+            newOwnerId: string;
+            /**
+             * @description Code reçu par SMS par le titulaire
+             * @example 482915
+             */
+            code: string;
+        };
         /**
          * @example {
          *       "status": "ok",
@@ -1720,8 +1774,35 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Données invalides */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1991,80 +2072,6 @@ export interface operations {
             };
         };
     };
-    AgenciesController_updateMember_v1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Identifiant de l’agence */
-                id: string;
-                /** @description Identifiant du membre */
-                userId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateAgencyMemberRequest"];
-            };
-        };
-        responses: {
-            /** @description Membre mis à jour */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgencyMember"];
-                };
-            };
-            /** @description Requête invalide */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Authentification requise */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Accès refusé */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Ressource introuvable */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Données invalides */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     AgenciesController_listInvitations_v1: {
         parameters: {
             query?: never;
@@ -2255,6 +2262,146 @@ export interface operations {
             };
             /** @description Ressource introuvable */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AgenciesController_requestOwnershipCode_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de l’agence */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code envoyé */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeRequestAccepted"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AgenciesController_transferOwnership_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de l’agence */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgencyOwnershipTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description Titularité transférée ; agence vue par l’ancien titulaire */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agency"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données invalides */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -40,7 +40,7 @@ erDiagram
     otp_challenges {
         uuid id PK
         varchar phone
-        enum purpose "PHONE_VERIFICATION | PASSWORD_RESET"
+        enum purpose "PHONE_VERIFICATION | PASSWORD_RESET | AGENCY_OWNERSHIP_TRANSFER"
         char code_hash "SHA-256 du code"
         smallint attempts
         timestamptz expires_at
@@ -62,7 +62,7 @@ erDiagram
 | `user_roles`     | Rôles cumulables : un utilisateur peut être à la fois locataire et propriétaire |
 | `sessions`       | Sessions de connexion révocables (déconnexion, compte suspendu)               |
 | `auth_identities`| Comptes externes liés (Google), unicité fournisseur + identifiant              |
-| `otp_challenges` | Codes de vérification envoyés par SMS (vérification du numéro, mot de passe oublié)      |
+| `otp_challenges` | Codes de vérification envoyés par SMS (vérification du numéro, mot de passe oublié, transfert de titularité)      |
 | `audit_events`   | Journal des actions sensibles (connexion, changement de rôle, suspension…)    |
 
 Rôles : `RENTER` (à l'inscription), `OWNER` (sur demande), `ADMIN` (commande `admin:create`).
@@ -86,13 +86,13 @@ erDiagram
     agency_members {
         uuid agency_id PK
         uuid user_id PK
-        enum role "MANAGER | STAFF"
+        enum role PK "OWNER | MANAGER (une ligne par rôle)"
     }
     agency_invitations {
         uuid id PK
         uuid agency_id FK
         varchar phone "mobile invité"
-        enum role
+        enum role "MANAGER (jamais OWNER)"
         timestamptz expires_at "7 jours"
         timestamptz accepted_at
         timestamptz declined_at
@@ -102,6 +102,7 @@ erDiagram
 
 - Une seule invitation **en attente** par agence et par numéro (index unique partiel).
 - Une invitation a au plus une issue : acceptée, refusée ou annulée (contrainte `CHECK`).
+- Un seul titulaire (`OWNER`) par agence (index unique partiel `agency_members_single_owner`) ; un membre peut cumuler les rôles titulaire et gérant.
 - Une agence n'est pas supprimée avec le compte de son créateur. Règles métier : [`AGENCES.md`](AGENCES.md).
 
 ## Règles

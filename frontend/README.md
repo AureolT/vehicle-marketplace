@@ -49,6 +49,7 @@ visiteurs ; l'API la lit avec `TRUST_PROXY=1` (voir `backend/README.md`).
 | `/inscription/google`      | Prénom et nom, si Google ne les fournit pas                                                              |
 | `/mot-de-passe-oublie`     | Réinitialisation par code reçu par e-mail ou par SMS                                                     |
 | `/compte`                  | Espace personnel (connexion exigée), vérification du numéro par SMS                                      |
+| `/compte/bienvenue`        | « Que souhaitez-vous faire ? » après une inscription directe                                             |
 | `/compte/profil`           | Nom, e-mail (changement par code), téléphone (ajout et vérification), mot de passe, devenir propriétaire |
 | `/compte/agences`          | Choix de l’agence (membres de plusieurs agences), invitations reçues                                     |
 | `/compte/agences/[id]`     | Fiche agence : informations, membres, invitations et transfert (titulaire)                               |

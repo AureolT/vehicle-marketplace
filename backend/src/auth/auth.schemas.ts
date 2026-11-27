@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { mobilePhoneSchema, normalizeMobilePhone } from '../common/phone.js';
+import {
+  DIGITS_ONLY,
+  hasOnlyPhoneDigits,
+  mobilePhoneSchema,
+  normalizeMobilePhone,
+} from '../common/phone.js';
 
 export const codeSchema = z
   .string()
@@ -53,6 +58,10 @@ const loginIdentifierSchema = z
       const email = emailSchema.safeParse(value);
       if (email.success) return { kind: 'email', value: email.data };
       ctx.addIssue({ code: 'custom', message: 'adresse e-mail invalide' });
+      return z.NEVER;
+    }
+    if (!hasOnlyPhoneDigits(value)) {
+      ctx.addIssue({ code: 'custom', message: DIGITS_ONLY });
       return z.NEVER;
     }
     const phone = normalizeMobilePhone(value);

@@ -19,11 +19,15 @@ export function normalizeMobilePhone(
   return phone.number;
 }
 
+export const DIGITS_ONLY = 'le numéro ne doit contenir que des chiffres';
+export const hasOnlyPhoneDigits = (value: string) => /^\+?[\d\s]+$/.test(value);
+
 const phoneField = (normalize: (input: string) => string | null, message: string) =>
   z
     .string()
     .trim()
     .max(32)
+    .refine(hasOnlyPhoneDigits, DIGITS_ONLY)
     .transform((value, ctx) => {
       const phone = normalize(value);
       if (!phone) {

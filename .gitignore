@@ -6,6 +6,7 @@ node_modules/
 dist/
 build/
 .next/
+.next-e2e/
 out/
 *.tsbuildinfo
 
@@ -24,6 +25,7 @@ frontend/next-env.d.ts
 coverage/
 playwright-report/
 test-results/
+e2e/.outbox/
 
 # ===== Logs =====
 logs/

@@ -19,6 +19,7 @@
     "typecheck": "pnpm -r typecheck",
     "format:check": "pnpm -r format:check",
     "test": "pnpm -r --workspace-concurrency=1 test",
-    "test:e2e": "pnpm -r --workspace-concurrency=1 test:e2e"
+    "test:e2e": "pnpm -r --workspace-concurrency=1 test:e2e",
+    "test:browser": "pnpm --filter e2e build:browser && pnpm --filter e2e test:browser"
   }
 }

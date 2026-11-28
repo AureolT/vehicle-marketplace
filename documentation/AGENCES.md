@@ -4,8 +4,8 @@ Une agence de location gère son parc à plusieurs. Le parcours complet (inscrip
 par l'administrateur) est décrit dans le cas d'utilisation
 [`cas-utilisation/CU-AG-01-inscription-agence.md`](cas-utilisation/CU-AG-01-inscription-agence.md).
 
-Les documents de l'agence (RCCM, IFU) seront vérifiés en phase 2 : d'ici là, une agence est « en attente de
-vérification » et ne pourra pas publier de véhicule.
+Une agence reste « en attente de vérification », sans pouvoir publier de véhicule, tant qu'un administrateur
+n'a pas validé la pièce d'identité du titulaire puis le dossier de l'agence (RCCM, IFU) : voir [`VERIFICATION.md`](VERIFICATION.md).
 
 ## Rôles dans une agence
 

@@ -73,4 +73,20 @@ Parcours : envoyer chaque fichier avec `POST /api/v1/files` (usage `IDENTITY_DOC
 obligatoire pour une personne (format `AAAA-MM-JJ`). L'administrateur qui a décidé n'est jamais montré à la
 personne.
 
-Les routes du dossier d'agence (2.4) et de la file d'examen des administrateurs (2.5) viendront ensuite.
+## Routes de l'API (agence)
+
+| Route | Rôle d'agence requis | Rôle |
+|---|---|---|
+| `GET /api/v1/agencies/{id}/verification` | titulaire ou gérant | Statut de l'agence, de la pièce d'identité du titulaire et du dernier dossier |
+| `POST /api/v1/agencies/{id}/verification` | titulaire | Déposer le RCCM et l'IFU (fichiers envoyés avec l'usage `AGENCY_DOCUMENT`) |
+
+Ordre imposé :
+
+1. Le titulaire dépose sa propre pièce d'identité (`POST /verification/identity`). Sans elle, le dépôt du
+   dossier d'agence est refusé (403, `code: IDENTITY_NOT_VERIFIED`).
+2. Il dépose le RCCM et l'IFU. Une agence suspendue ne peut pas déposer de dossier.
+3. L'administrateur valide d'abord la pièce d'identité du titulaire, puis le dossier de l'agence : la
+   validation du dossier est refusée tant que l'identité du titulaire actuel n'est pas vérifiée (409). L'agence
+   passe alors à « vérifiée ».
+
+La file d'examen des administrateurs arrive avec la tâche 2.5.

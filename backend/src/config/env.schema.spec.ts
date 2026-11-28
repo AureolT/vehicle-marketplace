@@ -65,6 +65,17 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...validEnv, ...override })).toThrow(new RegExp(name));
   });
 
+  it('réserve la boîte de test aux tests, avec un dossier', () => {
+    const outbox = { SMS_PROVIDER: 'outbox', EMAIL_PROVIDER: 'outbox', OUTBOX_DIR: '/tmp/boite' };
+    expect(validateEnv({ ...validEnv, ...outbox, NODE_ENV: 'test' })).toMatchObject(outbox);
+    expect(() => validateEnv({ ...validEnv, ...outbox, NODE_ENV: 'development' })).toThrow(
+      /SMS_PROVIDER: le fournisseur « outbox » est réservé aux tests/,
+    );
+    expect(() => validateEnv({ ...validEnv, NODE_ENV: 'test', SMS_PROVIDER: 'outbox' })).toThrow(
+      /OUTBOX_DIR: obligatoire avec le fournisseur « outbox »/,
+    );
+  });
+
   it('interdit les fournisseurs SMS et e-mail « console » en production', () => {
     expect(() => validateEnv({ ...validEnv, NODE_ENV: 'production' })).toThrow(
       /SMS_PROVIDER: le fournisseur « console » est interdit en production/,

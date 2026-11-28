@@ -31,6 +31,7 @@ vehicle-marketplace/
 ├── designer/            Identité visuelle, design system, wireframes, maquettes
 ├── frontend/            Application web Next.js
 ├── backend/             API NestJS
+├── e2e/                 Tests de bout en bout dans un navigateur (Playwright)
 ├── devops/              Docker, CI/CD, déploiement
 ├── documentation/       Documentation technique et fonctionnelle
 └── project-management/  Roadmap, checklists et suivi
@@ -87,7 +88,17 @@ Détails : [`frontend/README.md`](frontend/README.md).
 | `pnpm format:check` | Vérification du formatage                    |
 | `pnpm test`         | Tests unitaires de tous les paquets          |
 | `pnpm test:e2e`     | Tests e2e (backend, base de test)            |
+| `pnpm test:browser` | Parcours complets dans Chromium (site + API, base de test) |
 | `pnpm build`        | Build de tous les paquets                    |
+
+### Tests dans un navigateur
+
+`pnpm test:browser` compile l'API et une version du site réservée aux tests (`frontend/.next-e2e`),
+les démarre sur les ports **4100** et **3100** (le site de développement sur 3000 et 4000 n'est pas touché),
+vide la base `vehicle_marketplace_test` et Redis (base 1), puis rejoue les parcours dans Chromium.
+Les SMS et e-mails sont écrits dans `e2e/.outbox/` (fournisseurs `outbox`, acceptés seulement avec
+`NODE_ENV=test`). Prérequis : Docker démarré, `backend/.env.test` présent, et une fois
+`pnpm --filter e2e exec playwright install chromium`.
 
 ## Stratégie Git
 

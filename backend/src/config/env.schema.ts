@@ -7,8 +7,9 @@ const rawEnvSchema = z.object({
   SWAGGER_ENABLED: z.stringbool().optional(),
   REDIS_URL: z.url({ protocol: /^rediss?$/, error: 'doit être une URL redis://…' }),
   OTP_SECRET: z.string().min(32, 'doit contenir au moins 32 caractères'),
-  SMS_PROVIDER: z.enum(['console']).default('console'),
-  EMAIL_PROVIDER: z.enum(['console']).default('console'),
+  SMS_PROVIDER: z.enum(['console', 'outbox']).default('console'),
+  EMAIL_PROVIDER: z.enum(['console', 'outbox']).default('console'),
+  OUTBOX_DIR: z.string().min(1).optional(),
   FRONTEND_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
@@ -37,6 +38,23 @@ export const envSchema = rawEnvSchema
     message: 'le fournisseur « console » est interdit en production',
   })
   .superRefine((env, ctx) => {
+    for (const key of ['SMS_PROVIDER', 'EMAIL_PROVIDER'] as const) {
+      if (env[key] !== 'outbox') continue;
+      if (env.NODE_ENV !== 'test') {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'le fournisseur « outbox » est réservé aux tests (NODE_ENV=test)',
+        });
+      }
+      if (!env.OUTBOX_DIR) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['OUTBOX_DIR'],
+          message: 'obligatoire avec le fournisseur « outbox »',
+        });
+      }
+    }
     const defined = GOOGLE_KEYS.filter((key) => env[key] !== undefined);
     if (defined.length > 0 && defined.length < GOOGLE_KEYS.length) {
       for (const key of GOOGLE_KEYS.filter((k) => env[k] === undefined)) {

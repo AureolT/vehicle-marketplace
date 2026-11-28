@@ -5,3 +5,4 @@ coverage/
 next-env.d.ts
 pnpm-lock.yaml
 src/lib/api/schema.ts
+.next-e2e

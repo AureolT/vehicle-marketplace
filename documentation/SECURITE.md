@@ -1,0 +1,120 @@
+# Sécurité
+
+Revue de sécurité de la phase 1 (comptes, authentification, agences), faite le 28 novembre 2026.
+Chaque point indique l'état constaté, la correction apportée le cas échéant, et ce qui reste à faire avant
+la mise en ligne. Les règles détaillées sont dans [`AUTHENTIFICATION.md`](AUTHENTIFICATION.md) et
+[`AGENCES.md`](AGENCES.md).
+
+## Synthèse
+
+| Domaine | État | Corrigé pendant la revue |
+|---|---|---|
+| Authentification et sessions | ✅ | — |
+| Codes à usage unique (e-mail, SMS) | ✅ | Plafond de 10 codes par heure et par compte |
+| Pompage de SMS | ✅ | Plafonds par compte (codes) et par utilisateur (30 invitations par jour) |
+| Droits et rôles | ✅ | — |
+| Énumération de comptes | ⚠️ accepté | — |
+| En-têtes HTTP | ✅ | Helmet sur l'API, en-têtes de sécurité et CSP minimale sur le site |
+| Validation des entrées | ✅ | — |
+| Erreurs et journaux | ✅ | — |
+| Secrets et configuration | ✅ | — |
+| Dépendances | ✅ | `pnpm audit --prod` : aucune faille connue |
+| Avant la mise en ligne | 🔜 | Voir la dernière section |
+
+## Authentification et sessions
+
+- Mots de passe hachés avec **argon2id** (paramètres OWASP), 8 à 128 caractères ; temps de calcul
+  identique que le compte existe ou non.
+- Session : jeton aléatoire de 256 bits, **stocké en base sous forme d'empreinte SHA-256** (une fuite de la
+  base ne donne aucune session) ; cookie `dohoun_session` `HttpOnly`, `SameSite=Lax`, `Secure` en
+  production ; durée 30 jours ; révocation à la déconnexion, à la réinitialisation du mot de passe, au
+  changement de mot de passe (autres appareils) et à la suspension.
+- Aucune session n'est ouverte, ni acceptée, tant que l'adresse e-mail n'est pas confirmée.
+- Toutes les routes sont privées par défaut (garde global) ; seules les routes marquées `@Public()` sont
+  ouvertes. Le test e2e « OpenAPI » vérifie que chaque route est documentée.
+- Requêtes forgées depuis un autre site (CSRF) : le navigateur ne parle qu'au site, qui relaie l'API sur la
+  même origine ; `SameSite=Lax` empêche l'envoi du cookie par un formulaire `POST` venant d'ailleurs, et
+  l'API n'accepte que du JSON. Pas de CORS ouvert.
+- Connexion Google : code d'autorisation avec PKCE, `state` lié au navigateur, `nonce`, réponse
+  utilisable une seule fois ; pas de rattachement automatique à un compte actif de même adresse.
+- Redirections après connexion : seules les adresses du site sont acceptées (pas de `//autre-site`).
+
+## Codes à usage unique
+
+- 6 chiffres tirés au hasard (générateur cryptographique), valables 10 minutes, 5 essais, usage unique,
+  propres à un canal et à un usage ; stockés sous forme d'empreinte **HMAC-SHA256** (clé `OTP_SECRET`).
+- Limites (Redis) : 60 secondes entre deux envois, 5 codes par heure et par destinataire, **10 par heure et
+  par compte**, 20 par heure et par adresse IP.
+
+## Pompage de SMS
+
+Chaque SMS est payant : un attaquant pourrait en faire envoyer en masse vers des numéros surtaxés.
+
+| Envoi | Limites |
+|---|---|
+| Vérification du numéro, transfert de titularité, mot de passe oublié | destinataire, compte, IP |
+| Invitations d'agence | 20 par jour et par agence, **30 par jour et par utilisateur** |
+| Inscription | 10 par heure et par IP (e-mail seulement, aucun SMS) |
+
+Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seulement quand il sert.
+
+## Droits et rôles
+
+- Rôles du compte (`RENTER`, `OWNER`, `ADMIN`) et d'agence (`OWNER`, `MANAGER`) **attribués par le
+  serveur** ; aucun champ de rôle n'est accepté dans les requêtes (testé).
+- Agence : un non-membre reçoit 404 (l'existence n'est pas révélée) ; actions réservées au titulaire
+  vérifiées sur chaque route ; un seul titulaire garanti par un index unique en base.
+- Administration : rôle `ADMIN` exigé ; le premier administrateur se crée uniquement en ligne de commande.
+- Les réponses ne contiennent jamais d'empreinte de mot de passe ni de jeton.
+
+## Énumération de comptes (risque accepté)
+
+- Les demandes de code (mot de passe oublié, renvoi de confirmation) répondent toujours la même chose.
+- La connexion renvoie le même message pour un mauvais mot de passe et un compte inconnu.
+- **L'inscription signale une adresse déjà utilisée (409)**, comme tout formulaire classique : ce choix
+  facilite la vie des utilisateurs. Il est compensé par la limite de 10 inscriptions par heure et par IP.
+- L'ajout d'un numéro signale un numéro déjà utilisé, mais seulement à un compte connecté, et sous les
+  limites d'envoi de codes.
+
+## En-têtes HTTP
+
+- **API** (Helmet) : `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy:
+  no-referrer`, `Strict-Transport-Security`, `Cross-Origin-Resource-Policy: same-origin` ; pas de
+  `X-Powered-By`. La politique de contenu (CSP) est portée par le site : l'API ne sert que du JSON.
+- **Site** (`next.config.ts`) : `Content-Security-Policy` minimale (`frame-ancestors 'none'`,
+  `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`), `X-Frame-Options: DENY`,
+  `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (caméra, micro, position et paiement
+  désactivés), `Strict-Transport-Security` ; pas de `X-Powered-By`.
+- Vérifiés par les tests e2e de l'API et par les tests du navigateur.
+
+## Validation des entrées
+
+- Toutes les entrées passent par des schémas Zod (corps, paramètres, requêtes) ; les champs inconnus sont
+  ignorés ; e-mail normalisé en minuscules ; téléphone en chiffres uniquement, vérifié selon le pays puis
+  enregistré en E.164 ; contraintes `CHECK` en base en dernier rempart.
+- Taille des corps limitée par Express (100 Ko par défaut).
+
+## Erreurs et journaux
+
+- Format d'erreur commun ; une erreur inattendue renvoie « Une erreur interne est survenue. » sans détail.
+- Journal d'audit des actions sensibles (inscription, connexions, mots de passe, rôles, agences, codes),
+  sans mot de passe ni code. Numéros et adresses masqués dans les journaux des fournisseurs « console ».
+
+## Secrets et configuration
+
+- Configuration validée au démarrage (Zod) ; `.env` jamais versionné, seuls les `.env.example` le sont.
+- `OTP_SECRET` d'au moins 32 caractères.
+- Refusé en production : fournisseurs SMS et e-mail `console` ; fournisseurs `outbox` (tests) refusés
+  hors `NODE_ENV=test`.
+- Swagger désactivé par défaut en production (`SWAGGER_ENABLED`).
+- Adresse IP des visiteurs : `TRUST_PROXY` fixé au nombre exact de relais (1 en production).
+
+## Avant la mise en ligne
+
+- Brancher les vrais fournisseurs de SMS et d'e-mails ; activer SPF, DKIM et DMARC sur le domaine d'envoi.
+- Politique de contenu stricte pour les scripts (nonces Next.js).
+- HTTPS de bout en bout, cookies `Secure`, `TRUST_PROXY=1` derrière le serveur frontal.
+- Sauvegardes chiffrées de la base, rotation des secrets, comptes de service à privilèges minimaux.
+- Surveillance des pics d'envoi de SMS et alertes.
+- Rattachement de Google depuis un compte connecté (prévu plus tard).
+- Revue des données personnelles (durée de conservation, droit d'accès et d'effacement).

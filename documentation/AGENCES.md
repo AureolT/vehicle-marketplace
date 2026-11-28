@@ -64,7 +64,7 @@ faire tout ce que fait le gérant.
 - Validité : **7 jours** ; une invitation expirée est ignorée et peut être renouvelée.
 - Une seule invitation en attente par agence et par numéro (index unique en base).
 - Inviter quelqu'un comme titulaire est impossible (contrainte en base).
-- **20 invitations par jour et par agence** au maximum (chaque invitation envoie un SMS).
+- **20 invitations par jour et par agence** et **30 par jour et par utilisateur** au maximum (chaque invitation envoie un SMS).
 
 ## Transfert de titularité
 

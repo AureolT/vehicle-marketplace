@@ -34,6 +34,7 @@ Décisions de la phase 1 :
 | Nouveau code                   | invalide le précédent                                         |
 | Délai entre deux envois        | 60 secondes par destinataire et par usage                     |
 | Plafond par destinataire       | 5 codes par heure (adresse e-mail ou numéro)                  |
+| Plafond par compte             | 10 codes par heure, tous destinataires confondus              |
 | Plafond par adresse IP         | 20 codes par heure                                            |
 | Stockage                       | empreinte HMAC-SHA256 avec la clé `OTP_SECRET`, jamais le code |
 | Message d'erreur               | toujours « Code invalide ou expiré. » (ne révèle rien)        |

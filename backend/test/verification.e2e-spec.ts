@@ -203,7 +203,7 @@ describe('Dossiers de vérification (e2e)', () => {
     await expect(identity()).resolves.toMatchObject({ status: 'PENDING' });
   });
 
-  it('vérifie une agence : RCCM et IFU, puis l’agence passe à « vérifiée »', async () => {
+  it('vérifie une agence : identité du titulaire, RCCM et IFU, puis l’agence passe à « vérifiée »', async () => {
     const { id: agencyId } = await agency();
     const submit = async () =>
       verification.submit(
@@ -218,9 +218,19 @@ describe('Dossiers de vérification (e2e)', () => {
         },
         context,
       );
+    await expect(submit()).rejects.toThrow('Envoyez d’abord votre pièce d’identité de titulaire.');
+    const ownerIdentity = await identity();
+
     const request = await submit();
     await expect(submit()).rejects.toThrow('Un dossier est déjà en cours d’examen.');
+    await expect(verification.approve(admin.id, request.id, context)).rejects.toThrow(
+      'La pièce d’identité du titulaire doit d’abord être validée.',
+    );
+    expect(
+      (await prisma.verificationRequest.findUniqueOrThrow({ where: { id: request.id } })).status,
+    ).toBe('PENDING');
 
+    await verification.approve(admin.id, ownerIdentity.id, context);
     await verification.approve(admin.id, request.id, context);
     expect((await prisma.agency.findUniqueOrThrow({ where: { id: agencyId } })).status).toBe(
       'VERIFIED',

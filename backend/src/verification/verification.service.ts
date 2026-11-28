@@ -16,6 +16,7 @@ import {
   type VerificationRejectionReason,
   type VerificationRequest,
 } from '../generated/prisma/client.js';
+import { IDENTITY_NOT_VERIFIED } from '../common/http/error-codes.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DOCUMENT_RULES, documentProblem, expectedFilePurpose } from './verification.policy.js';
 
@@ -173,6 +174,36 @@ export class VerificationService {
     return toVerificationDto(request);
   }
 
+  async submitAgency(
+    applicantId: string,
+    agencyId: string,
+    documents: SubmitVerification['documents'],
+    context: RequestContext,
+  ) {
+    return this.submit(applicantId, { kind: 'AGENCY', agencyId, documents }, context);
+  }
+
+  async agencyStatus(agencyId: string) {
+    const [agency, owner, latest] = await Promise.all([
+      this.prisma.agency.findUniqueOrThrow({ where: { id: agencyId }, select: { status: true } }),
+      this.prisma.agencyMember.findFirst({
+        where: { agencyId, role: 'OWNER' },
+        select: { userId: true },
+      }),
+      this.prisma.verificationRequest.findFirst({
+        where: { agencyId, kind: 'AGENCY' },
+        orderBy: { submittedAt: 'desc' },
+        include: { documents: true },
+      }),
+    ]);
+    const ownerIdentity = owner ? await this.personStatus(owner.userId, 'IDENTITY') : null;
+    return {
+      agencyStatus: agency.status,
+      ownerIdentityStatus: ownerIdentity?.status ?? 'NONE',
+      latestRequest: latest ? toVerificationDto(latest) : null,
+    };
+  }
+
   async isPersonVerified(userId: string, kind: PersonKind): Promise<boolean> {
     return (await this.personStatus(userId, kind)).status === 'VERIFIED';
   }
@@ -222,8 +253,26 @@ export class VerificationService {
       if (agency.status !== 'PENDING_VERIFICATION') {
         throw new ConflictException('Cette agence a déjà été vérifiée.');
       }
+      const identity = await this.personStatus(applicantId, 'IDENTITY');
+      if (identity.status !== 'PENDING' && identity.status !== 'VERIFIED') {
+        throw new ForbiddenException({
+          message: 'Envoyez d’abord votre pièce d’identité de titulaire.',
+          code: IDENTITY_NOT_VERIFIED,
+        });
+      }
     } else if (await this.isPersonVerified(applicantId, input.kind)) {
       throw new ConflictException('Cette pièce a déjà été vérifiée.');
+    }
+  }
+
+  // La pièce vérifiée est celle du titulaire actuel, même si la titularité a changé depuis l'envoi.
+  private async checkOwnerIdentityVerified(agencyId: string) {
+    const owner = await this.prisma.agencyMember.findFirst({
+      where: { agencyId, role: 'OWNER' },
+      select: { userId: true },
+    });
+    if (!owner || !(await this.isPersonVerified(owner.userId, 'IDENTITY'))) {
+      throw new ConflictException('La pièce d’identité du titulaire doit d’abord être validée.');
     }
   }
 
@@ -251,6 +300,7 @@ export class VerificationService {
       });
       if (count === 0) throw new ConflictException('Ce dossier a déjà été traité.');
       if (current.kind === 'AGENCY' && decision.status === 'APPROVED') {
+        await this.checkOwnerIdentityVerified(current.agencyId!);
         await tx.agency.updateMany({
           where: { id: current.agencyId!, status: 'PENDING_VERIFICATION' },
           data: { status: 'VERIFIED' },

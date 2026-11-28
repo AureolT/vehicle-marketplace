@@ -75,6 +75,7 @@ export class UsersService {
       recipient: phone,
       purpose: 'PHONE_VERIFICATION',
       ipAddress: context.ipAddress,
+      accountId: user.id,
     });
     return { message: `Code envoyé au ${phone}.` };
   }
@@ -90,6 +91,7 @@ export class UsersService {
       recipient: phone,
       purpose: 'PHONE_VERIFICATION',
       ipAddress: context.ipAddress,
+      accountId: user.id,
     });
     return { message: CODE_SENT_MESSAGE };
   }
@@ -151,6 +153,7 @@ export class UsersService {
       recipient: email,
       purpose: 'EMAIL_VERIFICATION',
       ipAddress: context.ipAddress,
+      accountId: user.id,
     });
     return { message: `Code envoyé à ${email}.` };
   }

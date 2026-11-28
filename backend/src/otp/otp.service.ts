@@ -14,6 +14,7 @@ export const OTP_POLICY = {
   maxAttempts: 5,
   resendCooldownSeconds: 60,
   maxPerRecipientPerHour: 5,
+  maxPerAccountPerHour: 10,
   maxPerIpPerHour: 20,
 } as const;
 
@@ -49,6 +50,9 @@ export interface OtpTarget {
 
 export interface OtpRequest extends OtpTarget {
   ipAddress?: string | null;
+  // Plafond par compte : un compte ne peut pas faire envoyer des codes à une multitude de destinataires
+  // (pompage de SMS), même en changeant d'adresse IP.
+  accountId?: string;
 }
 
 @Injectable()
@@ -71,9 +75,10 @@ export class OtpService {
     recipient,
     purpose,
     ipAddress,
+    accountId,
   }: OtpRequest): Promise<{ expiresAt: Date }> {
     const send = this.sender(channel, purpose);
-    await this.enforceLimits({ channel, recipient, purpose }, ipAddress);
+    await this.enforceLimits({ channel, recipient, purpose }, ipAddress, accountId);
 
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
     const now = new Date();
@@ -157,6 +162,7 @@ export class OtpService {
   private async enforceLimits(
     { channel, recipient, purpose }: OtpTarget,
     ipAddress?: string | null,
+    accountId?: string,
   ) {
     const checks = [
       () =>
@@ -170,6 +176,16 @@ export class OtpService {
           OTP_POLICY.maxPerRecipientPerHour,
           3600,
         ),
+      ...(accountId
+        ? [
+            () =>
+              this.rateLimiter.consume(
+                `otp:account:${accountId}`,
+                OTP_POLICY.maxPerAccountPerHour,
+                3600,
+              ),
+          ]
+        : []),
       ...(ipAddress
         ? [() => this.rateLimiter.consume(`otp:ip:${ipAddress}`, OTP_POLICY.maxPerIpPerHour, 3600)]
         : []),

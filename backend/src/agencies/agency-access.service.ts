@@ -6,6 +6,7 @@ export const AGENCY_POLICY = {
   maxCreatedPerUser: 5,
   invitationTtlDays: 7,
   maxInvitationsPerAgencyPerDay: 20,
+  maxInvitationsPerUserPerDay: 30,
 } as const;
 
 export const MANAGEMENT_ROLES: AgencyRole[] = ['OWNER', 'MANAGER'];

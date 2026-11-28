@@ -68,12 +68,18 @@ export class AgencyInvitationsService {
     });
     if (alreadyMember) throw new ConflictException('Cette personne est déjà membre de l’agence.');
 
-    const { allowed } = await this.rateLimiter.consume(
+    // Chaque invitation coûte un SMS : plafond par agence et par utilisateur (qui peut créer 5 agences).
+    const perAgency = await this.rateLimiter.consume(
       `agency-invite:${agencyId}`,
       AGENCY_POLICY.maxInvitationsPerAgencyPerDay,
       24 * 3600,
     );
-    if (!allowed) {
+    const perUser = await this.rateLimiter.consume(
+      `agency-invite:user:${user.id}`,
+      AGENCY_POLICY.maxInvitationsPerUserPerDay,
+      24 * 3600,
+    );
+    if (!perAgency.allowed || !perUser.allowed) {
       throw new HttpException(
         'Nombre maximal d’invitations atteint pour aujourd’hui.',
         HttpStatus.TOO_MANY_REQUESTS,

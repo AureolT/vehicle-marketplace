@@ -156,6 +156,28 @@ describe('OtpService (intégration base + Redis)', () => {
     expect(sms.sent).toHaveLength(OTP_POLICY.maxPerRecipientPerHour);
   });
 
+  it('limite le nombre de codes par compte, même vers des numéros différents', async () => {
+    const accountId = '0196a0f8-0000-7000-8000-00000000abcd';
+    for (let i = 0; i < OTP_POLICY.maxPerAccountPerHour; i++) {
+      await otp.request({
+        channel: 'SMS',
+        recipient: `+22901970001${String(i).padStart(2, '0')}`,
+        purpose: 'PHONE_VERIFICATION',
+        accountId,
+      });
+    }
+    expect(
+      await statusOf(
+        otp.request({
+          channel: 'SMS',
+          recipient: '+2290197000999',
+          purpose: 'PHONE_VERIFICATION',
+          accountId,
+        }),
+      ),
+    ).toBe(429);
+  });
+
   it('limite le nombre de codes par adresse IP et par heure', async () => {
     const ipAddress = '10.0.0.9';
     for (let i = 0; i < OTP_POLICY.maxPerIpPerHour; i++) {

@@ -57,5 +57,20 @@ Le statut n'est pas recopié ailleurs : il est déduit des dossiers à chaque le
 | `EXPIRED` | La pièce validée a expiré : un nouveau dossier est nécessaire |
 | `NONE` | Aucun dossier |
 
-Les routes de l'API (envoi par la personne, par le titulaire d'une agence, file d'examen des
-administrateurs) arrivent avec les tâches 2.3 à 2.5 et seront documentées dans Swagger.
+## Routes de l'API (personne)
+
+Détail dans Swagger (`/api/docs`, groupe « Vérification »). Toutes exigent une session.
+
+| Route | Rôle |
+|---|---|
+| `GET /api/v1/verification/me` | Statut de l'identité et du permis du compte connecté |
+| `POST /api/v1/verification/identity` | Déposer un dossier d'identité |
+| `POST /api/v1/verification/driver-license` | Déposer un dossier de permis |
+| `GET /api/v1/verification/requests/{id}` | Détail d'un de ses dossiers (décision, motif) |
+
+Parcours : envoyer chaque fichier avec `POST /api/v1/files` (usage `IDENTITY_DOCUMENT`, `SELFIE` ou
+`DRIVER_LICENSE`), puis déposer le dossier avec les identifiants reçus et la date d'expiration de la pièce,
+obligatoire pour une personne (format `AAAA-MM-JJ`). L'administrateur qui a décidé n'est jamais montré à la
+personne.
+
+Les routes du dossier d'agence (2.4) et de la file d'examen des administrateurs (2.5) viendront ensuite.

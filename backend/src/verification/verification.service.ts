@@ -35,6 +35,8 @@ export interface Rejection {
   note?: string;
 }
 
+const toDateOnly = (date: Date | null) => date?.toISOString().slice(0, 10) ?? null;
+
 type RequestWithDocuments = VerificationRequest & { documents: VerificationDocument[] };
 
 export const toVerificationDto = (request: RequestWithDocuments) => ({
@@ -43,7 +45,7 @@ export const toVerificationDto = (request: RequestWithDocuments) => ({
   status: request.status,
   agencyId: request.agencyId,
   documentType: request.documentType,
-  documentExpiresOn: request.documentExpiresOn,
+  documentExpiresOn: toDateOnly(request.documentExpiresOn),
   submittedAt: request.submittedAt,
   reviewedAt: request.reviewedAt,
   rejectionReason: request.rejectionReason,
@@ -148,10 +150,27 @@ export class VerificationService {
     return {
       status,
       requestId: shown?.id ?? null,
-      documentExpiresOn: shown?.documentExpiresOn ?? null,
+      documentExpiresOn: toDateOnly(shown?.documentExpiresOn ?? null),
       rejectionReason: status === 'REJECTED' ? shown!.rejectionReason : null,
       reviewerNote: status === 'REJECTED' ? shown!.reviewerNote : null,
     };
+  }
+
+  async myStatus(userId: string) {
+    const [identity, driverLicense] = await Promise.all([
+      this.personStatus(userId, 'IDENTITY'),
+      this.personStatus(userId, 'DRIVER_LICENSE'),
+    ]);
+    return { identity, driverLicense };
+  }
+
+  async findForApplicant(userId: string, requestId: string) {
+    const request = await this.prisma.verificationRequest.findFirst({
+      where: { id: requestId, applicantId: userId },
+      include: { documents: true },
+    });
+    if (!request) throw new NotFoundException('Dossier introuvable.');
+    return toVerificationDto(request);
   }
 
   async isPersonVerified(userId: string, kind: PersonKind): Promise<boolean> {

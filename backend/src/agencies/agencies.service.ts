@@ -185,6 +185,7 @@ export class AgenciesService {
       recipient: user.phone as string,
       purpose: 'AGENCY_OWNERSHIP_TRANSFER',
       ipAddress: context.ipAddress,
+      accountId: user.id,
     });
     return { message: `Code envoyé au ${user.phone}.` };
   }

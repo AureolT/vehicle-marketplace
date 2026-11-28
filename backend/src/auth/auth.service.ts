@@ -92,6 +92,7 @@ export class AuthService {
       recipient: input.email,
       purpose: 'EMAIL_VERIFICATION',
       ipAddress: context.ipAddress,
+      accountId: user.id,
     });
     await this.audit.record({
       action: existing ? 'auth.signup.restarted' : 'auth.signup',
@@ -107,7 +108,7 @@ export class AuthService {
   ): Promise<{ message: string }> {
     const user = await this.prisma.user.findUnique({
       where: whereIdentifier(identifier),
-      select: { email: true, emailVerifiedAt: true },
+      select: { id: true, email: true, emailVerifiedAt: true },
     });
     if (user && !user.emailVerifiedAt) {
       await this.otp.request({
@@ -115,6 +116,7 @@ export class AuthService {
         recipient: user.email,
         purpose: 'EMAIL_VERIFICATION',
         ipAddress: context.ipAddress,
+        accountId: user.id,
       });
     } else {
       await this.consumeAnonymousCodeQuota(context);
@@ -165,7 +167,7 @@ export class AuthService {
     await this.rateLimiter.reset(loginKey(identifier));
 
     if (!user.emailVerifiedAt) {
-      await this.sendVerificationCodeQuietly(user.email, context);
+      await this.sendVerificationCodeQuietly(user.id, user.email, context);
       throw new ForbiddenException({
         message: 'Confirmez votre adresse e-mail : un code vient de vous être envoyé.',
         code: EMAIL_NOT_VERIFIED,
@@ -186,13 +188,17 @@ export class AuthService {
     identifier: LoginIdentifier,
     context: RequestContext,
   ): Promise<{ message: string }> {
-    const exists = (await this.prisma.user.count({ where: whereIdentifier(identifier) })) > 0;
-    if (exists) {
+    const account = await this.prisma.user.findUnique({
+      where: whereIdentifier(identifier),
+      select: { id: true },
+    });
+    if (account) {
       await this.otp.request({
         channel: channelOf(identifier),
         recipient: identifier.value,
         purpose: 'PASSWORD_RESET',
         ipAddress: context.ipAddress,
+        accountId: account.id,
       });
     } else {
       await this.consumeAnonymousCodeQuota(context);
@@ -240,13 +246,18 @@ export class AuthService {
     });
   }
 
-  private async sendVerificationCodeQuietly(email: string, context: RequestContext) {
+  private async sendVerificationCodeQuietly(
+    accountId: string,
+    email: string,
+    context: RequestContext,
+  ) {
     try {
       await this.otp.request({
         channel: 'EMAIL',
         recipient: email,
         purpose: 'EMAIL_VERIFICATION',
         ipAddress: context.ipAddress,
+        accountId,
       });
     } catch (error) {
       // Un code envoyé il y a moins d'une minute reste valable : la limite n'empêche pas la connexion.

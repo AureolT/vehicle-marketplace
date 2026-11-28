@@ -77,6 +77,8 @@ quand un service d'e-mails sera branché.
 
 ### QA
 - [ ] 1.7 Tests de bout en bout (Playwright) et revue de sécurité
+  - [x] Tests de bout en bout dans un navigateur (Playwright, 6 parcours, job CI)
+  - [ ] Revue de sécurité de la phase 1 (documentation/SECURITE.md)
 
 ### Clôture de la phase 1
 - [ ] 1.8 Fusion develop → main et tag v0.1.0
@@ -187,6 +189,10 @@ quand un service d'e-mails sera branché.
 | 1.6d | feature/frontend-signup-intent | feat(backend): welcome page for new Google accounts and invitation link in SMS |
 | 1.6d | feature/frontend-signup-intent | feat(frontend): ask what new users want to do after direct signup |
 | 1.6d | develop | Merge pull request #22 (feature/frontend-signup-intent → develop) |
+| 1.7 | feature/devops-playwright | feat(backend): test-only outbox providers for SMS and email |
+| 1.7 | feature/devops-playwright | fix(frontend): avoid a second phone form on the profile page |
+| 1.7 | feature/devops-playwright | test: add browser end-to-end tests with Playwright |
+| 1.7 | develop | Merge pull request #23 (feature/devops-playwright → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -221,5 +227,6 @@ quand un service d'e-mails sera branché.
 | 2026-11-27 | 1.6b | Fichiers supprimés sur le PC hors de toute commande du projet (`gh.exe`, lanceurs `.cmd` de node_modules, un fichier de Prisma, `backend/.env`, `frontend/.env.local`) ; rien dans la corbeille, rien dans Defender | Dépendances réinstallées (`pnpm install --force`), `gh` réinstallé (winget), fichiers .env recréés depuis les modèles (nouvel OTP_SECRET, identifiants Google remis par l'utilisateur). Cause à identifier (logiciel de nettoyage ?) |
 | 2026-11-27 | 1.6d | `nest start --watch` plante sous Windows au redémarrage (`taskkill` de l’ancien processus échoue) | Relance manuelle de l’API ; sans effet sur le code |
 | 2026-11-27 | 1.6d | Session refusée tant que l’e-mail n’est pas confirmé : un compte Google existant à l’adresse non confirmée aurait tourné en boucle | Connexion Google : confirme l’adresse si c’est celle attestée par Google ; sinon renvoi vers la connexion (`email-non-confirme`) |
+| 2026-11-28 | 1.7 | Next.js (cacheComponents) garde la page précédente masquée dans le document : deux champs « mot de passe » coexistent après une redirection | Sélecteurs Playwright par rôle et nom accessible (éléments masqués ignorés) |
 
 En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

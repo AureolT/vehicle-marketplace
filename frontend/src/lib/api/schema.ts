@@ -806,6 +806,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agencies/{id}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulter la vérification de l’agence
+         * @description Rôle d’agence requis : titulaire ou gérant. Statut de l’agence, de la pièce d’identité du titulaire et du dernier dossier déposé.
+         */
+        get: operations["AgencyVerificationController_get_v1"];
+        put?: never;
+        /**
+         * Déposer le dossier de l’agence
+         * @description Rôle d’agence requis : titulaire. RCCM et IFU, envoyés au préalable par `POST /files` (usage AGENCY_DOCUMENT). La pièce d’identité du titulaire doit être déposée avant (403 avec `code: IDENTITY_NOT_VERIFIED` sinon) ; elle doit être validée pour que l’agence le soit. 400 si une pièce manque ; 409 si un dossier est en cours d’examen ou si l’agence est déjà vérifiée.
+         */
+        post: operations["AgencyVerificationController_submit_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1387,6 +1411,31 @@ export interface components {
                  * @enum {string}
                  */
                 role: "FRONT" | "BACK";
+                /**
+                 * Format: uuid
+                 * @description Fichier envoyé au préalable par `POST /files`
+                 */
+                fileId: string;
+            }[];
+        };
+        AgencyVerification: {
+            /** @enum {string} */
+            agencyStatus: "PENDING_VERIFICATION" | "VERIFIED" | "SUSPENDED";
+            /**
+             * @description Statut de la pièce d’identité du titulaire actuel
+             * @enum {string}
+             */
+            ownerIdentityStatus: "NONE" | "PENDING" | "VERIFIED" | "REJECTED" | "EXPIRED";
+            /** @description Dernier dossier d’agence déposé, avec la décision et son motif */
+            latestRequest: components["schemas"]["VerificationRequest"] | null;
+        };
+        SubmitAgencyVerification: {
+            documents: {
+                /**
+                 * @description RCCM : registre du commerce ; IFU : identifiant fiscal. Fichiers envoyés avec l’usage AGENCY_DOCUMENT
+                 * @enum {string}
+                 */
+                role: "RCCM" | "IFU";
                 /**
                  * Format: uuid
                  * @description Fichier envoyé au préalable par `POST /files`
@@ -3575,6 +3624,137 @@ export interface operations {
             };
             /** @description Ressource introuvable */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AgencyVerificationController_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de l’agence */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État de la vérification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyVerification"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AgencyVerificationController_submit_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de l’agence */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitAgencyVerification"];
+            };
+        };
+        responses: {
+            /** @description Dossier en attente d’examen */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationRequest"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

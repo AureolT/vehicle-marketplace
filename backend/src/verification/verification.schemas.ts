@@ -115,3 +115,31 @@ export const verificationIdParamSchema = z.uuid('identifiant invalide');
 
 export type SubmitIdentity = z.output<typeof submitIdentitySchema>;
 export type SubmitDriverLicense = z.output<typeof submitDriverLicenseSchema>;
+
+export const submitAgencyVerificationSchema = z
+  .object({
+    documents: z
+      .array(
+        documentSchema(
+          ['RCCM', 'IFU'],
+          'RCCM : registre du commerce ; IFU : identifiant fiscal. Fichiers envoyés avec l’usage AGENCY_DOCUMENT',
+        ),
+      )
+      .min(1)
+      .max(2),
+  })
+  .meta({ id: 'SubmitAgencyVerification' });
+
+export const agencyVerificationSchema = z
+  .object({
+    agencyStatus: z.enum(['PENDING_VERIFICATION', 'VERIFIED', 'SUSPENDED']),
+    ownerIdentityStatus: z
+      .enum(['NONE', 'PENDING', 'VERIFIED', 'REJECTED', 'EXPIRED'])
+      .meta({ description: 'Statut de la pièce d’identité du titulaire actuel' }),
+    latestRequest: verificationRequestSchema.nullable().meta({
+      description: 'Dernier dossier d’agence déposé, avec la décision et son motif',
+    }),
+  })
+  .meta({ id: 'AgencyVerification' });
+
+export type SubmitAgencyVerification = z.output<typeof submitAgencyVerificationSchema>;

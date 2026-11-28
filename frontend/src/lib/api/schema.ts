@@ -726,6 +726,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/verification/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulter l’état de mes vérifications
+         * @description Statut de la pièce d’identité et du permis de conduire du compte connecté.
+         */
+        get: operations["VerificationController_me_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/verification/identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer ma pièce d’identité
+         * @description Dépose un dossier d’identité (carte d’identité, CIP ou passeport, avec un selfie), examiné ensuite par un administrateur. Les fichiers sont envoyés au préalable par `POST /files`. Erreurs : 400 si une pièce manque, si un fichier n’appartient pas au compte ou n’a pas été envoyé pour cet usage, ou si la pièce est expirée ; 409 si un dossier est déjà en cours d’examen ou si la pièce est déjà vérifiée.
+         */
+        post: operations["VerificationController_submitIdentity_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/verification/driver-license": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer mon permis de conduire
+         * @description Dépose un dossier de permis (béninois ou international), examiné ensuite par un administrateur. Les fichiers sont envoyés au préalable par `POST /files`. Erreurs : 400 si une pièce manque, si un fichier n’appartient pas au compte ou n’a pas été envoyé pour cet usage, ou si la pièce est expirée ; 409 si un dossier est déjà en cours d’examen ou si la pièce est déjà vérifiée.
+         */
+        post: operations["VerificationController_submitDriverLicense_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/verification/requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulter un de mes dossiers
+         * @description Détail d’un dossier déposé par le compte connecté, avec la décision et son motif.
+         */
+        get: operations["VerificationController_findOne_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1186,6 +1266,133 @@ export interface components {
             url: string;
             /** Format: date-time */
             urlExpiresAt: string;
+        };
+        MyVerification: {
+            identity: components["schemas"]["PersonVerificationStatus"];
+            driverLicense: {
+                /**
+                 * @description NONE : aucun dossier ; PENDING : en cours d’examen ; VERIFIED : vérifiée ; REJECTED : dernier dossier refusé ; EXPIRED : pièce expirée, à renouveler
+                 * @enum {string}
+                 */
+                status: "NONE" | "PENDING" | "VERIFIED" | "REJECTED" | "EXPIRED";
+                /**
+                 * Format: uuid
+                 * @description Dossier qui détermine le statut
+                 */
+                requestId: string | null;
+                /** Format: date */
+                documentExpiresOn: string | null;
+                /**
+                 * @description UNREADABLE : illisible ; EXPIRED : pièce expirée ; SELFIE_MISMATCH : le selfie ne correspond pas ; INCOMPLETE : dossier incomplet ; DOCUMENT_NOT_ACCEPTED : pièce non acceptée ; OTHER : autre (voir la précision)
+                 * @enum {string|null}
+                 */
+                rejectionReason: "UNREADABLE" | "EXPIRED" | "SELFIE_MISMATCH" | "INCOMPLETE" | "DOCUMENT_NOT_ACCEPTED" | "OTHER" | null;
+                reviewerNote: string | null;
+            };
+        };
+        PersonVerificationStatus: {
+            /**
+             * @description NONE : aucun dossier ; PENDING : en cours d’examen ; VERIFIED : vérifiée ; REJECTED : dernier dossier refusé ; EXPIRED : pièce expirée, à renouveler
+             * @enum {string}
+             */
+            status: "NONE" | "PENDING" | "VERIFIED" | "REJECTED" | "EXPIRED";
+            /**
+             * Format: uuid
+             * @description Dossier qui détermine le statut
+             */
+            requestId: string | null;
+            /** Format: date */
+            documentExpiresOn: string | null;
+            /**
+             * @description UNREADABLE : illisible ; EXPIRED : pièce expirée ; SELFIE_MISMATCH : le selfie ne correspond pas ; INCOMPLETE : dossier incomplet ; DOCUMENT_NOT_ACCEPTED : pièce non acceptée ; OTHER : autre (voir la précision)
+             * @enum {string|null}
+             */
+            rejectionReason: "UNREADABLE" | "EXPIRED" | "SELFIE_MISMATCH" | "INCOMPLETE" | "DOCUMENT_NOT_ACCEPTED" | "OTHER" | null;
+            reviewerNote: string | null;
+        };
+        SubmitIdentityVerification: {
+            /**
+             * @description NATIONAL_ID_CARD et CIP : recto, verso et selfie ; PASSPORT : page photo (FRONT) et selfie
+             * @enum {string}
+             */
+            documentType: "NATIONAL_ID_CARD" | "CIP" | "PASSPORT";
+            /**
+             * Format: date
+             * @description Date d’expiration inscrite sur la pièce
+             * @example 2031-05-14
+             */
+            documentExpiresOn: string;
+            documents: {
+                /**
+                 * @description FRONT et BACK : fichiers envoyés avec l’usage IDENTITY_DOCUMENT ; SELFIE : usage SELFIE
+                 * @enum {string}
+                 */
+                role: "FRONT" | "BACK" | "SELFIE";
+                /**
+                 * Format: uuid
+                 * @description Fichier envoyé au préalable par `POST /files`
+                 */
+                fileId: string;
+            }[];
+        };
+        VerificationRequest: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "IDENTITY" | "DRIVER_LICENSE" | "AGENCY";
+            /**
+             * @description PENDING : en attente d’examen ; APPROVED : validé ; REJECTED : refusé
+             * @enum {string}
+             */
+            status: "PENDING" | "APPROVED" | "REJECTED";
+            /** Format: uuid */
+            agencyId: string | null;
+            /** @enum {string|null} */
+            documentType: "NATIONAL_ID_CARD" | "CIP" | "PASSPORT" | "BENIN_DRIVER_LICENSE" | "INTERNATIONAL_DRIVER_LICENSE" | null;
+            /** Format: date */
+            documentExpiresOn: string | null;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            /**
+             * @description UNREADABLE : illisible ; EXPIRED : pièce expirée ; SELFIE_MISMATCH : le selfie ne correspond pas ; INCOMPLETE : dossier incomplet ; DOCUMENT_NOT_ACCEPTED : pièce non acceptée ; OTHER : autre (voir la précision)
+             * @enum {string|null}
+             */
+            rejectionReason: "UNREADABLE" | "EXPIRED" | "SELFIE_MISMATCH" | "INCOMPLETE" | "DOCUMENT_NOT_ACCEPTED" | "OTHER" | null;
+            /** @description Message de l’administrateur à la personne */
+            reviewerNote: string | null;
+            documents: {
+                /** @enum {string} */
+                role: "FRONT" | "BACK" | "SELFIE" | "RCCM" | "IFU";
+                /** Format: uuid */
+                fileId: string;
+            }[];
+        };
+        SubmitDriverLicenseVerification: {
+            /**
+             * @description BENIN_DRIVER_LICENSE : recto et verso ; INTERNATIONAL_DRIVER_LICENSE : recto, verso facultatif
+             * @enum {string}
+             */
+            documentType: "BENIN_DRIVER_LICENSE" | "INTERNATIONAL_DRIVER_LICENSE";
+            /**
+             * Format: date
+             * @description Date d’expiration inscrite sur la pièce
+             * @example 2031-05-14
+             */
+            documentExpiresOn: string;
+            documents: {
+                /**
+                 * @description Fichiers envoyés avec l’usage DRIVER_LICENSE
+                 * @enum {string}
+                 */
+                role: "FRONT" | "BACK";
+                /**
+                 * Format: uuid
+                 * @description Fichier envoyé au préalable par `POST /files`
+                 */
+                fileId: string;
+            }[];
         };
         /**
          * @example {
@@ -3165,6 +3372,187 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoredFileWithUrl"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VerificationController_me_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Statuts de vérification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyVerification"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VerificationController_submitIdentity_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitIdentityVerification"];
+            };
+        };
+        responses: {
+            /** @description Dossier en attente d’examen */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationRequest"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VerificationController_submitDriverLicense_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitDriverLicenseVerification"];
+            };
+        };
+        responses: {
+            /** @description Dossier en attente d’examen */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationRequest"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VerificationController_findOne_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dossier */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationRequest"];
                 };
             };
             /** @description Requête invalide */

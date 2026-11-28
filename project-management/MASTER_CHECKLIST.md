@@ -92,7 +92,7 @@ publication pour une agence ; pièces conservées tant que le compte existe, sup
 fermeture ou à la demande (à valider juridiquement, APDP).
 
 - [x] 2.1 Stockage des fichiers privés (S3 / RustFS), contrôle du contenu, lien de lecture temporaire
-- [ ] 2.2 Données de vérification (dossiers, pièces, statuts, motifs, audit)
+- [x] 2.2 Données de vérification (dossiers, pièces, statuts, motifs, audit)
 - [ ] 2.3 Vérification d'une personne (pièce d'identité, selfie, permis)
 - [ ] 2.4 Vérification d'une agence (RCCM, IFU, pièce du titulaire)
 - [ ] 2.5 Espace administrateur (file des dossiers, validation, refus motivé)
@@ -216,6 +216,9 @@ fermeture ou à la demande (à valider juridiquement, APDP).
 | 2.1 | feature/backend-file-storage | feat(backend): private file storage with content checks and signed links |
 | 2.1 | feature/backend-file-storage | docs: describe private file storage |
 | 2.1 | develop | Merge pull request #25 (feature/backend-file-storage → develop) |
+| 2.2 | feature/backend-verification-data | feat(backend): verification requests with documents, decisions and status |
+| 2.2 | feature/backend-verification-data | docs: describe identity and agency verification |
+| 2.2 | develop | Merge pull request #26 (feature/backend-verification-data → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

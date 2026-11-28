@@ -142,5 +142,9 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
 - **2.1 — Stockage des fichiers privés** ✅ : envoi des pièces par l'API (8 Mo au maximum, type vérifié
   d'après le contenu, 30 envois par heure), rangement privé sans nom d'origine, lien de lecture valable
   5 minutes réservé au propriétaire ; décrit dans [`documentation/FICHIERS.md`](../documentation/FICHIERS.md).
+- **2.2 — Données de vérification** ✅ : dossiers d'identité, de permis et d'agence avec leurs pièces, un seul
+  dossier en attente à la fois, décision unique et motivée (jamais par le demandeur), historique conservé,
+  statut déduit des dossiers, agence vérifiée à la validation ; règles protégées aussi par la base et décrites
+  dans [`documentation/VERIFICATION.md`](../documentation/VERIFICATION.md). Pas encore d'écran ni de route.
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

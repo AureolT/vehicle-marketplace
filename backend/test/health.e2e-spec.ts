@@ -47,6 +47,18 @@ describe('GET /api/v1/health (e2e)', () => {
       });
     });
 
+    it('envoie les en-têtes de sécurité HTTP', async () => {
+      const res = await request(app.getHttpServer()).get('/api/v1/health').expect(200);
+      expect(res.headers).toMatchObject({
+        'x-content-type-options': 'nosniff',
+        'x-frame-options': 'SAMEORIGIN',
+        'referrer-policy': 'no-referrer',
+        'cross-origin-resource-policy': 'same-origin',
+      });
+      expect(res.headers['strict-transport-security']).toMatch(/max-age=\d+/);
+      expect(res.headers['x-powered-by']).toBeUndefined();
+    });
+
     it("n'expose pas de route non versionnée", async () => {
       await request(app.getHttpServer()).get('/api/health').expect(404);
     });

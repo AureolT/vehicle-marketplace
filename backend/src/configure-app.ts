@@ -5,12 +5,16 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
 import type { Env } from './config/env.schema.js';
 import { setupSwagger } from './openapi/openapi.js';
 
 export function configureApp(app: INestApplication): INestApplication {
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
+  // L'API ne sert que du JSON (et Swagger en développement) : la politique de contenu (CSP) est
+  // portée par le site ; les autres en-têtes (nosniff, frame, référent, HSTS…) s'appliquent ici.
+  app.use(helmet({ contentSecurityPolicy: false }));
   app.use(cookieParser());
   app.useGlobalPipes(new StandardSchemaValidationPipe());
   app.enableShutdownHooks();

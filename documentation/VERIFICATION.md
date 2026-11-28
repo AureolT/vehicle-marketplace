@@ -1,0 +1,61 @@
+# Vérification des identités et des agences (KYC)
+
+La vérification est l'avantage principal de Dohoun : chaque locataire, propriétaire et agence est contrôlé
+par un administrateur à partir de pièces justificatives. Les fichiers eux-mêmes sont décrits dans
+[`FICHIERS.md`](FICHIERS.md) ; le modèle de données dans [`MODELE_DONNEES.md`](MODELE_DONNEES.md).
+
+## Dossiers
+
+| Dossier | Pièces acceptées | Fichiers attendus |
+|---|---|---|
+| Identité | Carte d'identité, CIP | Recto, verso, selfie |
+| Identité | Passeport | Page photo, selfie |
+| Permis | Permis béninois | Recto, verso |
+| Permis | Permis international | Recto (verso facultatif) |
+| Agence | RCCM et IFU | Un fichier pour chacun |
+
+Chaque fichier doit appartenir au demandeur et avoir été envoyé pour l'usage correspondant (une photo
+envoyée comme selfie ne peut pas servir de recto). Une pièce dont la date d'expiration est passée est
+refusée dès l'envoi.
+
+Quand exiger quoi (décisions de la phase 2) : identité et permis à la première réservation ; identité avant
+de publier un véhicule ; pour une agence, dossier d'agence validé et identité du titulaire vérifiée avant
+la publication.
+
+## Cycle de vie
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING : dossier envoyé
+    PENDING --> APPROVED : validé par un administrateur
+    PENDING --> REJECTED : refusé avec un motif
+    REJECTED --> [*] : nouveau dossier possible
+    APPROVED --> [*] : pièce expirée → nouveau dossier
+```
+
+- **Un seul dossier en attente** par personne et par type (identité, permis), ou par agence.
+- **Décision unique** : un dossier traité ne change plus. Deux administrateurs qui décident en même temps
+  ne peuvent pas aboutir tous les deux.
+- **Personne n'examine son propre dossier**, même un administrateur.
+- **Refus motivé** : illisible, pièce expirée, selfie qui ne correspond pas, dossier incomplet, pièce non
+  acceptée, ou autre (précision obligatoire). Le message libre (500 caractères) est montré à la personne.
+- **Historique** : un dossier refusé reste enregistré ; la personne en dépose un nouveau.
+- **Agence** : la validation de son dossier fait passer l'agence de « en attente de vérification » à
+  « vérifiée ».
+- Chaque envoi et chaque décision est inscrit au journal d'audit (`verification.submitted`,
+  `verification.approved`, `verification.rejected`).
+
+## Statut d'une personne
+
+Le statut n'est pas recopié ailleurs : il est déduit des dossiers à chaque lecture, pour le type demandé.
+
+| Statut | Signification |
+|---|---|
+| `VERIFIED` | Un dossier validé dont la pièce n'est pas expirée |
+| `PENDING` | Un dossier en attente d'examen |
+| `REJECTED` | Le dernier dossier a été refusé (motif affiché) |
+| `EXPIRED` | La pièce validée a expiré : un nouveau dossier est nécessaire |
+| `NONE` | Aucun dossier |
+
+Les routes de l'API (envoi par la personne, par le titulaire d'une agence, file d'examen des
+administrateurs) arrivent avec les tâches 2.3 à 2.5 et seront documentées dans Swagger.

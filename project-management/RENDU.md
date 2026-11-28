@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-28 (tâche 1.6d — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-11-28 (tâche 1.7 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -132,6 +132,9 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   seulement quand il sert (agence, propriétaire, invitation) ; champ téléphone avec indicatif (+229) et chiffres
   uniquement ; mot de passe oublié par e-mail ou SMS ; changement d'e-mail par code ; menu et badges selon les
   rôles ; « Que souhaitez-vous faire ? » après une inscription directe ; notifications en haut de l'écran.
-- À venir : tests de bout en bout et revue de sécurité (1.7), version v0.1.0 (1.8).
+- **1.7 — Tests de bout en bout et revue de sécurité** ✅ : six parcours rejoués dans un vrai navigateur
+  (Chromium) à chaque PR ; revue de sécurité ([`documentation/SECURITE.md`](../documentation/SECURITE.md)) avec
+  plafonds d'envoi de SMS par compte et en-têtes de sécurité HTTP sur l'API et le site.
+- À venir : version v0.1.0 (1.8).
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

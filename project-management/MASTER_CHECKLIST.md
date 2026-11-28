@@ -1,6 +1,6 @@
 # MASTER CHECKLIST
 
-Dernière mise à jour : tâche 1.6d
+Dernière mise à jour : tâche 1.7
 
 ## PHASE 0 — INITIALISATION
 
@@ -76,9 +76,9 @@ quand un service d'e-mails sera branché.
 - [ ] Plus tard : vérification de l'e-mail par lien et rattachement de Google depuis le compte
 
 ### QA
-- [ ] 1.7 Tests de bout en bout (Playwright) et revue de sécurité
+- [x] 1.7 Tests de bout en bout (Playwright) et revue de sécurité
   - [x] Tests de bout en bout dans un navigateur (Playwright, 6 parcours, job CI)
-  - [ ] Revue de sécurité de la phase 1 (documentation/SECURITE.md)
+  - [x] Revue de sécurité de la phase 1 (documentation/SECURITE.md) : plafonds par compte, en-têtes HTTP
 
 ### Clôture de la phase 1
 - [ ] 1.8 Fusion develop → main et tag v0.1.0
@@ -193,6 +193,10 @@ quand un service d'e-mails sera branché.
 | 1.7 | feature/devops-playwright | fix(frontend): avoid a second phone form on the profile page |
 | 1.7 | feature/devops-playwright | test: add browser end-to-end tests with Playwright |
 | 1.7 | develop | Merge pull request #23 (feature/devops-playwright → develop) |
+| 1.7 | feature/backend-security-review | feat(backend): cap verification codes per account and invitations per user |
+| 1.7 | feature/backend-security-review | feat: add HTTP security headers to the API and the site |
+| 1.7 | feature/backend-security-review | docs: phase 1 security review |
+| 1.7 | develop | Merge pull request #24 (feature/backend-security-review → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

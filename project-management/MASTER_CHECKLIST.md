@@ -93,7 +93,7 @@ fermeture ou à la demande (à valider juridiquement, APDP).
 
 - [x] 2.1 Stockage des fichiers privés (S3 / RustFS), contrôle du contenu, lien de lecture temporaire
 - [x] 2.2 Données de vérification (dossiers, pièces, statuts, motifs, audit)
-- [ ] 2.3 Vérification d'une personne (pièce d'identité, selfie, permis)
+- [x] 2.3 Vérification d'une personne (pièce d'identité, selfie, permis)
 - [ ] 2.4 Vérification d'une agence (RCCM, IFU, pièce du titulaire)
 - [ ] 2.5 Espace administrateur (file des dossiers, validation, refus motivé)
 - [ ] 2.6 Écrans du site (envoi depuis le téléphone, statut, badges)
@@ -219,6 +219,9 @@ fermeture ou à la demande (à valider juridiquement, APDP).
 | 2.2 | feature/backend-verification-data | feat(backend): verification requests with documents, decisions and status |
 | 2.2 | feature/backend-verification-data | docs: describe identity and agency verification |
 | 2.2 | develop | Merge pull request #26 (feature/backend-verification-data → develop) |
+| 2.3 | feature/backend-person-verification | feat(backend): identity and driver license verification routes |
+| 2.3 | feature/backend-person-verification | docs: document person verification routes |
+| 2.3 | develop | Merge pull request #27 (feature/backend-person-verification → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

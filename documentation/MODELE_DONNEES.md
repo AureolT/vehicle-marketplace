@@ -106,6 +106,26 @@ erDiagram
 - Un seul titulaire (`OWNER`) par agence (index unique partiel `agency_members_single_owner`) ; un membre peut cumuler les rôles titulaire et gérant.
 - Une agence n'est pas supprimée avec le compte de son créateur. Règles métier : [`AGENCES.md`](AGENCES.md).
 
+## Fichiers privés (phase 2)
+
+```mermaid
+erDiagram
+    users ||--o{ stored_files : "possède"
+    stored_files {
+        uuid id PK
+        uuid owner_id FK
+        enum purpose "IDENTITY_DOCUMENT | SELFIE | DRIVER_LICENSE | AGENCY_DOCUMENT"
+        varchar content_type "déduit du contenu"
+        int size "8 Mo maximum"
+        char sha256
+        varchar storage_key UK "private/<compte>/<aléatoire>"
+        timestamptz created_at
+    }
+```
+
+Le contenu est dans le stockage S3 privé ; la base n'en garde que la description. Règles :
+[`FICHIERS.md`](FICHIERS.md).
+
 ## Règles
 
 - **Identifiants** : UUID v7, générés par l'application (uniques et triés dans le temps).

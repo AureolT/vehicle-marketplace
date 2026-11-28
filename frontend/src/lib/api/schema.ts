@@ -686,6 +686,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer un fichier privé
+         * @description Pièce justificative stockée en privé. Le type est vérifié sur le contenu du fichier (JPEG, PNG, WebP ou PDF ; photo seulement pour un selfie). 8 Mo maximum (413), 30 envois par heure et par compte (429).
+         */
+        post: operations["FilesController_upload_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulter un de mes fichiers
+         * @description Renvoie un lien de lecture signé, valable 5 minutes. Réservé au propriétaire du fichier.
+         */
+        get: operations["FilesController_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1093,6 +1133,59 @@ export interface components {
              * @example 482915
              */
             code: string;
+        };
+        UploadFileFields: {
+            /**
+             * @description IDENTITY_DOCUMENT : pièce d’identité ; SELFIE : photo du visage ; DRIVER_LICENSE : permis ; AGENCY_DOCUMENT : RCCM, IFU…
+             * @enum {string}
+             */
+            purpose: "IDENTITY_DOCUMENT" | "SELFIE" | "DRIVER_LICENSE" | "AGENCY_DOCUMENT";
+        };
+        StoredFile: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description IDENTITY_DOCUMENT : pièce d’identité ; SELFIE : photo du visage ; DRIVER_LICENSE : permis ; AGENCY_DOCUMENT : RCCM, IFU…
+             * @enum {string}
+             */
+            purpose: "IDENTITY_DOCUMENT" | "SELFIE" | "DRIVER_LICENSE" | "AGENCY_DOCUMENT";
+            /**
+             * @description Type réel, déduit du contenu du fichier
+             * @enum {string}
+             */
+            contentType: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+            /**
+             * @description Taille en octets
+             * @example 482915
+             */
+            size: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        StoredFileWithUrl: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description IDENTITY_DOCUMENT : pièce d’identité ; SELFIE : photo du visage ; DRIVER_LICENSE : permis ; AGENCY_DOCUMENT : RCCM, IFU…
+             * @enum {string}
+             */
+            purpose: "IDENTITY_DOCUMENT" | "SELFIE" | "DRIVER_LICENSE" | "AGENCY_DOCUMENT";
+            /**
+             * @description Type réel, déduit du contenu du fichier
+             * @enum {string}
+             */
+            contentType: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+            /**
+             * @description Taille en octets
+             * @example 482915
+             */
+            size: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Lien de lecture signé, valable 5 minutes */
+            url: string;
+            /** Format: date-time */
+            urlExpiresAt: string;
         };
         /**
          * @example {
@@ -2975,6 +3068,116 @@ export interface operations {
             };
             /** @description Accès refusé */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    FilesController_upload_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UploadFileFields"];
+            };
+        };
+        responses: {
+            /** @description Fichier enregistré */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredFile"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Fichier trop volumineux */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    FilesController_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du fichier */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichier et lien de lecture */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredFileWithUrl"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

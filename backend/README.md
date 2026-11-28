@@ -64,6 +64,11 @@ invalide, l'API refuse de démarrer et liste les erreurs.
 | `EMAIL_PROVIDER` | non       | `console`     | Fournisseur d'e-mails ; `console` affiche les e-mails dans les logs et est interdit en production |
 | `FRONTEND_URL` | non         | `http://localhost:3000` | Application web (redirections après la connexion Google) |
 | `TRUST_PROXY`  | non         | `0`           | Intermédiaires de confiance devant l'API : `1` en production (Next.js relaie l'en-tête du serveur frontal sans y ajouter d'entrée) ; une valeur trop haute permet de falsifier l'IP |
+| `STORAGE_PROVIDER` | non     | `s3`          | Stockage des fichiers privés ; `memory` réservé aux tests |
+| `S3_ENDPOINT` | non        | —             | Service compatible S3 (RustFS local : `http://127.0.0.1:9000`) |
+| `S3_REGION`   | non        | `us-east-1`   | Région S3 |
+| `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | avec `s3` | — | Bucket privé et accès (voir `documentation/FICHIERS.md`) |
+| `S3_FORCE_PATH_STYLE` | non | `true`         | Adressage par chemin (RustFS et la plupart des services S3) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | non | — | Connexion Google : les trois ou aucune |
 
 Fichier chargé : `.env`, ou `.env.test` quand `NODE_ENV=test` (cas de Vitest).

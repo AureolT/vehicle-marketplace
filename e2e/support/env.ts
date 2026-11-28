@@ -49,6 +49,7 @@ export function backendEnv() {
     OTP_SECRET: required('OTP_SECRET'),
     SMS_PROVIDER: 'outbox',
     EMAIL_PROVIDER: 'outbox',
+    STORAGE_PROVIDER: 'memory',
     OUTBOX_DIR,
     FRONTEND_URL: SITE_URL,
     TRUST_PROXY: '1',

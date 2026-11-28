@@ -10,6 +10,13 @@ const rawEnvSchema = z.object({
   SMS_PROVIDER: z.enum(['console', 'outbox']).default('console'),
   EMAIL_PROVIDER: z.enum(['console', 'outbox']).default('console'),
   OUTBOX_DIR: z.string().min(1).optional(),
+  STORAGE_PROVIDER: z.enum(['s3', 'memory']).default('s3'),
+  S3_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+  S3_REGION: z.string().min(1).default('us-east-1'),
+  S3_BUCKET: z.string().min(3).optional(),
+  S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+  S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  S3_FORCE_PATH_STYLE: z.stringbool().default(true),
   FRONTEND_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
@@ -38,6 +45,24 @@ export const envSchema = rawEnvSchema
     message: 'le fournisseur « console » est interdit en production',
   })
   .superRefine((env, ctx) => {
+    if (env.STORAGE_PROVIDER === 'memory' && env.NODE_ENV !== 'test') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STORAGE_PROVIDER'],
+        message: 'le stockage « memory » est réservé aux tests (NODE_ENV=test)',
+      });
+    }
+    if (env.STORAGE_PROVIDER === 's3') {
+      for (const key of ['S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'obligatoire avec le stockage « s3 »',
+          });
+        }
+      }
+    }
     for (const key of ['SMS_PROVIDER', 'EMAIL_PROVIDER'] as const) {
       if (env[key] !== 'outbox') continue;
       if (env.NODE_ENV !== 'test') {

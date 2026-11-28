@@ -65,6 +65,7 @@ model User {
   sessions   Session[]
   identities AuthIdentity[]
   agencies   AgencyMember[]
+  files      StoredFile[]
 
   @@map("users")
 }
@@ -194,4 +195,27 @@ model AuditEvent {
   @@index([actorId, createdAt])
   @@index([action, createdAt])
   @@map("audit_events")
+}
+
+enum FilePurpose {
+  IDENTITY_DOCUMENT
+  SELFIE
+  DRIVER_LICENSE
+  AGENCY_DOCUMENT
+}
+
+model StoredFile {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  ownerId     String      @map("owner_id") @db.Uuid
+  purpose     FilePurpose
+  contentType String      @map("content_type") @db.VarChar(100)
+  size        Int
+  sha256      String      @db.Char(64)
+  storageKey  String      @unique @map("storage_key") @db.VarChar(255)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, createdAt])
+  @@map("stored_files")
 }

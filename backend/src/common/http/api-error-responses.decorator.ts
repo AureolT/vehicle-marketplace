@@ -8,6 +8,7 @@ const descriptions: Record<number, string> = {
   403: 'Accès refusé',
   404: 'Ressource introuvable',
   409: 'Conflit avec l’état actuel de la ressource',
+  413: 'Fichier trop volumineux',
   422: 'Données invalides',
   429: 'Trop de requêtes',
   500: 'Erreur interne du serveur',

@@ -6,6 +6,9 @@ const validEnv = {
   DATABASE_URL: 'postgresql://user:pass@127.0.0.1:5432/db?schema=public',
   REDIS_URL: 'redis://:secret@127.0.0.1:6379/1',
   OTP_SECRET: 'x'.repeat(32),
+  S3_BUCKET: 'fichiers-test',
+  S3_ACCESS_KEY_ID: 'acces',
+  S3_SECRET_ACCESS_KEY: 'secret',
 };
 
 const rawDefaults = {
@@ -15,6 +18,9 @@ const rawDefaults = {
   OTP_SECRET: validEnv.OTP_SECRET,
   SMS_PROVIDER: 'console' as const,
   EMAIL_PROVIDER: 'console' as const,
+  STORAGE_PROVIDER: 's3' as const,
+  S3_REGION: 'us-east-1',
+  S3_FORCE_PATH_STYLE: true,
   FRONTEND_URL: 'http://localhost:3000',
   TRUST_PROXY: 0,
 };
@@ -27,6 +33,9 @@ describe('validateEnv', () => {
       SWAGGER_ENABLED: true,
       SMS_PROVIDER: 'console',
       EMAIL_PROVIDER: 'console',
+      STORAGE_PROVIDER: 's3',
+      S3_REGION: 'us-east-1',
+      S3_FORCE_PATH_STYLE: true,
       FRONTEND_URL: 'http://localhost:3000',
       TRUST_PROXY: 0,
     });
@@ -63,6 +72,19 @@ describe('validateEnv', () => {
     ['EMAIL_PROVIDER', { EMAIL_PROVIDER: 'inconnu' }],
   ])('refuse une valeur invalide pour %s', (name, override) => {
     expect(() => validateEnv({ ...validEnv, ...override })).toThrow(new RegExp(name));
+  });
+
+  it('exige les accès S3, et réserve le stockage en mémoire aux tests', () => {
+    const { S3_BUCKET: _bucket, ...withoutBucket } = validEnv;
+    expect(() => validateEnv(withoutBucket)).toThrow(
+      /S3_BUCKET: obligatoire avec le stockage « s3 »/,
+    );
+    expect(validateEnv({ ...withoutBucket, STORAGE_PROVIDER: 'memory' }).STORAGE_PROVIDER).toBe(
+      'memory',
+    );
+    expect(() =>
+      validateEnv({ ...validEnv, NODE_ENV: 'development', STORAGE_PROVIDER: 'memory' }),
+    ).toThrow(/STORAGE_PROVIDER: le stockage « memory » est réservé aux tests/);
   });
 
   it('réserve la boîte de test aux tests, avec un dossier', () => {

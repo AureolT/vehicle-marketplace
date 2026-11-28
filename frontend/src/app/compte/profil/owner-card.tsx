@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { PhoneSetup } from '@/components/account/phone-setup';
 import { FormAlert } from '@/components/ui/form-alert';
 import { useToast } from '@/components/ui/toast';
 import { api, call } from '@/lib/api/client';
@@ -41,12 +40,13 @@ export function OwnerCard() {
       {isOwner ? (
         <FormAlert tone="success">Vous êtes propriétaire.</FormAlert>
       ) : !user.phoneVerified ? (
-        <>
-          <p className="text-small text-secondary">
-            Les locataires doivent pouvoir vous joindre : vérifiez d’abord votre numéro de mobile.
-          </p>
-          <PhoneSetup />
-        </>
+        <p className="text-small text-secondary">
+          Les locataires doivent pouvoir vous joindre : vérifiez d’abord votre numéro de mobile{' '}
+          <a href="#telephone" className="font-medium text-brand underline underline-offset-4">
+            dans l’encart Téléphone
+          </a>
+          .
+        </p>
       ) : (
         <Button
           variant="accent"

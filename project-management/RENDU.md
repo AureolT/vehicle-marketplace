@@ -149,5 +149,8 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
 - **2.3 — Vérification d'une personne** ✅ : routes de l'API pour envoyer sa pièce d'identité (carte, CIP ou
   passeport, avec selfie) et son permis (béninois ou international), suivre leur statut et voir le motif d'un
   refus ; date d'expiration de la pièce obligatoire. Les écrans du site viendront en 2.6.
+- **2.4 — Vérification d'une agence** ✅ : le titulaire dépose le RCCM et l'IFU après sa propre pièce
+  d'identité ; titulaire et gérant suivent l'état de la vérification ; l'agence n'est validée qu'une fois
+  l'identité du titulaire vérifiée.
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

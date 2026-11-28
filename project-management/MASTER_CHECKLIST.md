@@ -83,6 +83,22 @@ quand un service d'e-mails sera branché.
 ### Clôture de la phase 1
 - [ ] 1.8 Fusion develop → main et tag v0.1.0
 
+## PHASE 2 — VÉRIFICATION (KYC)
+
+Décisions : selfie vérifié manuellement par un administrateur (service automatique plus tard) ; pièces
+acceptées : carte d'identité ou CIP, passeport ; permis béninois ou international ; identité et permis
+exigés à la première réservation, identité avant de publier un véhicule, dossier complet avant la
+publication pour une agence ; pièces conservées tant que le compte existe, supprimées un an après sa
+fermeture ou à la demande (à valider juridiquement, APDP).
+
+- [x] 2.1 Stockage des fichiers privés (S3 / RustFS), contrôle du contenu, lien de lecture temporaire
+- [ ] 2.2 Données de vérification (dossiers, pièces, statuts, motifs, audit)
+- [ ] 2.3 Vérification d'une personne (pièce d'identité, selfie, permis)
+- [ ] 2.4 Vérification d'une agence (RCCM, IFU, pièce du titulaire)
+- [ ] 2.5 Espace administrateur (file des dossiers, validation, refus motivé)
+- [ ] 2.6 Écrans du site (envoi depuis le téléphone, statut, badges)
+- [ ] 2.7 Notification des décisions, tests, documentation, version v0.2.0
+
 ## Journal des commits
 | Tâche | Branche | Message |
 |-------|---------|---------|
@@ -197,6 +213,9 @@ quand un service d'e-mails sera branché.
 | 1.7 | feature/backend-security-review | feat: add HTTP security headers to the API and the site |
 | 1.7 | feature/backend-security-review | docs: phase 1 security review |
 | 1.7 | develop | Merge pull request #24 (feature/backend-security-review → develop) |
+| 2.1 | feature/backend-file-storage | feat(backend): private file storage with content checks and signed links |
+| 2.1 | feature/backend-file-storage | docs: describe private file storage |
+| 2.1 | develop | Merge pull request #25 (feature/backend-file-storage → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

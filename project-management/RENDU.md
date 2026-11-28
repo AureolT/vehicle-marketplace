@@ -135,6 +135,12 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
 - **1.7 — Tests de bout en bout et revue de sécurité** ✅ : six parcours rejoués dans un vrai navigateur
   (Chromium) à chaque PR ; revue de sécurité ([`documentation/SECURITE.md`](../documentation/SECURITE.md)) avec
   plafonds d'envoi de SMS par compte et en-têtes de sécurité HTTP sur l'API et le site.
-- À venir : version v0.1.0 (1.8).
+- À venir : version v0.1.0 (1.8), en attente de l'accord pour `main`.
+
+### Phase 2 — Vérification (KYC)
+
+- **2.1 — Stockage des fichiers privés** ✅ : envoi des pièces par l'API (8 Mo au maximum, type vérifié
+  d'après le contenu, 30 envois par heure), rangement privé sans nom d'origine, lien de lecture valable
+  5 minutes réservé au propriétaire ; décrit dans [`documentation/FICHIERS.md`](../documentation/FICHIERS.md).
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

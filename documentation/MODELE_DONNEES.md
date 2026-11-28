@@ -126,6 +126,42 @@ erDiagram
 Le contenu est dans le stockage S3 privé ; la base n'en garde que la description. Règles :
 [`FICHIERS.md`](FICHIERS.md).
 
+## Dossiers de vérification (phase 2)
+
+```mermaid
+erDiagram
+    users ||--o{ verification_requests : "dépose"
+    users ||--o{ verification_requests : "examine"
+    agencies ||--o{ verification_requests : "concerne"
+    verification_requests ||--|{ verification_documents : "contient"
+    stored_files ||--o{ verification_documents : "sert de pièce"
+    verification_requests {
+        uuid id PK
+        enum kind "IDENTITY | DRIVER_LICENSE | AGENCY"
+        enum status "PENDING | APPROVED | REJECTED"
+        uuid applicant_id FK
+        uuid agency_id FK "dossier d'agence uniquement"
+        enum document_type "carte, CIP, passeport, permis ; vide pour une agence"
+        date document_expires_on
+        timestamptz submitted_at
+        uuid reviewed_by_id FK
+        timestamptz reviewed_at
+        enum rejection_reason
+        varchar reviewer_note "500 caractères"
+    }
+    verification_documents {
+        uuid request_id PK
+        enum role PK "FRONT | BACK | SELFIE | RCCM | IFU"
+        uuid file_id FK
+    }
+```
+
+Contraintes en base : type de pièce cohérent avec le type de dossier, agence renseignée seulement pour
+un dossier d'agence, date de décision si et seulement si le dossier est traité, motif si et seulement si
+il est refusé (précision obligatoire pour « autre »), un seul dossier en attente par personne et par type
+ou par agence. Un fichier utilisé dans un dossier ne peut pas être supprimé. Règles :
+[`VERIFICATION.md`](VERIFICATION.md).
+
 ## Règles
 
 - **Identifiants** : UUID v7, générés par l'application (uniques et triés dans le temps).

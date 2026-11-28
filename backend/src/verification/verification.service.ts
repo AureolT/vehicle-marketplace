@@ -1,0 +1,261 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { AuditService } from '../audit/audit.service.js';
+import type { RequestContext } from '../auth/session.service.js';
+import {
+  Prisma,
+  type VerificationDocument,
+  type VerificationDocumentRole,
+  type VerificationDocumentType,
+  type VerificationKind,
+  type VerificationRejectionReason,
+  type VerificationRequest,
+} from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { DOCUMENT_RULES, documentProblem, expectedFilePurpose } from './verification.policy.js';
+
+export type PersonKind = Exclude<VerificationKind, 'AGENCY'>;
+export type PersonVerificationStatus = 'NONE' | 'PENDING' | 'VERIFIED' | 'REJECTED' | 'EXPIRED';
+
+export interface SubmitVerification {
+  kind: VerificationKind;
+  agencyId?: string;
+  documentType?: VerificationDocumentType;
+  documentExpiresOn?: Date;
+  documents: { role: VerificationDocumentRole; fileId: string }[];
+}
+
+export interface Rejection {
+  reason: VerificationRejectionReason;
+  note?: string;
+}
+
+type RequestWithDocuments = VerificationRequest & { documents: VerificationDocument[] };
+
+export const toVerificationDto = (request: RequestWithDocuments) => ({
+  id: request.id,
+  kind: request.kind,
+  status: request.status,
+  agencyId: request.agencyId,
+  documentType: request.documentType,
+  documentExpiresOn: request.documentExpiresOn,
+  submittedAt: request.submittedAt,
+  reviewedAt: request.reviewedAt,
+  rejectionReason: request.rejectionReason,
+  reviewerNote: request.reviewerNote,
+  documents: request.documents.map(({ role, fileId }) => ({ role, fileId })),
+});
+
+const startOfToday = () => new Date(new Date().toISOString().slice(0, 10));
+
+const isStillValid = (request: VerificationRequest) =>
+  request.documentExpiresOn === null || request.documentExpiresOn >= startOfToday();
+
+@Injectable()
+export class VerificationService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
+
+  // L'appelant vérifie au préalable que le demandeur a le droit d'agir pour l'agence (titulaire).
+  async submit(applicantId: string, input: SubmitVerification, context: RequestContext) {
+    this.checkShape(input);
+    await this.checkFiles(applicantId, input);
+    await this.checkNotAlreadyVerified(applicantId, input);
+
+    let request: RequestWithDocuments;
+    try {
+      request = await this.prisma.verificationRequest.create({
+        data: {
+          kind: input.kind,
+          applicantId,
+          agencyId: input.kind === 'AGENCY' ? input.agencyId : null,
+          documentType: input.kind === 'AGENCY' ? null : input.documentType,
+          documentExpiresOn: input.documentExpiresOn ?? null,
+          documents: { create: input.documents },
+        },
+        include: { documents: true },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('Un dossier est déjà en cours d’examen.');
+      }
+      throw error;
+    }
+
+    await this.audit.record({
+      action: 'verification.submitted',
+      actorId: applicantId,
+      targetType: 'verification',
+      targetId: request.id,
+      ...context,
+      metadata: {
+        kind: request.kind,
+        documentType: request.documentType,
+        agencyId: request.agencyId,
+      },
+    });
+    return toVerificationDto(request);
+  }
+
+  async approve(reviewerId: string, requestId: string, context: RequestContext) {
+    return this.decide(reviewerId, requestId, { status: 'APPROVED' }, context);
+  }
+
+  async reject(
+    reviewerId: string,
+    requestId: string,
+    rejection: Rejection,
+    context: RequestContext,
+  ) {
+    const note = rejection.note?.trim() || null;
+    if (rejection.reason === 'OTHER' && !note) {
+      throw new BadRequestException('note: précisez le motif du refus');
+    }
+    if (note && note.length > 500) {
+      throw new BadRequestException('note: 500 caractères maximum');
+    }
+    return this.decide(
+      reviewerId,
+      requestId,
+      { status: 'REJECTED', rejectionReason: rejection.reason, reviewerNote: note },
+      context,
+    );
+  }
+
+  async personStatus(userId: string, kind: PersonKind) {
+    const requests = await this.prisma.verificationRequest.findMany({
+      where: { applicantId: userId, kind },
+      orderBy: { submittedAt: 'desc' },
+    });
+    const verified = requests.find((r) => r.status === 'APPROVED' && isStillValid(r));
+    const pending = requests.find((r) => r.status === 'PENDING');
+    const latestDecided = requests.find((r) => r.status !== 'PENDING');
+
+    let status: PersonVerificationStatus = 'NONE';
+    if (verified) status = 'VERIFIED';
+    else if (pending) status = 'PENDING';
+    else if (latestDecided?.status === 'REJECTED') status = 'REJECTED';
+    else if (latestDecided) status = 'EXPIRED';
+
+    const shown = verified ?? pending ?? latestDecided;
+    return {
+      status,
+      requestId: shown?.id ?? null,
+      documentExpiresOn: shown?.documentExpiresOn ?? null,
+      rejectionReason: status === 'REJECTED' ? shown!.rejectionReason : null,
+      reviewerNote: status === 'REJECTED' ? shown!.reviewerNote : null,
+    };
+  }
+
+  async isPersonVerified(userId: string, kind: PersonKind): Promise<boolean> {
+    return (await this.personStatus(userId, kind)).status === 'VERIFIED';
+  }
+
+  private checkShape(input: SubmitVerification) {
+    if (input.kind === 'AGENCY') {
+      if (!input.agencyId) throw new BadRequestException('agencyId: agence obligatoire');
+      if (input.documentType) {
+        throw new BadRequestException('documentType: sans objet pour une agence');
+      }
+    } else if (!input.documentType || DOCUMENT_RULES[input.documentType].kind !== input.kind) {
+      throw new BadRequestException('documentType: type de pièce non accepté');
+    }
+    const problem = documentProblem(
+      input.kind === 'AGENCY' ? 'AGENCY' : input.documentType!,
+      input.documents.map((d) => d.role),
+    );
+    if (problem) throw new BadRequestException(`documents: ${problem}`);
+    if (input.documentExpiresOn && input.documentExpiresOn < startOfToday()) {
+      throw new BadRequestException('documentExpiresOn: la pièce est expirée');
+    }
+  }
+
+  private async checkFiles(applicantId: string, input: SubmitVerification) {
+    const files = await this.prisma.storedFile.findMany({
+      where: { id: { in: input.documents.map((d) => d.fileId) }, ownerId: applicantId },
+      select: { id: true, purpose: true },
+    });
+    for (const document of input.documents) {
+      const file = files.find((f) => f.id === document.fileId);
+      if (!file) throw new BadRequestException('documents: fichier introuvable');
+      if (file.purpose !== expectedFilePurpose(input.kind, document.role)) {
+        throw new BadRequestException(
+          `documents: le fichier ${document.role} n’a pas été envoyé pour cet usage`,
+        );
+      }
+    }
+  }
+
+  private async checkNotAlreadyVerified(applicantId: string, input: SubmitVerification) {
+    if (input.kind === 'AGENCY') {
+      const agency = await this.prisma.agency.findUnique({
+        where: { id: input.agencyId },
+        select: { status: true },
+      });
+      if (!agency) throw new NotFoundException('Agence introuvable.');
+      if (agency.status !== 'PENDING_VERIFICATION') {
+        throw new ConflictException('Cette agence a déjà été vérifiée.');
+      }
+    } else if (await this.isPersonVerified(applicantId, input.kind)) {
+      throw new ConflictException('Cette pièce a déjà été vérifiée.');
+    }
+  }
+
+  private async decide(
+    reviewerId: string,
+    requestId: string,
+    decision: Pick<
+      Prisma.VerificationRequestUpdateManyMutationInput,
+      'rejectionReason' | 'reviewerNote'
+    > & {
+      status: 'APPROVED' | 'REJECTED';
+    },
+    context: RequestContext,
+  ) {
+    const request = await this.prisma.$transaction(async (tx) => {
+      const current = await tx.verificationRequest.findUnique({ where: { id: requestId } });
+      if (!current) throw new NotFoundException('Dossier introuvable.');
+      if (current.applicantId === reviewerId) {
+        throw new ForbiddenException('Vous ne pouvez pas examiner votre propre dossier.');
+      }
+      // Mise à jour conditionnelle : deux décisions simultanées ne peuvent pas aboutir toutes les deux.
+      const { count } = await tx.verificationRequest.updateMany({
+        where: { id: requestId, status: 'PENDING' },
+        data: { ...decision, reviewedById: reviewerId, reviewedAt: new Date() },
+      });
+      if (count === 0) throw new ConflictException('Ce dossier a déjà été traité.');
+      if (current.kind === 'AGENCY' && decision.status === 'APPROVED') {
+        await tx.agency.updateMany({
+          where: { id: current.agencyId!, status: 'PENDING_VERIFICATION' },
+          data: { status: 'VERIFIED' },
+        });
+      }
+      return tx.verificationRequest.findUniqueOrThrow({
+        where: { id: requestId },
+        include: { documents: true },
+      });
+    });
+
+    await this.audit.record({
+      action: decision.status === 'APPROVED' ? 'verification.approved' : 'verification.rejected',
+      actorId: reviewerId,
+      targetType: 'verification',
+      targetId: request.id,
+      ...context,
+      metadata: {
+        kind: request.kind,
+        applicantId: request.applicantId,
+        agencyId: request.agencyId,
+        rejectionReason: request.rejectionReason,
+      },
+    });
+    return toVerificationDto(request);
+  }
+}

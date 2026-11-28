@@ -67,6 +67,9 @@ model User {
   agencies   AgencyMember[]
   files      StoredFile[]
 
+  verificationRequests  VerificationRequest[] @relation("VerificationApplicant")
+  verificationsReviewed VerificationRequest[] @relation("VerificationReviewer")
+
   @@map("users")
 }
 
@@ -93,8 +96,9 @@ model Agency {
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  members     AgencyMember[]
-  invitations AgencyInvitation[]
+  members       AgencyMember[]
+  invitations   AgencyInvitation[]
+  verifications VerificationRequest[]
 
   @@map("agencies")
 }
@@ -214,8 +218,84 @@ model StoredFile {
   storageKey  String      @unique @map("storage_key") @db.VarChar(255)
   createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner                 User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  verificationDocuments VerificationDocument[]
 
   @@index([ownerId, createdAt])
   @@map("stored_files")
+}
+
+enum VerificationKind {
+  IDENTITY
+  DRIVER_LICENSE
+  AGENCY
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum VerificationDocumentType {
+  NATIONAL_ID_CARD
+  CIP
+  PASSPORT
+  BENIN_DRIVER_LICENSE
+  INTERNATIONAL_DRIVER_LICENSE
+}
+
+enum VerificationDocumentRole {
+  FRONT
+  BACK
+  SELFIE
+  RCCM
+  IFU
+}
+
+enum VerificationRejectionReason {
+  UNREADABLE
+  EXPIRED
+  SELFIE_MISMATCH
+  INCOMPLETE
+  DOCUMENT_NOT_ACCEPTED
+  OTHER
+}
+
+model VerificationRequest {
+  id                String                       @id @default(uuid(7)) @db.Uuid
+  kind              VerificationKind
+  status            VerificationStatus           @default(PENDING)
+  applicantId       String                       @map("applicant_id") @db.Uuid
+  agencyId          String?                      @map("agency_id") @db.Uuid
+  documentType      VerificationDocumentType?    @map("document_type")
+  documentExpiresOn DateTime?                    @map("document_expires_on") @db.Date
+  submittedAt       DateTime                     @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  reviewedById      String?                      @map("reviewed_by_id") @db.Uuid
+  reviewedAt        DateTime?                    @map("reviewed_at") @db.Timestamptz(3)
+  rejectionReason   VerificationRejectionReason? @map("rejection_reason")
+  reviewerNote      String?                      @map("reviewer_note") @db.VarChar(500)
+
+  applicant User                   @relation("VerificationApplicant", fields: [applicantId], references: [id], onDelete: Cascade)
+  reviewer  User?                  @relation("VerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  agency    Agency?                @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  documents VerificationDocument[]
+
+  @@index([applicantId, kind, submittedAt])
+  @@index([agencyId, submittedAt])
+  @@index([status, submittedAt])
+  @@map("verification_requests")
+}
+
+model VerificationDocument {
+  requestId String                   @map("request_id") @db.Uuid
+  role      VerificationDocumentRole
+  fileId    String                   @map("file_id") @db.Uuid
+
+  request VerificationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  file    StoredFile          @relation(fields: [fileId], references: [id], onDelete: NoAction)
+
+  @@id([requestId, role])
+  @@index([fileId])
+  @@map("verification_documents")
 }

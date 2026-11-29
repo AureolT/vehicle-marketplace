@@ -54,6 +54,32 @@ s'ajoute (durée × supplément par jour).
 Exemple : 7 jours à 25 000 FCFA avec 10 % à la semaine et un chauffeur à 10 000 FCFA par jour →
 175 000 − 17 500 + 70 000 = **227 500 FCFA**, caution en plus.
 
+## Calendrier
+
+La location se fait **à la journée**. Les dates sont des jours du pays (heure du Bénin, UTC+1).
+
+| Réglage de l'annonce | Par défaut | Limites |
+|---|---|---|
+| Durée minimale d'une location (`minRentalDays`) | 1 jour | 1 à 90 jours |
+| Durée maximale (`maxRentalDays`) | 30 jours | au moins la durée minimale, 90 jours au plus |
+| Préavis (`noticeDays`) : jours entre la demande et le début | 1 jour | 0 à 30 jours |
+
+**Indisponibilités** : le propriétaire, ou le titulaire et le gérant de l'agence, bloquent des périodes (jours
+entiers, bornes comprises, à partir d'aujourd'hui, 366 jours au plus), avec une note privée facultative. Deux
+périodes d'un même véhicule ne peuvent pas se chevaucher : la base le garantit (contrainte d'exclusion sur
+les intervalles de dates, extension PostgreSQL `btree_gist`). Les réservations (phase 5) bloqueront les dates
+de la même façon.
+
+| Route | Qui | Rôle |
+|---|---|---|
+| `GET /api/v1/vehicles/{id}/unavailabilities` | Gestionnaires | Périodes bloquées (90 jours à partir d'aujourd'hui par défaut, 6 mois au plus) |
+| `POST /api/v1/vehicles/{id}/unavailabilities` | Gestionnaires | Bloquer une période (409 si elle en chevauche une autre) |
+| `DELETE /api/v1/vehicles/{id}/unavailabilities/{periodId}` | Gestionnaires | Débloquer |
+| `GET /api/v1/vehicles/{id}/availability` | Public, annonce publiée | Dates bloquées (sans leur note), premier jour possible, durées minimale et maximale |
+
+La règle d'une demande sur des dates (préavis, durées) est dans `src/vehicles/rental-calendar.ts` : la
+recherche et les réservations l'utilisent.
+
 ## Cycle de vie
 
 ```mermaid

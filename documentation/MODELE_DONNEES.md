@@ -169,6 +169,15 @@ erDiagram
     users ||--o{ vehicles : "possède (particulier)"
     agencies ||--o{ vehicles : "possède (agence)"
     cities ||--o{ vehicles : "situe"
+    vehicles ||--o{ vehicle_unavailabilities : "bloque"
+    vehicle_unavailabilities {
+        uuid id PK
+        uuid vehicle_id FK
+        date starts_on
+        date ends_on "compris ; jamais deux périodes qui se chevauchent"
+        varchar note "privée"
+        uuid created_by_id FK
+    }
     cities {
         uuid id PK
         char country_code "BJ…"
@@ -198,6 +207,9 @@ erDiagram
         int daily_mileage_limit_km "vide = illimité"
         enum driver_option "WITHOUT_DRIVER | WITH_DRIVER | BOTH"
         int driver_daily_price
+        smallint min_rental_days "1 par défaut"
+        smallint max_rental_days "30 par défaut"
+        smallint notice_days "préavis, 1 par défaut"
         timestamptz published_at
         timestamptz suspended_at
     }

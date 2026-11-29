@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/select-field';
+import { TextField } from '@/components/ui/text-field';
 import { cx } from '@/lib/cx';
 import { AccountFrame, PageHeading } from '../../_components/frames';
 import { Panel } from '../../_components/ui';
@@ -13,7 +14,7 @@ const ranges: { from: number; to: number; kind: DayKind; label: string }[] = [
   { from: 1, to: 3, kind: 'booked', label: 'Aïcha B.' },
   { from: 5, to: 8, kind: 'booked', label: 'Nadège H.' },
   { from: 12, to: 19, kind: 'pending', label: 'Rodrigue A. (demande)' },
-  { from: 24, to: 25, kind: 'blocked', label: 'Indisponible' },
+  { from: 24, to: 25, kind: 'blocked', label: 'Bloqué · Usage personnel pour Noël' },
 ];
 
 const styles: Record<DayKind, string> = {
@@ -117,7 +118,48 @@ export default function CalendarMockup() {
             </li>
           ))}
         </ul>
-        <Button variant="secondary">Bloquer des dates</Button>
+      </Panel>
+
+      <Panel title="Bloquer des dates">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField label="Du" type="date" defaultValue="2026-12-24" />
+          <TextField label="Au (inclus)" type="date" defaultValue="2026-12-25" />
+        </div>
+        <TextField
+          label="Note privée (facultatif)"
+          defaultValue="Usage personnel pour Noël"
+          hint="Visible par vous et votre équipe uniquement, jamais par les locataires."
+        />
+        <Button variant="secondary" className="self-start">
+          Bloquer ces dates
+        </Button>
+      </Panel>
+
+      <Panel title="Règles de location">
+        <p className="text-small text-secondary">
+          Elles s’appliquent à chaque demande sur ce véhicule. Les locations se font à la journée.
+        </p>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <TextField
+            label="Durée minimale"
+            inputMode="numeric"
+            defaultValue="2"
+            hint="En jours, de 1 à 90"
+          />
+          <TextField
+            label="Durée maximale"
+            inputMode="numeric"
+            defaultValue="30"
+            hint="En jours, 90 au plus"
+          />
+          <TextField
+            label="Préavis"
+            inputMode="numeric"
+            defaultValue="1"
+            hint="Jours entre la demande et le départ, de 0 à 30"
+          />
+        </div>
+        <Button className="self-start">Enregistrer les règles</Button>
       </Panel>
     </AccountFrame>
   );

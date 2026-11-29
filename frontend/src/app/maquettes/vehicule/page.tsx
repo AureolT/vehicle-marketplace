@@ -39,6 +39,11 @@ function BookingBox() {
         <TextField label="Début" type="date" defaultValue="2026-12-12" />
         <TextField label="Fin" type="date" defaultValue="2026-12-19" />
       </div>
+      <p className="flex items-start gap-2 text-caption text-secondary">
+        <Icon name="calendar" className="size-4" />
+        De 2 à 30 jours · départ possible à partir de demain · dates déjà prises grisées dans le
+        calendrier
+      </p>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-small font-medium">Conduite</legend>
         <Choice name="conduite" value="sans" title="Je conduis" defaultChecked />

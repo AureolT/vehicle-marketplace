@@ -208,6 +208,10 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
 - **4.3 — Miniatures des photos** ✅ : à l'envoi, le navigateur crée une petite version de chaque photo (480 px,
   quelques dizaines de Ko) affichée dans les listes, pour économiser les données mobiles ; sans miniature, la
   photo en grand format est servie.
+- **4.4 — Recherche publique (API)** ✅ : recherche sans compte par ville, dates, catégorie, boîte, places,
+  chauffeur et budget ; seuls les véhicules libres et ouverts aux dates demandées, avec le prix total ; fiche
+  publique de l'annonce (propriétaire en prénom et initiale avec son badge, jamais de plaque) ; décrit dans
+  [`documentation/RECHERCHE.md`](../documentation/RECHERCHE.md). Les écrans viendront en 4.6.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

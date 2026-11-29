@@ -141,7 +141,7 @@ dans le navigateur à l'envoi pour économiser les données.
 - [x] 4.1 Villes paramétrables et annonces rattachées à une ville
 - [x] 4.2 Calendrier : indisponibilités, durées de location, préavis
 - [x] 4.3 Miniatures des photos
-- [ ] 4.4 API de recherche publique et de fiche d'annonce
+- [x] 4.4 API de recherche publique et de fiche d'annonce
 - [ ] 4.5 Écran du calendrier pour le propriétaire et l'agence
 - [ ] 4.6 Écrans publics : accueil, recherche, résultats, fiche d'annonce
 - [ ] 4.7 Tests, performances sur mobile, documentation et clôture
@@ -340,6 +340,12 @@ dans le navigateur à l'envoi pour économiser les données.
 | 4.3 | feature/backend-photo-thumbnails | docs: describe photo thumbnails |
 | 4.3 | feature/backend-photo-thumbnails | docs: fix code formatting in the photos section |
 | 4.3 | develop | Merge pull request #45 (feature/backend-photo-thumbnails → develop) |
+| 4.4 | feature/backend-public-search | feat(backend): public listing search and listing page |
+| 4.4 | feature/backend-public-search | test(backend): public listing search and listing page |
+| 4.4 | feature/backend-public-search | chore(frontend): regenerate API types for the public search |
+| 4.4 | feature/backend-public-search | docs: describe the public search and listing page |
+| 4.4 | feature/backend-public-search | style(backend): format listing schemas |
+| 4.4 | develop | Merge pull request #46 (feature/backend-public-search → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FormAlert } from '@/components/ui/form-alert';
 import { type Agency, api, call } from '@/lib/api/client';
 import { useCurrentUser } from '@/lib/current-user';
@@ -10,6 +10,7 @@ import { agencyStatusLabels, formatAgencyRoles } from '@/lib/labels';
 import { AgencyInfo } from './agency-info';
 import { AgencyInvitations } from './agency-invitations';
 import { AgencyMembers } from './agency-members';
+import { AgencyVerificationCard } from './agency-verification';
 import { OwnershipTransfer } from './ownership-transfer';
 
 export function AgencyDetail() {
@@ -18,6 +19,7 @@ export function AgencyDetail() {
   const [state, setState] = useState<'loading' | 'ready' | 'not-found' | 'failed'>('loading');
   const [reloads, setReloads] = useState(0);
   const { setAgencies } = useCurrentUser();
+  const reload = useCallback(() => setReloads((count) => count + 1), []);
 
   useEffect(() => {
     void call(api.GET('/api/v1/agencies/{id}', { params: { path: { id } } })).then((result) => {
@@ -63,11 +65,10 @@ export function AgencyDetail() {
         <FormAlert>Cette agence est suspendue : elle ne peut plus être modifiée.</FormAlert>
       )}
       <AgencyInfo agency={agency} canEdit={active} onSaved={setAgency} />
+      {active && <AgencyVerificationCard agency={agency} onVerified={reload} />}
       <AgencyMembers agency={agency} />
       {isOwner && active && <AgencyInvitations agencyId={agency.id} />}
-      {isOwner && active && (
-        <OwnershipTransfer agency={agency} onTransferred={() => setReloads((count) => count + 1)} />
-      )}
+      {isOwner && active && <OwnershipTransfer agency={agency} onTransferred={reload} />}
     </div>
   );
 }

@@ -95,7 +95,7 @@ export default function AgencyDashboardMockup() {
       <Panel
         title="Prochains départs"
         action={
-          <Link href="/maquettes/espace/calendrier" className="text-small font-medium text-brand">
+          <Link href="/compte/vehicules" className="text-small font-medium text-brand">
             Calendrier
           </Link>
         }

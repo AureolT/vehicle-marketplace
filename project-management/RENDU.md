@@ -212,6 +212,9 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   chauffeur et budget ; seuls les véhicules libres et ouverts aux dates demandées, avec le prix total ; fiche
   publique de l'annonce (propriétaire en prénom et initiale avec son badge, jamais de plaque) ; décrit dans
   [`documentation/RECHERCHE.md`](../documentation/RECHERCHE.md). Les écrans viendront en 4.6.
+- **4.5 — Écran du calendrier** ✅ : sur la page de chaque annonce, grille du mois pour bloquer des jours en deux
+  clics (note privée facultative) et les débloquer, et réglage des durées de location et du préavis ; la
+  maquette correspondante est retirée.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

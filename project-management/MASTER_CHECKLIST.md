@@ -234,6 +234,9 @@ fermeture ou à la demande (à valider juridiquement, APDP).
 | 2.6 | feature/frontend-verification-screens | feat(frontend): send identity, license and agency documents for verification |
 | 2.6 | feature/frontend-verification-screens | docs: describe verification screens and photo compression |
 | 2.6 | develop | Merge pull request #31 (feature/frontend-verification-screens → develop) |
+| 2.7 | feature/backend-notifications | feat(backend): in-app notifications and decision emails through a BullMQ queue |
+| 2.7 | feature/backend-notifications | docs: describe notifications and the email queue |
+| 2.7 | develop | Merge pull request #32 (feature/backend-notifications → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

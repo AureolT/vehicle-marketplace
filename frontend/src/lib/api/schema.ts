@@ -1099,6 +1099,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rechercher des véhicules
+         * @description Public, sans session. Annonces publiées d’une ville, dont le propriétaire est en règle. Avec des dates : seulement les véhicules libres, dont le préavis et les durées de location permettent ces dates, avec le prix total. 20 résultats par page.
+         */
+        get: operations["ListingsController_search_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/listings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulter une annonce
+         * @description Public, sans session. Fiche d’une annonce publiée : photos, caractéristiques, tarifs, propriétaire (prénom et initiale ou nom de l’agence, avec son badge de vérification). Jamais d’immatriculation. Avec des dates : prix total, ou 400 si le préavis ou les durées de l’annonce ne les permettent pas.
+         */
+        get: operations["ListingsController_detail_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/verification/me": {
         parameters: {
             query?: never;
@@ -2163,6 +2203,129 @@ export interface components {
                 startsOn: string;
                 /** Format: date */
                 endsOn: string;
+            }[];
+        };
+        ListingPage: {
+            data: components["schemas"]["ListingSummary"][];
+            page: number;
+            pageSize: number;
+            /** @description Nombre total d’annonces correspondantes */
+            total: number;
+        };
+        ListingSummary: {
+            /** Format: uuid */
+            id: string;
+            make: string;
+            model: string;
+            year: number;
+            /**
+             * @description CITY_CAR : citadine ; SEDAN : berline ; SUV ; FOUR_BY_FOUR : 4×4 ; PICKUP : pick-up ; MINIBUS : minibus ; VAN : utilitaire
+             * @enum {string}
+             */
+            category: "CITY_CAR" | "SEDAN" | "SUV" | "FOUR_BY_FOUR" | "PICKUP" | "MINIBUS" | "VAN";
+            /** @enum {string} */
+            transmission: "MANUAL" | "AUTOMATIC";
+            /** @enum {string} */
+            fuel: "PETROL" | "DIESEL" | "HYBRID" | "ELECTRIC";
+            seats: number;
+            airConditioning: boolean;
+            city: components["schemas"]["City"];
+            district: string;
+            currency: string;
+            dailyPrice: number;
+            /**
+             * @description WITHOUT_DRIVER : sans chauffeur ; WITH_DRIVER : avec chauffeur uniquement ; BOTH : au choix du locataire
+             * @enum {string}
+             */
+            driverOption: "WITHOUT_DRIVER" | "WITH_DRIVER" | "BOTH";
+            driverDailyPrice: number | null;
+            coverPhoto: {
+                url: string;
+                thumbnailUrl: string;
+                /** @enum {string} */
+                view: "FRONT" | "BACK" | "SIDE" | "INTERIOR" | "OTHER";
+            } | null;
+            publisher: components["schemas"]["ListingPublisher"];
+            /** @description Prix des dates recherchées ; null sans dates */
+            quote: components["schemas"]["ListingQuote"] | null;
+            /** Format: date-time */
+            publishedAt: string;
+        };
+        ListingPublisher: {
+            /** @enum {string} */
+            kind: "OWNER" | "AGENCY";
+            /**
+             * @description Prénom et initiale du propriétaire, ou nom de l’agence
+             * @example Koffi Z.
+             */
+            displayName: string;
+            /** @enum {string} */
+            badge: "Identité vérifiée" | "Agence vérifiée";
+        };
+        ListingQuote: {
+            days: number;
+            rentalAmount: number;
+            discountPercent: number;
+            discountAmount: number;
+            driverAmount: number;
+            /** @description Prix total des dates, en FCFA, caution non comprise */
+            totalAmount: number;
+            depositAmount: number;
+            withDriver: boolean;
+        };
+        /** @description Fiche publique : jamais d’immatriculation ni d’identifiant de compte */
+        ListingDetail: {
+            /** Format: uuid */
+            id: string;
+            make: string;
+            model: string;
+            year: number;
+            /**
+             * @description CITY_CAR : citadine ; SEDAN : berline ; SUV ; FOUR_BY_FOUR : 4×4 ; PICKUP : pick-up ; MINIBUS : minibus ; VAN : utilitaire
+             * @enum {string}
+             */
+            category: "CITY_CAR" | "SEDAN" | "SUV" | "FOUR_BY_FOUR" | "PICKUP" | "MINIBUS" | "VAN";
+            /** @enum {string} */
+            transmission: "MANUAL" | "AUTOMATIC";
+            /** @enum {string} */
+            fuel: "PETROL" | "DIESEL" | "HYBRID" | "ELECTRIC";
+            seats: number;
+            airConditioning: boolean;
+            city: components["schemas"]["City"];
+            district: string;
+            currency: string;
+            dailyPrice: number;
+            /**
+             * @description WITHOUT_DRIVER : sans chauffeur ; WITH_DRIVER : avec chauffeur uniquement ; BOTH : au choix du locataire
+             * @enum {string}
+             */
+            driverOption: "WITHOUT_DRIVER" | "WITH_DRIVER" | "BOTH";
+            driverDailyPrice: number | null;
+            coverPhoto: {
+                url: string;
+                thumbnailUrl: string;
+                /** @enum {string} */
+                view: "FRONT" | "BACK" | "SIDE" | "INTERIOR" | "OTHER";
+            } | null;
+            publisher: components["schemas"]["ListingPublisher"];
+            /** @description Prix des dates recherchées ; null sans dates */
+            quote: components["schemas"]["ListingQuote"] | null;
+            /** Format: date-time */
+            publishedAt: string;
+            color: string;
+            description: string | null;
+            weeklyDiscountPercent: number | null;
+            monthlyDiscountPercent: number | null;
+            depositAmount: number;
+            dailyMileageLimitKm: number | null;
+            minRentalDays: number;
+            maxRentalDays: number;
+            noticeDays: number;
+            photos: {
+                url: string;
+                thumbnailUrl: string;
+                /** @enum {string} */
+                view: "FRONT" | "BACK" | "SIDE" | "INTERIOR" | "OTHER";
             }[];
         };
         MyVerification: {
@@ -5783,6 +5946,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VehicleAvailability"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ListingsController_search_v1: {
+        parameters: {
+            query: {
+                /** @description Identifiant lisible de la ville (`GET /cities`) */
+                city: string;
+                country?: string;
+                /** @description Premier jour de location ; avec `endsOn` */
+                startsOn?: string;
+                /** @description Dernier jour de location (compris) ; avec `startsOn` */
+                endsOn?: string;
+                /** @description Une ou plusieurs catégories, séparées par des virgules */
+                category?: string;
+                transmission?: "MANUAL" | "AUTOMATIC";
+                minSeats?: number;
+                /** @description with : avec chauffeur ; without : sans chauffeur ; absent : indifférent */
+                driver?: "with" | "without";
+                /** @description Budget maximal par jour, en FCFA */
+                maxDailyPrice?: number;
+                /** @description price_asc : moins cher d’abord ; price_desc ; recent : dernières publiées */
+                sort?: "price_asc" | "price_desc" | "recent";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page de résultats */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingPage"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ListingsController_detail_v1: {
+        parameters: {
+            query?: {
+                /** @description Premier jour de location */
+                startsOn?: string;
+                /** @description Dernier jour de location (compris) */
+                endsOn?: string;
+                /** @description Avec chauffeur (si l’annonce le propose au choix) */
+                withDriver?: "true" | "false";
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant de l’annonce */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Annonce */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingDetail"];
                 };
             };
             /** @description Requête invalide */

@@ -2,7 +2,7 @@
 
 Un véhicule proposé à la location est une **annonce**. Elle appartient soit à un propriétaire particulier,
 soit à une agence, jamais aux deux. Le modèle de données est décrit dans
-[`MODELE_DONNEES.md`](MODELE_DONNEES.md).
+[`MODELE_DONNEES.md`](MODELE_DONNEES.md) ; la recherche et la fiche publique dans [`RECHERCHE.md`](RECHERCHE.md).
 
 ## Qui publie
 

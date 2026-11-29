@@ -140,7 +140,7 @@ dans le navigateur à l'envoi pour économiser les données.
 
 - [x] 4.1 Villes paramétrables et annonces rattachées à une ville
 - [x] 4.2 Calendrier : indisponibilités, durées de location, préavis
-- [ ] 4.3 Miniatures des photos
+- [x] 4.3 Miniatures des photos
 - [ ] 4.4 API de recherche publique et de fiche d'annonce
 - [ ] 4.5 Écran du calendrier pour le propriétaire et l'agence
 - [ ] 4.6 Écrans publics : accueil, recherche, résultats, fiche d'annonce
@@ -333,6 +333,13 @@ dans le navigateur à l'envoi pour économiser les données.
 | 4.2 | feature/backend-vehicle-calendar | docs: describe the vehicle calendar and rental settings |
 | 4.2 | feature/backend-vehicle-calendar | test(frontend): wait for the city list before filling the listing form |
 | 4.2 | develop | Merge pull request #43 (feature/backend-vehicle-calendar → develop) |
+| 4.3 | feature/backend-photo-thumbnails | feat(backend): store photo thumbnails |
+| 4.3 | feature/backend-photo-thumbnails | feat(backend): upload and serve photo thumbnails |
+| 4.3 | feature/backend-photo-thumbnails | test(backend): photo thumbnails |
+| 4.3 | feature/backend-photo-thumbnails | feat(frontend): create photo thumbnails in the browser |
+| 4.3 | feature/backend-photo-thumbnails | docs: describe photo thumbnails |
+| 4.3 | feature/backend-photo-thumbnails | docs: fix code formatting in the photos section |
+| 4.3 | develop | Merge pull request #45 (feature/backend-photo-thumbnails → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

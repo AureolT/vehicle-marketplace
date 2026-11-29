@@ -205,6 +205,9 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   (1 à 30 jours et 1 jour par défaut) ; périodes d'indisponibilité bloquées par le propriétaire ou l'agence,
   jamais chevauchantes (garanti par la base) ; disponibilités d'une annonce publiée consultables sans compte,
   sans les notes privées.
+- **4.3 — Miniatures des photos** ✅ : à l'envoi, le navigateur crée une petite version de chaque photo (480 px,
+  quelques dizaines de Ko) affichée dans les listes, pour économiser les données mobiles ; sans miniature, la
+  photo en grand format est servie.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

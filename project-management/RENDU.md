@@ -175,5 +175,8 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
 - **3.2 — Photos des annonces** ✅ : jusqu'à 15 photos par annonce (avant, arrière, côté et intérieur
   obligatoires), photo principale au choix, publiques seulement une fois l'annonce publiée et servies avec un
   cache long ; avant publication, visibles des seuls gestionnaires de l'annonce.
+- **3.3 — API des annonces** ✅ : création d'un brouillon (propriétaire ou agence), liste de ses véhicules,
+  modification, envoi en vérification (identité ou agence vérifiée, photos obligatoires), archivage ; une
+  nouvelle immatriculation renvoie l'annonce en vérification.
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

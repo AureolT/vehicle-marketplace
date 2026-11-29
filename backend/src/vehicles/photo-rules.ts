@@ -3,6 +3,7 @@ import type { VehiclePhotoView } from '../generated/prisma/client.js';
 export const PHOTO_POLICY = {
   max: 15,
   maxBytes: 8 * 1024 * 1024,
+  maxThumbnailBytes: 300 * 1024,
   maxUploadsPerHour: 60,
   requiredViews: ['FRONT', 'BACK', 'SIDE', 'INTERIOR'] as VehiclePhotoView[],
   publicCacheSeconds: 365 * 24 * 3600,

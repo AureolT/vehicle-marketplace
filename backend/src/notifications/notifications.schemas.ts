@@ -8,10 +8,17 @@ export const notificationListQuerySchema = z.object({
 export const notificationSchema = z
   .object({
     id: z.uuid(),
-    type: z.enum(['VERIFICATION_APPROVED', 'VERIFICATION_REJECTED']).meta({
-      description:
-        'VERIFICATION_APPROVED : pièce ou agence validée ; VERIFICATION_REJECTED : refusée',
-    }),
+    type: z
+      .enum([
+        'VERIFICATION_APPROVED',
+        'VERIFICATION_REJECTED',
+        'VEHICLE_DOCUMENT_EXPIRING',
+        'VEHICLE_SUSPENDED',
+      ])
+      .meta({
+        description:
+          'VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance',
+      }),
     title: z.string().meta({ example: 'Pièce d’identité vérifiée' }),
     body: z.string(),
     link: z

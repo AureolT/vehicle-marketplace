@@ -9,7 +9,7 @@ import { cx } from '@/lib/cx';
 // Les droits restent vérifiés par l'API sur chaque route.
 export function AccountNav() {
   const pathname = usePathname();
-  const { agencies } = useCurrentUser();
+  const { user, agencies } = useCurrentUser();
   const [onlyAgency] = agencies;
 
   const links = [
@@ -30,6 +30,15 @@ export function AccountNav() {
             href: '/compte/agences',
             label: 'Mes agences',
             active: pathname.startsWith('/compte/agences') && !pathname.endsWith('/nouvelle'),
+          },
+        ]
+      : []),
+    ...(user.roles.includes('ADMIN')
+      ? [
+          {
+            href: '/compte/administration/verifications',
+            label: 'Vérifications',
+            active: pathname.startsWith('/compte/administration'),
           },
         ]
       : []),

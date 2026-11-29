@@ -106,3 +106,8 @@ Routes réservées au rôle `ADMIN` (groupe « Administration » dans Swagger) :
   identique au compte, selfie correspondant à la photo de la pièce ; pour une agence, RCCM et IFU au nom de
   l'agence.
 - Un administrateur n'examine jamais son propre dossier.
+
+Sur le site, l'onglet **Vérifications** de l'espace compte n'apparaît qu'aux administrateurs
+(`/compte/administration/verifications`) : file des dossiers par statut et par type, examen des pièces,
+liste des points à contrôler, validation ou refus motivé. Un compte administrateur se crée avec
+`pnpm --filter backend admin:create`.

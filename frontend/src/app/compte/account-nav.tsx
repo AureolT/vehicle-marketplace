@@ -15,6 +15,15 @@ export function AccountNav() {
   const links: { href: string; label: string; active: boolean; count?: number }[] = [
     { href: '/compte', label: 'Mon compte', active: pathname === '/compte' },
     { href: '/compte/profil', label: 'Profil', active: pathname.startsWith('/compte/profil') },
+    ...(user.roles.includes('OWNER')
+      ? [
+          {
+            href: '/compte/vehicules',
+            label: 'Mes véhicules',
+            active: pathname.startsWith('/compte/vehicules'),
+          },
+        ]
+      : []),
     {
       href: '/compte/notifications',
       label: 'Notifications',

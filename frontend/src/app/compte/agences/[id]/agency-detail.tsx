@@ -10,6 +10,7 @@ import { agencyStatusLabels, formatAgencyRoles } from '@/lib/labels';
 import { AgencyInfo } from './agency-info';
 import { AgencyInvitations } from './agency-invitations';
 import { AgencyMembers } from './agency-members';
+import { AgencyVehicles } from './agency-vehicles';
 import { AgencyVerificationCard } from './agency-verification';
 import { OwnershipTransfer } from './ownership-transfer';
 
@@ -66,6 +67,7 @@ export function AgencyDetail() {
       )}
       <AgencyInfo agency={agency} canEdit={active} onSaved={setAgency} />
       {active && <AgencyVerificationCard agency={agency} onVerified={reload} />}
+      <AgencyVehicles agency={agency} canEdit={active} />
       <AgencyMembers agency={agency} />
       {isOwner && active && <AgencyInvitations agencyId={agency.id} />}
       {isOwner && active && <OwnershipTransfer agency={agency} onTransferred={reload} />}

@@ -51,7 +51,7 @@ stateDiagram-v2
     IN_REVIEW --> DRAFT : documents refusés
     PUBLISHED --> SUSPENDED : assurance ou visite technique expirée
     SUSPENDED --> PUBLISHED : documents à jour validés
-    PUBLISHED --> IN_REVIEW : immatriculation modifiée
+    PUBLISHED --> DRAFT : immatriculation modifiée
     DRAFT --> ARCHIVED
     PUBLISHED --> ARCHIVED
     SUSPENDED --> ARCHIVED
@@ -59,8 +59,9 @@ stateDiagram-v2
 ```
 
 - Seul l'examen par l'administration publie une annonce.
-- Modifier le prix, la description ou les photos ne demande pas de nouvel examen ; modifier
-  l'immatriculation ou un document, si.
+- Modifier le prix, la description ou les photos ne demande pas de nouvel examen. Modifier
+  l'immatriculation d'une annonce publiée ou suspendue la renvoie **en brouillon** : elle doit être renvoyée
+  avec des documents à jour (la carte grise doit correspondre à la nouvelle plaque).
 - Une annonce archivée ne revient jamais ; sa plaque peut alors être proposée dans une nouvelle annonce.
   Tant qu'une annonce n'est pas archivée, **une même plaque ne peut pas être proposée deux fois** (par
   pays).
@@ -119,4 +120,24 @@ chauffeur est proposé, date de publication pour une annonce publiée ou suspend
 seulement si elle est suspendue. Si le compte qui a créé le véhicule d'une agence est supprimé, le véhicule
 reste à l'agence.
 
-Les documents du véhicule et les écrans arrivent avec les tâches 3.4 à 3.6.
+## Documents du véhicule
+
+Joints à l'envoi en vérification (`POST /api/v1/vehicles/{id}/submit`), après avoir envoyé chaque fichier par
+`POST /api/v1/files` avec l'usage `VEHICLE_DOCUMENT` (photo ou PDF) :
+
+| Document | Obligatoire | Date d'expiration |
+|---|---|---|
+| Carte grise (`REGISTRATION_CERTIFICATE`) | Oui | — |
+| Attestation d'assurance (`INSURANCE`) | Oui | `insuranceExpiresOn` |
+| Visite technique (`TECHNICAL_INSPECTION`) | Oui | `inspectionExpiresOn` |
+| Procuration (`POWER_OF_ATTORNEY`) | Si la carte grise est au nom d'une autre personne | — |
+
+- Les documents restent **privés** : seuls l'administration et la personne qui les a envoyés y ont accès.
+- Ils forment un dossier de vérification de type « Véhicule », examiné dans le même espace que les pièces
+  d'identité (voir [`VERIFICATION.md`](VERIFICATION.md)). L'administration y voit le véhicule et sa plaque.
+- L'annonce passe en vérification et son dossier est créé **ensemble** : si l'un échoue, rien ne change.
+- **Validation** : l'annonce est publiée. **Refus** : elle revient en brouillon, avec le motif ; on la corrige
+  puis on la renvoie avec de nouveaux documents. Le propriétaire est prévenu dans l'application et par e-mail.
+- **Archivage** d'une annonce en vérification : son dossier en attente est clos, sans notification.
+- Une assurance ou une visite technique déjà expirée est refusée dès l'envoi. Les rappels avant échéance et la
+  suspension automatique arrivent avec la tâche 3.6 ; les écrans avec la tâche 3.5.

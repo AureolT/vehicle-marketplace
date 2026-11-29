@@ -41,3 +41,4 @@ La même file servira aux autres envois différés (rappels de réservation, ver
 | Pièce d'identité ou permis validé | La personne | « Pièce d'identité vérifiée », « Permis de conduire vérifié » |
 | Pièce refusée | La personne | « Pièce d'identité refusée », « Permis de conduire refusé » (avec le motif et le message de l'administrateur) |
 | Dossier d'agence validé ou refusé | Le titulaire qui l'a envoyé | « Agence vérifiée », « Dossier de l'agence refusé » |
+| Documents d'un véhicule validés ou refusés | La personne qui les a envoyés | « Annonce publiée », « Annonce à compléter » (avec le motif) |

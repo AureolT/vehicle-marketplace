@@ -13,6 +13,7 @@ par un administrateur à partir de pièces justificatives. Les fichiers eux-mêm
 | Permis | Permis béninois | Recto, verso |
 | Permis | Permis international | Recto (verso facultatif) |
 | Agence | RCCM et IFU | Un fichier pour chacun |
+| Véhicule | Carte grise, assurance, visite technique, procuration éventuelle | Un fichier pour chacun ; dates d'expiration de l'assurance et de la visite technique (voir [`VEHICULES.md`](VEHICULES.md)) |
 
 Chaque fichier doit appartenir au demandeur et avoir été envoyé pour l'usage correspondant (une photo
 envoyée comme selfie ne peut pas servir de recto). Une pièce dont la date d'expiration est passée est

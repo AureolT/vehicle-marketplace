@@ -130,7 +130,7 @@ export const createVehicleSchema = z
 export const updateVehicleSchema = z.object(vehicleFields).partial().meta({
   id: 'UpdateVehicleRequest',
   description:
-    'Seuls les champs envoyés changent. Modifier l’immatriculation d’une annonce publiée ou suspendue la renvoie en vérification.',
+    'Seuls les champs envoyés changent. Modifier l’immatriculation d’une annonce publiée ou suspendue la renvoie en brouillon : elle doit être renvoyée avec des documents à jour.',
 });
 
 export const vehicleSchema = z
@@ -177,3 +177,36 @@ export const vehicleListSchema = z.array(vehicleSchema).meta({ id: 'VehicleList'
 
 export type CreateVehicle = z.output<typeof createVehicleSchema>;
 export type UpdateVehicle = z.output<typeof updateVehicleSchema>;
+
+const expiryDate = (description: string) =>
+  z.iso.date('date au format AAAA-MM-JJ attendue').meta({ description, example: '2027-06-30' });
+
+export const submitVehicleSchema = z
+  .object({
+    insuranceExpiresOn: expiryDate('Fin de validité de l’assurance'),
+    inspectionExpiresOn: expiryDate('Fin de validité de la visite technique'),
+    documents: z
+      .array(
+        z.object({
+          role: z
+            .enum([
+              'REGISTRATION_CERTIFICATE',
+              'INSURANCE',
+              'TECHNICAL_INSPECTION',
+              'POWER_OF_ATTORNEY',
+            ])
+            .meta({
+              description:
+                'REGISTRATION_CERTIFICATE : carte grise ; INSURANCE : attestation d’assurance ; TECHNICAL_INSPECTION : visite technique ; POWER_OF_ATTORNEY : procuration, si la carte grise est à un autre nom',
+            }),
+          fileId: z.uuid('identifiant de fichier invalide').meta({
+            description: 'Fichier envoyé au préalable par `POST /files` (usage VEHICLE_DOCUMENT)',
+          }),
+        }),
+      )
+      .min(1)
+      .max(4),
+  })
+  .meta({ id: 'SubmitVehicleRequest' });
+
+export type SubmitVehicle = z.output<typeof submitVehicleSchema>;

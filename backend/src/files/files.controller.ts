@@ -58,7 +58,13 @@ export class FilesController {
         },
         purpose: {
           type: 'string',
-          enum: ['IDENTITY_DOCUMENT', 'SELFIE', 'DRIVER_LICENSE', 'AGENCY_DOCUMENT'],
+          enum: [
+            'IDENTITY_DOCUMENT',
+            'SELFIE',
+            'DRIVER_LICENSE',
+            'AGENCY_DOCUMENT',
+            'VEHICLE_DOCUMENT',
+          ],
         },
       },
     },

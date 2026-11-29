@@ -210,6 +210,7 @@ enum FilePurpose {
   SELFIE
   DRIVER_LICENSE
   AGENCY_DOCUMENT
+  VEHICLE_DOCUMENT
 }
 
 model StoredFile {
@@ -233,6 +234,7 @@ enum VerificationKind {
   IDENTITY
   DRIVER_LICENSE
   AGENCY
+  VEHICLE
 }
 
 enum VerificationStatus {
@@ -255,6 +257,10 @@ enum VerificationDocumentRole {
   SELFIE
   RCCM
   IFU
+  REGISTRATION_CERTIFICATE
+  INSURANCE
+  TECHNICAL_INSPECTION
+  POWER_OF_ATTORNEY
 }
 
 enum VerificationRejectionReason {
@@ -267,26 +273,31 @@ enum VerificationRejectionReason {
 }
 
 model VerificationRequest {
-  id                String                       @id @default(uuid(7)) @db.Uuid
-  kind              VerificationKind
-  status            VerificationStatus           @default(PENDING)
-  applicantId       String                       @map("applicant_id") @db.Uuid
-  agencyId          String?                      @map("agency_id") @db.Uuid
-  documentType      VerificationDocumentType?    @map("document_type")
-  documentExpiresOn DateTime?                    @map("document_expires_on") @db.Date
-  submittedAt       DateTime                     @default(now()) @map("submitted_at") @db.Timestamptz(3)
-  reviewedById      String?                      @map("reviewed_by_id") @db.Uuid
-  reviewedAt        DateTime?                    @map("reviewed_at") @db.Timestamptz(3)
-  rejectionReason   VerificationRejectionReason? @map("rejection_reason")
-  reviewerNote      String?                      @map("reviewer_note") @db.VarChar(500)
+  id                  String                       @id @default(uuid(7)) @db.Uuid
+  kind                VerificationKind
+  status              VerificationStatus           @default(PENDING)
+  applicantId         String                       @map("applicant_id") @db.Uuid
+  agencyId            String?                      @map("agency_id") @db.Uuid
+  documentType        VerificationDocumentType?    @map("document_type")
+  documentExpiresOn   DateTime?                    @map("document_expires_on") @db.Date
+  vehicleId           String?                      @map("vehicle_id") @db.Uuid
+  insuranceExpiresOn  DateTime?                    @map("insurance_expires_on") @db.Date
+  inspectionExpiresOn DateTime?                    @map("inspection_expires_on") @db.Date
+  submittedAt         DateTime                     @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  reviewedById        String?                      @map("reviewed_by_id") @db.Uuid
+  reviewedAt          DateTime?                    @map("reviewed_at") @db.Timestamptz(3)
+  rejectionReason     VerificationRejectionReason? @map("rejection_reason")
+  reviewerNote        String?                      @map("reviewer_note") @db.VarChar(500)
 
   applicant User                   @relation("VerificationApplicant", fields: [applicantId], references: [id], onDelete: Cascade)
   reviewer  User?                  @relation("VerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   agency    Agency?                @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  vehicle   Vehicle?               @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
   documents VerificationDocument[]
 
   @@index([applicantId, kind, submittedAt])
   @@index([agencyId, submittedAt])
+  @@index([vehicleId, submittedAt])
   @@index([status, submittedAt])
   @@map("verification_requests")
 }
@@ -395,10 +406,11 @@ model Vehicle {
   createdAt              DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt              DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  owner     User?          @relation("VehicleOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
-  agency    Agency?        @relation(fields: [agencyId], references: [id], onDelete: Cascade)
-  createdBy User?          @relation("VehicleCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  photos    VehiclePhoto[]
+  owner         User?                 @relation("VehicleOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  agency        Agency?               @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  createdBy     User?                 @relation("VehicleCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  photos        VehiclePhoto[]
+  verifications VerificationRequest[]
 
   @@index([ownerUserId])
   @@index([agencyId])

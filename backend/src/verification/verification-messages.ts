@@ -21,6 +21,7 @@ interface Decision {
   rejectionReason: VerificationRejectionReason | null;
   reviewerNote: string | null;
   agency: { id: string; name: string } | null;
+  vehicle?: { id: string; make: string; model: string } | null;
 }
 
 export function decisionNotification(decision: Decision): NewNotification {
@@ -49,6 +50,24 @@ export function decisionNotification(decision: Decision): NewNotification {
           link,
           title: 'Dossier de l’agence refusé',
           body: `Le dossier de l’agence « ${decision.agency.name} » a été refusé. ${refusal()} Vous pouvez envoyer de nouveaux documents.`,
+        };
+  }
+
+  if (decision.kind === 'VEHICLE' && decision.vehicle) {
+    const name = `${decision.vehicle.make} ${decision.vehicle.model}`;
+    const link = `/compte/vehicules/${decision.vehicle.id}`;
+    return approved
+      ? {
+          ...base,
+          link,
+          title: 'Annonce publiée',
+          body: `Les documents de votre ${name} ont été validés : l’annonce est en ligne.`,
+        }
+      : {
+          ...base,
+          link,
+          title: 'Annonce à compléter',
+          body: `Les documents de votre ${name} n’ont pas pu être validés. ${refusal()} L’annonce est revenue en brouillon : corrigez-la puis renvoyez-la.`,
         };
   }
 

@@ -35,6 +35,7 @@ export const verificationKindLabels: Record<ReviewItem['kind'], string> = {
   IDENTITY: 'Pièce d’identité',
   DRIVER_LICENSE: 'Permis de conduire',
   AGENCY: 'Agence',
+  VEHICLE: 'Véhicule',
 };
 
 export const verificationStatusLabels: Record<ReviewItem['status'], string> = {
@@ -57,6 +58,10 @@ export const documentRoleLabels: Record<ReviewItem['documents'][number]['role'],
   SELFIE: 'Selfie',
   RCCM: 'RCCM',
   IFU: 'IFU',
+  REGISTRATION_CERTIFICATE: 'Carte grise',
+  INSURANCE: 'Assurance',
+  TECHNICAL_INSPECTION: 'Visite technique',
+  POWER_OF_ATTORNEY: 'Procuration',
 };
 
 export const rejectionReasonLabels: Record<NonNullable<ReviewItem['rejectionReason']>, string> = {

@@ -7,10 +7,10 @@ export const FILE_POLICY = {
 } as const;
 
 export const filePurposeSchema = z
-  .enum(['IDENTITY_DOCUMENT', 'SELFIE', 'DRIVER_LICENSE', 'AGENCY_DOCUMENT'])
+  .enum(['IDENTITY_DOCUMENT', 'SELFIE', 'DRIVER_LICENSE', 'AGENCY_DOCUMENT', 'VEHICLE_DOCUMENT'])
   .meta({
     description:
-      'IDENTITY_DOCUMENT : pièce d’identité ; SELFIE : photo du visage ; DRIVER_LICENSE : permis ; AGENCY_DOCUMENT : RCCM, IFU…',
+      'IDENTITY_DOCUMENT : pièce d’identité ; SELFIE : photo du visage ; DRIVER_LICENSE : permis ; AGENCY_DOCUMENT : RCCM, IFU… ; VEHICLE_DOCUMENT : carte grise, assurance, visite technique, procuration',
   });
 
 export const uploadFileSchema = z

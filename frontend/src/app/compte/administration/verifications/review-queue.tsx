@@ -145,6 +145,7 @@ export function ReviewQueue() {
                       <span className="font-medium">
                         {item.applicant.firstName} {item.applicant.lastName}
                         {item.agency && ` · ${item.agency.name}`}
+                        {item.vehicle && ` · ${item.vehicle.make} ${item.vehicle.model}`}
                       </span>
                       <span className="text-small text-secondary">
                         {verificationKindLabels[item.kind]}

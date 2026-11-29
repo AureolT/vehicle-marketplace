@@ -13,8 +13,11 @@ const item: VerificationReviewItem = {
   kind: 'IDENTITY',
   status: 'PENDING',
   agencyId: null,
+  vehicleId: null,
   documentType: 'PASSPORT',
   documentExpiresOn: '2031-05-14',
+  insuranceExpiresOn: null,
+  inspectionExpiresOn: null,
   submittedAt: '2026-11-28T09:30:00.000Z',
   reviewedAt: null,
   rejectionReason: null,
@@ -29,6 +32,7 @@ const item: VerificationReviewItem = {
     phone: null,
   },
   agency: null,
+  vehicle: null,
 };
 
 const detail: VerificationReviewDetail = {
@@ -201,6 +205,52 @@ describe('Vérifications (administration)', () => {
     const card = screen.getByRole('region', { name: 'Demandeur' });
     expect(within(card).getByText('En cours de vérification')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Valider le dossier' })).toBeDisabled();
+  });
+
+  it('présente un dossier de véhicule avec son immatriculation et ses échéances', async () => {
+    await renderWithUser(<ReviewDetail />, {
+      user: admin,
+      replies: {
+        [`GET ${detailPath}`]: {
+          status: 200,
+          body: {
+            ...detail,
+            kind: 'VEHICLE',
+            documentType: null,
+            documentExpiresOn: null,
+            vehicleId: '0196a0f8-0000-7000-8000-0000000000e9',
+            insuranceExpiresOn: '2027-06-30',
+            inspectionExpiresOn: '2027-03-31',
+            vehicle: {
+              id: '0196a0f8-0000-7000-8000-0000000000e9',
+              make: 'Toyota',
+              model: 'RAV4',
+              year: 2019,
+              registrationNumber: 'AB 1234 RB',
+              ownerUserId: item.applicant.id,
+              agencyId: null,
+            },
+            documents: [
+              {
+                role: 'REGISTRATION_CERTIFICATE',
+                fileId: '0196a0f8-0000-7000-8000-0000000000c4',
+                contentType: 'application/pdf',
+                size: 1024,
+                url: 'https://stockage.example/carte-grise?signature=1',
+                urlExpiresAt: '2026-11-28T10:05:00.000Z',
+              },
+            ],
+          },
+        },
+      },
+    });
+    expect(await screen.findByRole('heading', { name: 'Véhicule', level: 1 })).toBeInTheDocument();
+    expect(screen.getByText('AB 1234 RB')).toBeInTheDocument();
+    expect(screen.getByText('Toyota RAV4 (2019)')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ouvrir le PDF (Carte grise)' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/La carte grise correspond au véhicule et à l’immatriculation/),
+    ).toBeInTheDocument();
   });
 
   it('montre la décision d’un dossier déjà traité, sans boutons', async () => {

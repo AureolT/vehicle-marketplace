@@ -99,6 +99,29 @@ fermeture ou à la demande (à valider juridiquement, APDP).
 - [x] 2.6 Écrans du site (envoi depuis le téléphone, statut, badges)
 - [x] 2.7 Notification des décisions, tests, documentation (version v0.2.0 à publier avec l’accord pour `main`)
 
+## PHASE 3 — VÉHICULES
+
+Décisions : publication par un propriétaire à l'identité vérifiée ou par une agence vérifiée (titulaire ou
+gérant), un véhicule appartient à une personne ou à une agence ; voitures et utilitaires d'abord (citadine,
+berline, SUV, 4×4, pick-up, minibus, utilitaire), motos plus tard ; ville et quartier publics, adresse
+donnée à la réservation ; immatriculation privée (administration, puis locataire d'une réservation
+confirmée) ; prix par jour en FCFA entiers, réductions semaine (7 jours) et mois (28 jours) facultatives,
+caution saisie (gestion décidée en phase 6), kilométrage illimité par défaut ou plafond par jour, sans
+chauffeur, avec chauffeur ou les deux avec supplément par jour, carburant à la charge du locataire ;
+4 à 15 photos publiques réduites dans le navigateur, avant, arrière, côté et intérieur obligatoires ;
+carte grise, assurance et visite technique (avec dates d'expiration) privées et vérifiées par
+l'administration, procuration si la carte grise est à un autre nom ; annonce brouillon → en vérification →
+publiée → suspendue ou archivée, nouvel examen seulement si l'immatriculation ou un document change ;
+suspension automatique à l'expiration de l'assurance ou de la visite technique, rappel 30 jours avant.
+
+- [ ] 3.1 Données des véhicules (caractéristiques, tarifs, propriétaire ou agence, statuts)
+- [ ] 3.2 Photos publiques des annonces
+- [ ] 3.3 API des annonces (propriétaire et agence)
+- [ ] 3.4 Documents du véhicule et leur examen par l'administration
+- [ ] 3.5 Écrans de création et de modification d'une annonce
+- [ ] 3.6 Échéances : rappel et suspension automatique
+- [ ] 3.7 Tests, documentation et clôture
+
 ## Journal des commits
 | Tâche | Branche | Message |
 |-------|---------|---------|

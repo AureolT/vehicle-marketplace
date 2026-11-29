@@ -217,7 +217,7 @@ dates que pour l'envoi en vérification. L'annonce **garde son statut pendant l'
 |---|---|---|
 | Mes véhicules (onglet visible avec le rôle propriétaire) | `/compte/vehicules` | Propriétaire |
 | Ajouter un véhicule | `/compte/vehicules/nouveau`, ou `?agence=<id>` pour une agence | Propriétaire, titulaire ou gérant |
-| Annonce : statut, photos, envoi pour vérification, informations, archivage | `/compte/vehicules/<id>` | Gestionnaires de l'annonce |
+| Annonce : statut, photos, envoi pour vérification, calendrier et règles de location, informations, archivage | `/compte/vehicules/<id>` | Gestionnaires de l'annonce |
 | Véhicules de l'agence (carte de la fiche agence) | `/compte/agences/<id>#vehicules` | Titulaire ou gérant |
 
 - **Formulaire** : véhicule, lieu, tarifs. Les montants ne prennent que des chiffres (espaces de saisie
@@ -229,3 +229,7 @@ dates que pour l'envoi en vérification. L'annonce **garde son statut pendant l'
   faire vérifier, vues obligatoires) avec un lien vers la bonne page ; elle reçoit les documents (photo ou
   PDF) et leurs dates d'expiration.
 - Après un changement d'immatriculation sur une annonce publiée, un message explique le retour en brouillon.
+- **Calendrier** (carte de l'annonce, `#calendrier`) : grille du mois (du lundi au dimanche, heure du Bénin),
+  du mois en cours aux six suivants ; jours passés et bloqués non cliquables. Un clic sur un jour libre fixe le
+  début, un second la fin de la période à bloquer, avec une note privée facultative ; chaque période du mois
+  se débloque d'un clic. Les règles de location (durées minimale et maximale, préavis) s'y enregistrent aussi.

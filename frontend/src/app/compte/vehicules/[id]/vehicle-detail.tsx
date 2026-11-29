@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
 import { useToast } from '@/components/ui/toast';
 import { VEHICLE_FIELD_NAMES, VehicleForm } from '@/components/vehicles/vehicle-form';
+import { VehicleCalendar } from '@/components/vehicles/vehicle-calendar';
 import { VehicleDocuments } from '@/components/vehicles/vehicle-documents';
 import { VehicleStatusBadge } from '@/components/vehicles/vehicle-list';
 import { VehiclePhotos } from '@/components/vehicles/vehicle-photos';
@@ -131,6 +132,8 @@ export function VehicleDetail() {
       {vehicle.status === 'DRAFT' && (
         <VehicleSubmit vehicle={vehicle} photos={photos} onSubmitted={setVehicle} />
       )}
+
+      {editable && <VehicleCalendar key={vehicle.id} vehicle={vehicle} onSaved={setVehicle} />}
 
       {editable && (
         <Card title="Informations de l’annonce">

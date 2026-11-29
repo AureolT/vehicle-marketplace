@@ -6,15 +6,17 @@ règles avant le choix de l'agrégateur (FedaPay ou KKiaPay) et le développemen
 
 ## Principe : 100 % au départ de la location
 
-1. Le client paie **la totalité** sur la plateforme au moment de la réservation (Mobile Money MTN, Moov,
-   Celtiis ou carte).
+1. Le client paie **la totalité** (prix de la location et caution) sur la plateforme **une fois sa demande
+   acceptée** par le propriétaire ou l'agence, dans les **12 heures** qui suivent l'accord (Mobile Money MTN,
+   Moov, Celtiis ou carte). Sans paiement dans ce délai, la réservation expire et les dates sont libérées.
+   Voir [`RESERVATIONS.md`](RESERVATIONS.md).
 2. Les fonds sont conservés par la plateforme **jusqu'au départ de la location uniquement**.
 3. Au départ confirmé, le bénéficiaire (agence ou propriétaire particulier) reçoit **100 % du montant net**,
    automatiquement.
 
 ```mermaid
 flowchart LR
-    A[Réservation<br/>paiement total] --> B[Fonds conservés]
+    A[Demande acceptée<br/>paiement total] --> B[Fonds conservés]
     B --> C{Départ confirmé ?}
     C -- "état des lieux signé<br/>par les deux parties" --> D[Versement 100 % du net<br/>commission prélevée]
     C -- "annulation, refus,<br/>véhicule non fourni" --> E[Remboursement du client<br/>selon la politique d'annulation]
@@ -29,8 +31,10 @@ net = prix de la location − commission de la plateforme
 prix de la location = durée × tarif − réductions + option chauffeur
 ```
 
-- La **commission** est un taux configurable (à définir), éventuellement différent pour les agences et les
-  particuliers. Elle est prélevée **au moment du versement**.
+- La **commission** est de **10 % du prix de la location** au lancement, pour les agences comme pour les
+  particuliers. Le taux reste configurable (et pourra différer entre agences et particuliers). Elle est
+  prélevée **au moment du versement**.
+- **Aucun frais n'est facturé au locataire** : il paie le prix de la location et la caution, rien d'autre.
 - Tous les montants sont des **entiers en francs CFA (XOF)**, jamais des nombres à virgule.
 - La **caution** est distincte du prix et n'entre **jamais** dans le versement (voir plus bas).
 
@@ -46,6 +50,16 @@ dans l'application **par le propriétaire ou l'agence, et par le client**.
 
 Annulation, refus du propriétaire ou véhicule non fourni : le client est **remboursé depuis les fonds
 conservés**, selon la politique d'annulation. La plateforme n'avance jamais d'argent.
+
+Politique d'annulation :
+
+| Cas                                                                | Remboursement du locataire             |
+| ------------------------------------------------------------------ | -------------------------------------- |
+| Annulation par le locataire **jusqu'à 48 h avant le départ**       | Totalité (prix et caution)             |
+| Annulation par le locataire **moins de 48 h avant le départ**      | Caution et 50 % du prix de la location |
+| Annulation par le propriétaire ou l'agence, ou véhicule non fourni | Totalité (prix et caution)             |
+
+La répartition des 50 % retenus (part du bénéficiaire, commission) est à préciser en phase Réservations.
 
 ## Après le départ
 
@@ -70,11 +84,13 @@ versements suivants** du bénéficiaire (**solde négatif**), sans relance manue
 
 ## Caution
 
-Distincte du prix et jamais incluse dans le versement. Le mode de gestion reste **à décider avec le
-porteur du projet avant la phase Paiements** :
+Distincte du prix et jamais incluse dans le versement. Décision validée le 30 novembre 2026 :
 
-- bloquée par la plateforme, puis libérée après l'état des lieux de retour ;
-- ou encaissée directement par l'agence.
+- elle est **payée avec la location** et **conservée par la plateforme** (jamais encaissée directement par
+  l'agence ou le propriétaire) ;
+- elle est **restituée au locataire après l'état des lieux de retour**, sauf retenue acceptée par les deux
+  parties ou décidée lors d'un litige ;
+- une retenue contestée reste bloquée jusqu'à la décision de l'opératrice.
 
 ## À vérifier en phase Paiements
 

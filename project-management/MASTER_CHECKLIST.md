@@ -135,7 +135,7 @@ caractéristiques, tarifs, propriétaire en prénom + initiale ou nom de l'agenc
 calendrier, réservation en phase 5, jamais de plaque), rendue côté serveur ; miniatures des photos créées
 dans le navigateur à l'envoi pour économiser les données.
 
-- [ ] 4.1 Villes paramétrables et annonces rattachées à une ville
+- [x] 4.1 Villes paramétrables et annonces rattachées à une ville
 - [ ] 4.2 Calendrier : indisponibilités, durées de location, préavis
 - [ ] 4.3 Miniatures des photos
 - [ ] 4.4 API de recherche publique et de fiche d'annonce
@@ -311,6 +311,11 @@ dans le navigateur à l'envoi pour économiser les données.
 | 3.7 | feature/devops-vehicle-journey | test: browser journey from listing creation to publication |
 | 3.7 | feature/devops-vehicle-journey | docs: review documentation at the end of phase 3 |
 | 3.7 | develop | Merge pull request #41 (feature/devops-vehicle-journey → develop) |
+| 4.1 | feature/backend-cities | feat(backend): configurable cities and listings attached to a city |
+| 4.1 | feature/backend-cities | test(backend): cities and listings attached to a city |
+| 4.1 | feature/backend-cities | feat(frontend): choose the listing city from the list |
+| 4.1 | feature/backend-cities | docs: describe configurable cities |
+| 4.1 | develop | Merge pull request #42 (feature/backend-cities → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -354,5 +359,6 @@ dans le navigateur à l'envoi pour économiser les données.
 | 2026-11-30 | 0.6 | Quota d'appels Figma (formule Starter) de nouveau épuisé après quelques appels | Figma figé en l'état ; l'interface continue sans Figma, le code reste la source de vérité |
 | 2026-11-30 | 3.6 | Deux sessions de travail dans le même dossier : changement de branche pendant une série de contrôles (résultats locaux faussés) | Chaque session dans sa propre copie (worktree `vehicle-marketplace-vehicules`) ; message à l’autre session avant toute série de tests sur la base ; suivi édité après un pull de develop |
 | 2026-11-30 | 3.7 | Parcours dans le navigateur bloqués par la limite de 10 inscriptions par connexion (toute la série depuis une seule adresse) | Chaque personne simulée a sa propre adresse (`e2e/support/fixtures.ts`) ; limite inchangée dans l’application |
+| 2026-11-30 | 4.1 | Poste très chargé (deux sessions) : tests e2e de l’API en 14 min, vérification des types en plusieurs minutes | Contrôles sans base en local, tests sur la base confiés à la CI ; une seule série sur la base à la fois |
 
 Figma figé en l'état (fondations et planche d'identité) ; le design system évolue dans le code (`/design-system`). Reportés : composants Button/TextField dans Figma, finition du FigJam, logotype vectoriel.

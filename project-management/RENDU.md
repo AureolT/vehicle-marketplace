@@ -196,5 +196,11 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
 - **Phase 3 terminée sur `develop`.** À venir : versions v0.1.0, v0.2.0 et v0.3.0, en attente de l'accord
   pour `main`.
 
+### Phase 4 — Disponibilités et recherche
+
+- **4.1 — Villes paramétrables** ✅ : liste des villes par pays (dix villes du Bénin au lancement), consultable
+  sans compte ; chaque annonce est rattachée à une ville de la liste, choisie dans le formulaire ; les villes
+  saisies sur les annonces existantes ont été reprises sans perte.
+
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

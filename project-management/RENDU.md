@@ -177,6 +177,10 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   cache long ; avant publication, visibles des seuls gestionnaires de l'annonce.
 - **3.3 — API des annonces** ✅ : création d'un brouillon (propriétaire ou agence), liste de ses véhicules,
   modification, envoi en vérification (identité ou agence vérifiée, photos obligatoires), archivage ; une
-  nouvelle immatriculation renvoie l'annonce en vérification.
+  nouvelle immatriculation renvoie l'annonce en brouillon, à renvoyer avec des documents à jour.
+- **3.4 — Documents du véhicule** ✅ : carte grise, assurance et visite technique (avec leurs dates
+  d'expiration), procuration si la carte grise est à un autre nom, joints à l'envoi en vérification ;
+  examinés par l'administration dans l'espace « Vérifications » ; validation = annonce publiée, refus =
+  retour en brouillon avec le motif, propriétaire prévenu dans l'application et par e-mail.
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

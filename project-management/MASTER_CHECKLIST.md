@@ -117,7 +117,7 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 - [x] 3.1 Données des véhicules (caractéristiques, tarifs, propriétaire ou agence, statuts)
 - [x] 3.2 Photos publiques des annonces
 - [x] 3.3 API des annonces (propriétaire et agence)
-- [ ] 3.4 Documents du véhicule et leur examen par l'administration
+- [x] 3.4 Documents du véhicule et leur examen par l'administration
 - [ ] 3.5 Écrans de création et de modification d'une annonce
 - [ ] 3.6 Échéances : rappel et suspension automatique
 - [ ] 3.7 Tests, documentation et clôture
@@ -273,6 +273,9 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 | 3.3 | feature/backend-vehicle-listings | feat(backend): listings API for owners and agencies |
 | 3.3 | feature/backend-vehicle-listings | docs: document listing routes and review conditions |
 | 3.3 | develop | Merge pull request #36 (feature/backend-vehicle-listings → develop) |
+| 3.4 | feature/backend-vehicle-documents | feat: vehicle documents reviewed by admins before a listing is published |
+| 3.4 | feature/backend-vehicle-documents | docs: describe vehicle documents and their review |
+| 3.4 | develop | Merge pull request #37 (feature/backend-vehicle-documents → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -311,5 +314,6 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 | 2026-11-29 | 2.3 | Docker arrêté après le redémarrage du PC : base et stockage injoignables pour les tests | Docker Desktop relancé, puis `pnpm infra:up` |
 | 2026-11-29 | 2.7 | BullMQ : script de compilation de `msgpackr-extract` (accélération native facultative) bloqué par pnpm | Refusé explicitement dans `allowBuilds` ; BullMQ fonctionne sans |
 | 2026-11-29 | 3.3 | Échecs e2e trompeurs (404, « write conflict ») : une série de tests lancée pendant une autre, sur la même base de test | Tests relancés seuls (verts) ; ne jamais lancer deux séries e2e en même temps |
+| 2026-11-30 | 3.4 | Contrôles complets en « build KO » : la branche suivante avait été modifiée pendant leur exécution | Code recompilé (OK) ; ne plus modifier les fichiers pendant une série de contrôles |
 
 En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

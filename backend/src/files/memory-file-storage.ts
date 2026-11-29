@@ -8,6 +8,10 @@ export class MemoryFileStorage extends FileStorage {
     this.objects.set(key, { body, contentType });
   }
 
+  async get(key: string): Promise<{ body: Buffer; contentType: string } | null> {
+    return this.objects.get(key) ?? null;
+  }
+
   async signedUrl(key: string, expiresInSeconds: number): Promise<string> {
     return `memory://${key}?expires=${expiresInSeconds}`;
   }

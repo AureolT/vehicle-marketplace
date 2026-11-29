@@ -35,6 +35,7 @@ Dernière mise à jour : tâche 1.7
 - [x] 0.6 Configurer l'espace Figma (fichier Design System + tableau FigJam)
 - [x] 0.6 Créer le design system initial (couleurs, typographie, boutons, champs) — dans le code, source de vérité
 - [x] 0.6 Définir les personas et les parcours principaux
+- [x] Maquettes des écrans des phases 4 à 9 dans le code (`/maquettes`, développement uniquement) ; hypothèses métier à valider listées sur l'index
 
 ### Clôture de la phase 0
 - [x] 0.8 Tous les critères de validation remplis
@@ -316,6 +317,12 @@ dans le navigateur à l'envoi pour économiser les données.
 | 4.1 | feature/backend-cities | feat(frontend): choose the listing city from the list |
 | 4.1 | feature/backend-cities | docs: describe configurable cities |
 | 4.1 | develop | Merge pull request #42 (feature/backend-cities → develop) |
+| Design | develop | docs(design): freeze Figma, code is the design source of truth |
+| Design | feature/frontend-mockups | feat(frontend): add mockup shell, shared blocks and brand/accent tokens |
+| Design | feature/frontend-mockups | feat(frontend): add screen mockups for search, booking, payment, inspection, reviews, disputes and admin |
+| Design | feature/frontend-mockups | docs(design): describe the screen mockups |
+| Design | feature/frontend-mockups | feat(frontend): rental rules and blocked dates in the calendar mockup |
+| Design | develop | Merge pull request #40 (feature/frontend-mockups → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -361,4 +368,4 @@ dans le navigateur à l'envoi pour économiser les données.
 | 2026-11-30 | 3.7 | Parcours dans le navigateur bloqués par la limite de 10 inscriptions par connexion (toute la série depuis une seule adresse) | Chaque personne simulée a sa propre adresse (`e2e/support/fixtures.ts`) ; limite inchangée dans l’application |
 | 2026-11-30 | 4.1 | Poste très chargé (deux sessions) : tests e2e de l’API en 14 min, vérification des types en plusieurs minutes | Contrôles sans base en local, tests sur la base confiés à la CI ; une seule série sur la base à la fois |
 
-Figma figé en l'état (fondations et planche d'identité) ; le design system évolue dans le code (`/design-system`). Reportés : composants Button/TextField dans Figma, finition du FigJam, logotype vectoriel.
+Figma figé en l'état (fondations et planche d'identité) ; le design system évolue dans le code (`/design-system`). Reportés : composants Button/TextField dans Figma, finition du FigJam, logotype vectoriel. Maquettes des écrans des phases 4 à 9 sur `/maquettes` (PR #40) ; six hypothèses métier (paiement après accord, caution, annulation, commission, délai de réponse, publication des avis) à valider avant les phases concernées.

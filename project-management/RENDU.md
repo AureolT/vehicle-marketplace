@@ -204,3 +204,15 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.
+
+### Maquettes des écrans
+
+- **25 écrans des phases 4 à 9** sur `/maquettes` (en développement uniquement) : recherche, fiche véhicule,
+  demande de réservation, paiement Mobile Money ou carte, contrat, état des lieux (prise de photos et
+  signature), avis, litiges, espace de l'agence (tableau de bord, demandes, calendrier avec règles de
+  location, versements, missions du chauffeur) et administration (tableau de bord, litiges, journal d'audit).
+- Construits avec les jetons et composants du design system, données fictives, mobile d'abord, vérifiés par
+  captures sur téléphone et ordinateur. Chaque phase les transforme en vraies pages.
+- Hypothèses à valider, listées sur l'index : paiement après l'accord du propriétaire, caution payée avec la
+  location puis restituée, annulation gratuite jusqu'à 48 h avant le départ, commission de 10 %, réponse du
+  propriétaire sous 24 h, avis publiés des deux côtés en même temps.

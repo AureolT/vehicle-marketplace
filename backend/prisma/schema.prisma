@@ -437,14 +437,16 @@ enum VehiclePhotoView {
 }
 
 model VehiclePhoto {
-  id          String           @id @default(uuid(7)) @db.Uuid
-  vehicleId   String           @map("vehicle_id") @db.Uuid
-  view        VehiclePhotoView
-  position    Int              @db.SmallInt
-  contentType String           @map("content_type") @db.VarChar(100)
-  size        Int
-  storageKey  String           @unique @map("storage_key") @db.VarChar(255)
-  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  id                  String           @id @default(uuid(7)) @db.Uuid
+  vehicleId           String           @map("vehicle_id") @db.Uuid
+  view                VehiclePhotoView
+  position            Int              @db.SmallInt
+  contentType         String           @map("content_type") @db.VarChar(100)
+  size                Int
+  storageKey          String           @unique @map("storage_key") @db.VarChar(255)
+  thumbnailStorageKey String?          @unique @map("thumbnail_storage_key") @db.VarChar(255)
+  thumbnailSize       Int?             @map("thumbnail_size")
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
   vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
 

@@ -142,7 +142,7 @@ dans le navigateur à l'envoi pour économiser les données.
 - [x] 4.2 Calendrier : indisponibilités, durées de location, préavis
 - [x] 4.3 Miniatures des photos
 - [x] 4.4 API de recherche publique et de fiche d'annonce
-- [ ] 4.5 Écran du calendrier pour le propriétaire et l'agence
+- [x] 4.5 Écran du calendrier pour le propriétaire et l'agence
 - [ ] 4.6 Écrans publics : accueil, recherche, résultats, fiche d'annonce
 - [ ] 4.7 Tests, performances sur mobile, documentation et clôture
 
@@ -346,6 +346,10 @@ dans le navigateur à l'envoi pour économiser les données.
 | 4.4 | feature/backend-public-search | docs: describe the public search and listing page |
 | 4.4 | feature/backend-public-search | style(backend): format listing schemas |
 | 4.4 | develop | Merge pull request #46 (feature/backend-public-search → develop) |
+| 4.5 | feature/frontend-vehicle-calendar | feat(frontend): vehicle calendar with blocked dates and rental rules |
+| 4.5 | feature/frontend-vehicle-calendar | test(frontend): vehicle calendar card; remove the calendar mockup |
+| 4.5 | feature/frontend-vehicle-calendar | docs: describe the vehicle calendar screen |
+| 4.5 | develop | Merge pull request #47 (feature/frontend-vehicle-calendar → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

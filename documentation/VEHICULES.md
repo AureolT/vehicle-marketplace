@@ -140,4 +140,23 @@ Joints à l'envoi en vérification (`POST /api/v1/vehicles/{id}/submit`), après
   puis on la renvoie avec de nouveaux documents. Le propriétaire est prévenu dans l'application et par e-mail.
 - **Archivage** d'une annonce en vérification : son dossier en attente est clos, sans notification.
 - Une assurance ou une visite technique déjà expirée est refusée dès l'envoi. Les rappels avant échéance et la
-  suspension automatique arrivent avec la tâche 3.6 ; les écrans avec la tâche 3.5.
+  suspension automatique arrivent avec la tâche 3.6.
+
+## Écrans du site
+
+| Écran | Adresse | Qui |
+|---|---|---|
+| Mes véhicules (onglet visible avec le rôle propriétaire) | `/compte/vehicules` | Propriétaire |
+| Ajouter un véhicule | `/compte/vehicules/nouveau`, ou `?agence=<id>` pour une agence | Propriétaire, titulaire ou gérant |
+| Annonce : statut, photos, envoi pour vérification, informations, archivage | `/compte/vehicules/<id>` | Gestionnaires de l'annonce |
+| Véhicules de l'agence (carte de la fiche agence) | `/compte/agences/<id>#vehicules` | Titulaire ou gérant |
+
+- **Formulaire** : véhicule, lieu, tarifs. Les montants ne prennent que des chiffres (espaces de saisie
+  acceptés) ; un **aperçu du prix** pour 1, 7 et 28 jours se met à jour pendant la saisie, avec le même
+  calcul que l'API. Le supplément chauffeur n'apparaît que si le chauffeur est proposé.
+- **Photos** : ajout vue par vue (la vue suivante manquante est proposée automatiquement), réduites dans le
+  navigateur avant l'envoi, ordre modifiable, photo principale en tête.
+- **Envoi pour vérification** (brouillon seulement) : la carte rappelle ce qui manque (identité ou agence à
+  faire vérifier, vues obligatoires) avec un lien vers la bonne page ; elle reçoit les documents (photo ou
+  PDF) et leurs dates d'expiration.
+- Après un changement d'immatriculation sur une annonce publiée, un message explique le retour en brouillon.

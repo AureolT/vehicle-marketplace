@@ -138,7 +138,7 @@ inscrits au journal d'audit.
 |---|---|
 | Nombre | 15 au plus par annonce ; avant, arrière, un côté et l'intérieur obligatoires pour envoyer l'annonce en vérification |
 | Format | JPEG, PNG ou WebP, 8 Mo au plus, type vérifié sur le contenu ; réduites dans le navigateur avant l'envoi |
-| Miniature | Créée dans le navigateur à l'envoi (JPEG, 480 px, 300 Ko au plus) et envoyée avec la photo (champ \`thumbnail\`) ; affichée dans les listes pour économiser les données mobiles |
+| Miniature | Créée dans le navigateur à l'envoi (JPEG, 480 px, 300 Ko au plus) et envoyée avec la photo (champ `thumbnail`) ; affichée dans les listes pour économiser les données mobiles |
 | Ordre | La première photo est la photo principale ; l'ordre se change en une fois (`PUT /vehicles/{id}/photos/order`) |
 | Retrait | Refusé sur une annonce en vérification ou publiée s'il manquerait alors une vue obligatoire |
 | Envois | 60 par heure et par compte |
@@ -149,7 +149,7 @@ unique et ne change jamais) : un CDN pourra se placer devant en production. Tant
 brouillon, en vérification ou suspendue, seuls ses gestionnaires la voient, par des liens temporaires de
 5 minutes. Le stockage lui-même n'est jamais ouvert au public.
 
-La miniature est servie par la même adresse avec \`?taille=miniature\` (même cache). Une photo envoyée sans
+La miniature est servie par la même adresse avec `?taille=miniature` (même cache). Une photo envoyée sans
 miniature (navigateur qui ne sait pas réduire les images, ou photo antérieure) est alors servie en grand format.
 
 Gèrent les photos : le propriétaire particulier, ou le titulaire et le gérant de l'agence (404 pour toute

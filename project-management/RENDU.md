@@ -190,6 +190,11 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   l'assurance ou de la visite technique, suspension automatique de l'annonce à l'échéance ; documents à jour
   envoyés depuis la carte « Documents du véhicule », sans retirer l'annonce pendant l'examen, et
   republication d'une annonce suspendue dès leur validation.
+- **3.7 — Tests et clôture** ✅ : parcours complet rejoué dans un navigateur (propriétaire vérifié, annonce,
+  photos, documents, validation, publication, photo visible sans compte) ; documentation relue, sécurité des
+  phases 2 et 3 décrite dans [`documentation/SECURITE.md`](../documentation/SECURITE.md).
+- **Phase 3 terminée sur `develop`.** À venir : versions v0.1.0, v0.2.0 et v0.3.0, en attente de l'accord
+  pour `main`.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

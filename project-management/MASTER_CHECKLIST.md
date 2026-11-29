@@ -120,7 +120,7 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 - [x] 3.4 Documents du véhicule et leur examen par l'administration
 - [x] 3.5 Écrans de création et de modification d'une annonce
 - [x] 3.6 Échéances : rappel et suspension automatique
-- [ ] 3.7 Tests, documentation et clôture
+- [x] 3.7 Tests, documentation et clôture (version v0.3.0 à publier avec l’accord pour `main`)
 
 ## Journal des commits
 | Tâche | Branche | Message |
@@ -287,6 +287,9 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 | 3.6 | feature/backend-vehicle-expiries | feat(frontend): vehicle documents card with renewal |
 | 3.6 | feature/backend-vehicle-expiries | docs: describe document deadlines, suspension and renewal |
 | 3.6 | develop | Merge pull request #39 (feature/backend-vehicle-expiries → develop) |
+| 3.7 | feature/devops-vehicle-journey | test: browser journey from listing creation to publication |
+| 3.7 | feature/devops-vehicle-journey | docs: review documentation at the end of phase 3 |
+| 3.7 | develop | Merge pull request #41 (feature/devops-vehicle-journey → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -329,5 +332,6 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 | 2026-11-30 | 3.5 | Arrêt brutal du PC : deux fichiers en cours de création remplis d’octets nuls, Docker arrêté | Fichiers réécrits ; dépôt, fichiers suivis, .env et bases vérifiés intacts ; Docker relancé ; progression désormais commitée par étapes sur la branche |
 | 2026-11-30 | 0.6 | Quota d'appels Figma (formule Starter) de nouveau épuisé après quelques appels | Figma figé en l'état ; l'interface continue sans Figma, le code reste la source de vérité |
 | 2026-11-30 | 3.6 | Deux sessions de travail dans le même dossier : changement de branche pendant une série de contrôles (résultats locaux faussés) | Chaque session dans sa propre copie (worktree `vehicle-marketplace-vehicules`) ; message à l’autre session avant toute série de tests sur la base ; suivi édité après un pull de develop |
+| 2026-11-30 | 3.7 | Parcours dans le navigateur bloqués par la limite de 10 inscriptions par connexion (toute la série depuis une seule adresse) | Chaque personne simulée a sa propre adresse (`e2e/support/fixtures.ts`) ; limite inchangée dans l’application |
 
 Figma figé en l'état (fondations et planche d'identité) ; le design system évolue dans le code (`/design-system`). Reportés : composants Button/TextField dans Figma, finition du FigJam, logotype vectoriel.

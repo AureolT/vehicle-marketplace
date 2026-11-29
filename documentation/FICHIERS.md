@@ -19,6 +19,10 @@ Le fichier est enregistré sous une clé `private/<compte>/<identifiant aléatoi
 propriétaire, l'usage, le type réel, la taille et l'empreinte SHA-256 (table `stored_files`). Chaque envoi
 est inscrit au journal d'audit (`file.uploaded`).
 
+Avant l'envoi, le site réduit les photos à 2000 pixels de côté (JPEG) : une photo de téléphone de
+plusieurs Mo n'en pèse plus que quelques centaines de Ko, ce qui économise les données mobiles. Les PDF sont
+envoyés tels quels.
+
 Pourquoi passer par l'API plutôt qu'envoyer directement au stockage : le contenu est vérifié avant
 d'être accepté, et le stockage n'a pas à être exposé au navigateur. L'envoi direct par lien signé reste
 possible plus tard si le volume l'exige.

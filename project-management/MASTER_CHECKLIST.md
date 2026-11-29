@@ -118,7 +118,7 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 - [x] 3.2 Photos publiques des annonces
 - [x] 3.3 API des annonces (propriétaire et agence)
 - [x] 3.4 Documents du véhicule et leur examen par l'administration
-- [ ] 3.5 Écrans de création et de modification d'une annonce
+- [x] 3.5 Écrans de création et de modification d'une annonce
 - [ ] 3.6 Échéances : rappel et suspension automatique
 - [ ] 3.7 Tests, documentation et clôture
 
@@ -276,6 +276,11 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 | 3.4 | feature/backend-vehicle-documents | feat: vehicle documents reviewed by admins before a listing is published |
 | 3.4 | feature/backend-vehicle-documents | docs: describe vehicle documents and their review |
 | 3.4 | develop | Merge pull request #37 (feature/backend-vehicle-documents → develop) |
+| 3.5 | feature/frontend-vehicle-listings | feat(frontend): listing form, photo manager and submission card |
+| 3.5 | feature/frontend-vehicle-listings | feat(frontend): owner and agency vehicle pages |
+| 3.5 | feature/frontend-vehicle-listings | test(frontend): listing screens |
+| 3.5 | feature/frontend-vehicle-listings | docs: describe listing screens |
+| 3.5 | develop | Merge pull request #38 (feature/frontend-vehicle-listings → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -315,5 +320,6 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 | 2026-11-29 | 2.7 | BullMQ : script de compilation de `msgpackr-extract` (accélération native facultative) bloqué par pnpm | Refusé explicitement dans `allowBuilds` ; BullMQ fonctionne sans |
 | 2026-11-29 | 3.3 | Échecs e2e trompeurs (404, « write conflict ») : une série de tests lancée pendant une autre, sur la même base de test | Tests relancés seuls (verts) ; ne jamais lancer deux séries e2e en même temps |
 | 2026-11-30 | 3.4 | Contrôles complets en « build KO » : la branche suivante avait été modifiée pendant leur exécution | Code recompilé (OK) ; ne plus modifier les fichiers pendant une série de contrôles |
+| 2026-11-30 | 3.5 | Arrêt brutal du PC : deux fichiers en cours de création remplis d’octets nuls, Docker arrêté | Fichiers réécrits ; dépôt, fichiers suivis, .env et bases vérifiés intacts ; Docker relancé ; progression désormais commitée par étapes sur la branche |
 
 En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

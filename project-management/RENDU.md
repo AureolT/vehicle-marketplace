@@ -182,5 +182,9 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   d'expiration), procuration si la carte grise est à un autre nom, joints à l'envoi en vérification ;
   examinés par l'administration dans l'espace « Vérifications » ; validation = annonce publiée, refus =
   retour en brouillon avec le motif, propriétaire prévenu dans l'application et par e-mail.
+- **3.5 — Écrans des annonces** ✅ : onglet « Mes véhicules » pour les propriétaires et carte « Véhicules »
+  dans l'espace de l'agence ; formulaire avec aperçu du prix sur 1, 7 et 28 jours ; photos ajoutées vue par
+  vue ; envoi pour vérification qui rappelle ce qui manque et reçoit les documents ; modification et
+  archivage.
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

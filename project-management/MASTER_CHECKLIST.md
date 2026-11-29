@@ -114,7 +114,7 @@ l'administration, procuration si la carte grise est à un autre nom ; annonce br
 publiée → suspendue ou archivée, nouvel examen seulement si l'immatriculation ou un document change ;
 suspension automatique à l'expiration de l'assurance ou de la visite technique, rappel 30 jours avant.
 
-- [ ] 3.1 Données des véhicules (caractéristiques, tarifs, propriétaire ou agence, statuts)
+- [x] 3.1 Données des véhicules (caractéristiques, tarifs, propriétaire ou agence, statuts)
 - [ ] 3.2 Photos publiques des annonces
 - [ ] 3.3 API des annonces (propriétaire et agence)
 - [ ] 3.4 Documents du véhicule et leur examen par l'administration
@@ -264,6 +264,9 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 | 2.7 | feature/frontend-notifications | test: browser journey from document upload to admin decision |
 | 2.7 | feature/frontend-notifications | docs: describe the notifications screen |
 | 2.7 | develop | Merge pull request #33 (feature/frontend-notifications → develop) |
+| 3.1 | feature/backend-vehicle-data | feat(backend): vehicle data model with pricing and listing statuses |
+| 3.1 | feature/backend-vehicle-data | docs: describe vehicles, prices and listing life cycle |
+| 3.1 | develop | Merge pull request #34 (feature/backend-vehicle-data → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

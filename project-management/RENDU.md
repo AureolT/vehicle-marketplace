@@ -166,4 +166,11 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   envoi, validation. Décrit dans [`documentation/NOTIFICATIONS.md`](../documentation/NOTIFICATIONS.md).
 - **Phase 2 terminée sur `develop`.** À venir : versions v0.1.0 et v0.2.0, en attente de l'accord pour `main`.
 
+### Phase 3 — Véhicules
+
+- **3.1 — Données des véhicules** ✅ : annonce rattachée à un propriétaire ou à une agence, caractéristiques,
+  ville et quartier, immatriculation privée, tarifs en francs CFA entiers (réductions semaine et mois, caution
+  à part, option chauffeur), cycle de vie de l'annonce ; règles protégées aussi par la base et décrites dans
+  [`documentation/VEHICULES.md`](../documentation/VEHICULES.md). Pas encore d'écran ni de route.
+
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

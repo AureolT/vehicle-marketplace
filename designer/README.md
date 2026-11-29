@@ -9,12 +9,21 @@
 | Figma — Design System | https://www.figma.com/design/7vmkTyzpH3eiUnhssFhqu1 |
 | FigJam — Personas & parcours | https://www.figma.com/board/9SZdYGzHCjPcDVQMBAO9aB |
 | Aperçu des composants (développement) | http://localhost:3000/design-system |
+| Maquettes des écrans (développement) | http://localhost:3000/maquettes |
 
 ## Source de vérité
 
 - **Jetons** (couleurs, espacements, arrondis, typographie) : `frontend/src/app/globals.css`,
   avec les mêmes noms que les variables Figma (`color/bg/brand` ↔ `--color-bg-brand` ↔ `bg-brand`).
-- **Composants** : `frontend/src/components/`. Toute évolution est reportée dans Figma.
+- **Composants** : `frontend/src/components/`, visibles sur `/design-system`.
+
+## Maquettes des écrans
+
+`frontend/src/app/maquettes/` : les écrans des phases 4 à 9 (recherche, réservation, paiement, contrat,
+états des lieux, avis, litiges, espace agence, administration), construits avec les jetons et composants
+du design system et des données fictives, en mobile d'abord. Non reliées à l'API, disponibles en
+développement uniquement (404 en production). Chaque phase transforme ses maquettes en vraies pages,
+puis les retire. La page d'index liste aussi les hypothèses métier à valider avant de coder.
 
 ## Figma
 
@@ -33,4 +42,4 @@ finition du FigJam, export vectoriel du logotype.
 - `assets/` : logos et icônes exportés
 - `design-system/` : identité et règles du design system
 - `personas/` : personas et parcours
-- `wireframes/`, `mockups/` : maquettes des écrans (à partir de la phase 1)
+- `wireframes/`, `mockups/` : réservés aux exports d'images ; les maquettes vivent dans le code

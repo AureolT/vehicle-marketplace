@@ -686,6 +686,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les villes proposées
+         * @description Public, sans session. Villes actives d’un pays, dans l’ordre de présentation (les plus demandées d’abord).
+         */
+        get: operations["CitiesController_list_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files": {
         parameters: {
             query?: never;
@@ -1607,6 +1627,18 @@ export interface components {
              */
             code: string;
         };
+        CityList: components["schemas"]["City"][];
+        City: {
+            /** Format: uuid */
+            id: string;
+            /** @example Cotonou */
+            name: string;
+            /**
+             * @description Identifiant lisible, pour les adresses du site
+             * @example cotonou
+             */
+            slug: string;
+        };
         UploadFileFields: {
             /**
              * @description IDENTITY_DOCUMENT : pièce d’identité ; SELFIE : photo du visage ; DRIVER_LICENSE : permis ; AGENCY_DOCUMENT : RCCM, IFU… ; VEHICLE_DOCUMENT : carte grise, assurance, visite technique, procuration
@@ -1728,8 +1760,11 @@ export interface components {
              * @example AB 1234 RB
              */
             registrationNumber: string;
-            /** @example Cotonou */
-            city: string;
+            /**
+             * Format: uuid
+             * @description Ville de la liste `GET /cities`
+             */
+            cityId: string;
             /**
              * @description Quartier, affiché sur l’annonce
              * @example Fidjrossè
@@ -1798,7 +1833,9 @@ export interface components {
             description: string | null;
             registrationNumber: string;
             countryCode: string;
-            city: string;
+            /** Format: uuid */
+            cityId: string;
+            city: components["schemas"]["City"];
             district: string;
             /** @example XOF */
             currency: string;
@@ -1860,8 +1897,11 @@ export interface components {
              * @example AB 1234 RB
              */
             registrationNumber?: string;
-            /** @example Cotonou */
-            city?: string;
+            /**
+             * Format: uuid
+             * @description Ville de la liste `GET /cities`
+             */
+            cityId?: string;
             /**
              * @description Quartier, affiché sur l’annonce
              * @example Fidjrossè
@@ -4216,6 +4256,38 @@ export interface operations {
             };
             /** @description Ressource introuvable */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    CitiesController_list_v1: {
+        parameters: {
+            query?: {
+                /** @description Pays (ISO 3166-1 alpha-2), Bénin par défaut */
+                country?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Villes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityList"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

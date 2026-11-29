@@ -1,10 +1,11 @@
 'use client';
 
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { SelectField } from '@/components/ui/select-field';
 import { TextField } from '@/components/ui/text-field';
+import { api, call } from '@/lib/api/client';
 import type { FormErrors } from '@/lib/api/errors';
 import {
   categoryLabels,
@@ -31,7 +32,7 @@ export const VEHICLE_FIELD_NAMES = [
   'color',
   'description',
   'registrationNumber',
-  'city',
+  'cityId',
   'district',
   'dailyPrice',
   'weeklyDiscountPercent',
@@ -62,7 +63,7 @@ const REQUIRED_FIELDS: Partial<Record<keyof Draft, string>> = {
   seats: 'le nombre de places',
   color: 'la couleur',
   registrationNumber: 'l’immatriculation',
-  city: 'la ville',
+  cityId: 'la ville',
   district: 'le quartier',
   dailyPrice: 'le prix par jour',
   depositAmount: 'la caution (0 si aucune)',
@@ -84,7 +85,7 @@ function initialDraft(vehicle?: Vehicle): Draft {
     color: vehicle?.color ?? '',
     description: vehicle?.description ?? '',
     registrationNumber: vehicle?.registrationNumber ?? '',
-    city: vehicle?.city ?? 'Cotonou',
+    cityId: vehicle?.cityId ?? '',
     district: vehicle?.district ?? '',
     dailyPrice: toText(vehicle?.dailyPrice),
     weeklyDiscountPercent: toText(vehicle?.weeklyDiscountPercent),
@@ -114,7 +115,7 @@ export function toVehicleFields(draft: Draft): VehicleFields {
     color: draft.color,
     description: draft.description.trim() || null,
     registrationNumber: draft.registrationNumber,
-    city: draft.city,
+    cityId: draft.cityId,
     district: draft.district,
     dailyPrice: toNumber(draft.dailyPrice),
     weeklyDiscountPercent: toOptionalNumber(draft.weeklyDiscountPercent),
@@ -157,6 +158,18 @@ export function VehicleForm({
 }) {
   const descriptionId = useId();
   const [draft, setDraft] = useState<Draft>(() => initialDraft(vehicle));
+  const [cities, setCities] = useState<{ value: string; label: string }[]>([]);
+
+  useEffect(() => {
+    void call(api.GET('/api/v1/cities')).then((result) => {
+      if (!result.ok) return;
+      const options = result.data.map((city) => ({ value: city.id, label: city.name }));
+      setCities(options);
+      setDraft((current) =>
+        current.cityId || !options[0] ? current : { ...current, cityId: options[0].value },
+      );
+    });
+  }, []);
   const [errors, setErrors] = useState<FormErrors>({ fields: {} });
   const [busy, setBusy] = useState(false);
 
@@ -250,7 +263,12 @@ export function VehicleForm({
           locataire après sa réservation.
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Ville" required {...input('city')} />
+          <SelectField
+            label="Ville"
+            options={cities.length > 0 ? cities : [{ value: '', label: 'Chargement…' }]}
+            disabled={cities.length === 0}
+            {...input('cityId')}
+          />
           <TextField label="Quartier" required {...input('district')} />
         </div>
       </fieldset>

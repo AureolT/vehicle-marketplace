@@ -100,6 +100,14 @@ Les SMS et e-mails sont écrits dans `e2e/.outbox/` (fournisseurs `outbox`, acce
 `NODE_ENV=test`). Prérequis : Docker démarré, `backend/.env.test` présent, et une fois
 `pnpm --filter e2e exec playwright install chromium`.
 
+Parcours rejoués : inscription et connexion, agence et invitation d'un gérant, vérification d'une pièce
+d'identité (refus motivé puis validation), annonce d'un propriétaire jusqu'à sa publication (photos,
+documents, examen), et contrôles de sécurité. Chaque personne simulée utilise sa propre adresse de connexion
+(`e2e/support/fixtures.ts`) : les limites par connexion restent actives sans être épuisées par la série.
+
+`pnpm test:e2e` et `pnpm test:browser` vident tous deux la base de test : n'en lancez jamais deux en même
+temps (par exemple depuis deux copies du dépôt).
+
 ## Stratégie Git
 
 - `main` : version stable, mise à jour uniquement par Pull Request fusionnée sur GitHub

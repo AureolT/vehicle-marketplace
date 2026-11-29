@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures.ts';
 
 test('le site envoie les en-têtes de sécurité HTTP', async ({ request }) => {
   const response = await request.get('/connexion');

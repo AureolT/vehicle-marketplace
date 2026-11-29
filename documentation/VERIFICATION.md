@@ -123,3 +123,9 @@ liste des points à contrôler, validation ou refus motivé. Un compte administr
   RCCM et l'IFU (photo ou PDF), après avoir envoyé sa propre pièce d'identité.
 - Chaque fichier est envoyé dès qu'il est choisi : l'aperçu s'affiche et l'envoi du dossier n'attend plus
   que la date d'expiration.
+
+## Décision communiquée à la personne
+
+Chaque validation ou refus crée une notification dans l'application et un e-mail, avec le motif et le
+message de l'administrateur en cas de refus, et un lien vers la page concernée. Détail :
+[`NOTIFICATIONS.md`](NOTIFICATIONS.md).

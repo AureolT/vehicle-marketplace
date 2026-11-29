@@ -1,0 +1,39 @@
+# Notifications
+
+Les personnes sont prévenues par des canaux **gratuits** : une notification dans l'application et un
+e-mail. Le SMS reste réservé aux preuves fortes (codes de vérification), conformément aux règles de la
+plateforme ; tout nouvel envoi de SMS doit être justifié et validé.
+
+## Notifications dans l'application
+
+Table `notifications` : destinataire, type, titre, message, lien vers la page du site concernée (chemin
+relatif, commençant par `/`), date de lecture.
+
+| Route | Rôle |
+|---|---|
+| `GET /api/v1/notifications` | Mes notifications, de la plus récente à la plus ancienne, avec le nombre de non lues |
+| `POST /api/v1/notifications/{id}/read` | Marquer une notification comme lue (404 pour celle d'un autre compte) |
+| `POST /api/v1/notifications/read-all` | Tout marquer comme lu |
+
+## E-mails : file d'envoi (BullMQ)
+
+L'e-mail n'est pas envoyé pendant l'action qui le déclenche : il est placé dans la file
+`notification-emails` (Redis), traitée par l'API elle-même.
+
+- **Une panne du fournisseur d'e-mails ne bloque ni n'annule l'action** (par exemple la décision d'un
+  administrateur). L'envoi est retenté 6 fois, avec un délai qui double à chaque essai (30 s, 1 min,
+  2 min…).
+- **Un seul e-mail par notification**, même si l'envoi est planifié plusieurs fois.
+- **Cohérence** : la notification est enregistrée dans la même transaction que l'action. Si l'action
+  échoue, il n'y a ni notification ni e-mail ; l'e-mail n'est planifié qu'une fois l'action validée.
+- L'e-mail contient le titre, le message et le lien complet vers le site (`FRONTEND_URL`).
+
+La même file servira aux autres envois différés (rappels de réservation, versements, SMS).
+
+## Notifications existantes
+
+| Événement | Destinataire | Titre |
+|---|---|---|
+| Pièce d'identité ou permis validé | La personne | « Pièce d'identité vérifiée », « Permis de conduire vérifié » |
+| Pièce refusée | La personne | « Pièce d'identité refusée », « Permis de conduire refusé » (avec le motif et le message de l'administrateur) |
+| Dossier d'agence validé ou refusé | Le titulaire qui l'a envoyé | « Agence vérifiée », « Dossier de l'agence refusé » |

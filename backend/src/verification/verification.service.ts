@@ -17,7 +17,9 @@ import {
   type VerificationRequest,
 } from '../generated/prisma/client.js';
 import { IDENTITY_NOT_VERIFIED } from '../common/http/error-codes.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { decisionNotification } from './verification-messages.js';
 import { DOCUMENT_RULES, documentProblem, expectedFilePurpose } from './verification.policy.js';
 
 export type PersonKind = Exclude<VerificationKind, 'AGENCY'>;
@@ -64,6 +66,7 @@ export class VerificationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // L'appelant vérifie au préalable que le demandeur a le droit d'agir pour l'agence (titulaire).
@@ -306,10 +309,15 @@ export class VerificationService {
           data: { status: 'VERIFIED' },
         });
       }
-      return tx.verificationRequest.findUniqueOrThrow({
+      const decided = await tx.verificationRequest.findUniqueOrThrow({
         where: { id: requestId },
-        include: { documents: true },
+        include: { documents: true, agency: { select: { id: true, name: true } } },
       });
+      const notification = await this.notifications.record(
+        decisionNotification({ ...decided, status: decision.status }),
+        tx,
+      );
+      return { ...decided, notificationId: notification.id };
     });
 
     await this.audit.record({
@@ -325,6 +333,7 @@ export class VerificationService {
         rejectionReason: request.rejectionReason,
       },
     });
+    await this.notifications.scheduleEmail(request.notificationId);
     return toVerificationDto(request);
   }
 }

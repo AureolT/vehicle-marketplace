@@ -225,6 +225,9 @@ fermeture ou à la demande (à valider juridiquement, APDP).
 | 2.4 | feature/backend-agency-verification | feat(backend): agency verification with owner identity check |
 | 2.4 | feature/backend-agency-verification | docs: document agency verification |
 | 2.4 | develop | Merge pull request #28 (feature/backend-agency-verification → develop) |
+| 2.5 | feature/backend-admin-verification | feat(backend): admin review queue for verification requests |
+| 2.5 | feature/backend-admin-verification | docs: describe verification review by admins |
+| 2.5 | develop | Merge pull request #29 (feature/backend-admin-verification → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

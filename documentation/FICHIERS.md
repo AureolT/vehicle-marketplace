@@ -32,6 +32,12 @@ possible plus tard si le volume l'exige.
 Réservée au propriétaire du fichier (404 pour toute autre personne). La réponse contient un **lien de
 lecture signé, valable 5 minutes**. Les administrateurs chargés des vérifications y auront accès en phase 2.
 
+## Photos des annonces
+
+Les photos de véhicules utilisent le même stockage, sous la clé `vehicles/<véhicule>/<identifiant aléatoire>`.
+Elles ne deviennent publiques qu'une fois l'annonce publiée, et toujours à travers l'API : voir
+[`VEHICULES.md`](VEHICULES.md).
+
 ## Configuration
 
 | Variable | Rôle |

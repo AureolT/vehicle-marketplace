@@ -65,6 +65,25 @@ stateDiagram-v2
   Tant qu'une annonce n'est pas archivée, **une même plaque ne peut pas être proposée deux fois** (par
   pays).
 
+## Photos
+
+| Règle | Détail |
+|---|---|
+| Nombre | 15 au plus par annonce ; avant, arrière, un côté et l'intérieur obligatoires pour envoyer l'annonce en vérification |
+| Format | JPEG, PNG ou WebP, 8 Mo au plus, type vérifié sur le contenu ; réduites dans le navigateur avant l'envoi |
+| Ordre | La première photo est la photo principale ; l'ordre se change en une fois (`PUT /vehicles/{id}/photos/order`) |
+| Retrait | Refusé sur une annonce en vérification ou publiée s'il manquerait alors une vue obligatoire |
+| Envois | 60 par heure et par compte |
+
+**Visibilité** : les photos ne sont publiques que lorsque l'annonce est publiée. Elles sont alors servies
+par `GET /api/v1/vehicle-photos/{id}`, sans session, avec un cache d'un an (chaque photo a une adresse
+unique et ne change jamais) : un CDN pourra se placer devant en production. Tant que l'annonce est en
+brouillon, en vérification ou suspendue, seuls ses gestionnaires la voient, par des liens temporaires de
+5 minutes. Le stockage lui-même n'est jamais ouvert au public.
+
+Gèrent les photos : le propriétaire particulier, ou le titulaire et le gérant de l'agence (404 pour toute
+autre personne, 403 si l'agence est suspendue).
+
 ## Règles garanties par la base
 
 Un seul propriétaire (personne ou agence), année de 1980 à 2100, 1 à 60 places, plaque en lettres
@@ -73,4 +92,4 @@ chauffeur est proposé, date de publication pour une annonce publiée ou suspend
 seulement si elle est suspendue. Si le compte qui a créé le véhicule d'une agence est supprimé, le véhicule
 reste à l'agence.
 
-Les photos, les documents du véhicule, les routes de l'API et les écrans arrivent avec les tâches 3.2 à 3.6.
+Les documents du véhicule, les routes des annonces et les écrans arrivent avec les tâches 3.3 à 3.6.

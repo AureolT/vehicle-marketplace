@@ -217,6 +217,10 @@ et des composants du code, contrôlés sur `/design-system` et par captures d'é
   location, versements, missions du chauffeur) et administration (tableau de bord, litiges, journal d'audit).
 - Construits avec les jetons et composants du design system, données fictives, mobile d'abord, vérifiés par
   captures sur téléphone et ordinateur. Chaque phase les transforme en vraies pages.
-- Hypothèses à valider, listées sur l'index : paiement après l'accord du propriétaire, caution payée avec la
-  location puis restituée, annulation gratuite jusqu'à 48 h avant le départ, commission de 10 %, réponse du
-  propriétaire sous 24 h, avis publiés des deux côtés en même temps.
+- **Règles métier validées** (décrites dans [`RESERVATIONS.md`](../documentation/RESERVATIONS.md) et
+  [`PAIEMENTS.md`](../documentation/PAIEMENTS.md)) : paiement sous 12 h après l'accord du propriétaire,
+  réponse du propriétaire sous 24 h, caution payée avec la location et conservée par Dohoun jusqu'à l'état
+  des lieux de retour, annulation gratuite jusqu'à 48 h avant le départ (ensuite 50 % du prix retenu),
+  commission de 10 % sans frais pour le locataire, avis publiés des deux côtés en même temps ou 14 jours
+  après la fin de la location.
+- Reste à décider avant la phase 5 : qui reçoit les 50 % retenus en cas d'annulation tardive.

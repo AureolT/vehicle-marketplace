@@ -35,7 +35,9 @@ Dernière mise à jour : tâche 1.7
 - [x] 0.6 Configurer l'espace Figma (fichier Design System + tableau FigJam)
 - [x] 0.6 Créer le design system initial (couleurs, typographie, boutons, champs) — dans le code, source de vérité
 - [x] 0.6 Définir les personas et les parcours principaux
-- [x] Maquettes des écrans des phases 4 à 9 dans le code (`/maquettes`, développement uniquement) ; hypothèses métier à valider listées sur l'index
+- [x] Maquettes des écrans des phases 4 à 9 dans le code (`/maquettes`, développement uniquement)
+- [x] Règles métier validées depuis les maquettes : `documentation/RESERVATIONS.md` et `PAIEMENTS.md` (PR #44)
+- [ ] **À décider avant la phase 5** : en cas d'annulation par le locataire moins de 48 h avant le départ, qui reçoit les 50 % retenus (bénéficiaire, avec ou sans commission) ?
 
 ### Clôture de la phase 0
 - [x] 0.8 Tous les critères de validation remplis
@@ -323,6 +325,8 @@ dans le navigateur à l'envoi pour économiser les données.
 | Design | feature/frontend-mockups | docs(design): describe the screen mockups |
 | Design | feature/frontend-mockups | feat(frontend): rental rules and blocked dates in the calendar mockup |
 | Design | develop | Merge pull request #40 (feature/frontend-mockups → develop) |
+| Design | feature/design-booking-rules | docs: validated booking, deposit, cancellation, commission and review rules |
+| Design | develop | Merge pull request #44 (feature/design-booking-rules → develop) |
 | 4.2 | feature/backend-vehicle-calendar | feat(backend): unavailability periods and rental settings in the database |
 | 4.2 | feature/backend-vehicle-calendar | feat(backend): vehicle calendar, rental settings and public availability |
 | 4.2 | feature/backend-vehicle-calendar | test(backend): vehicle calendar and rental settings |
@@ -374,4 +378,4 @@ dans le navigateur à l'envoi pour économiser les données.
 | 2026-11-30 | 3.7 | Parcours dans le navigateur bloqués par la limite de 10 inscriptions par connexion (toute la série depuis une seule adresse) | Chaque personne simulée a sa propre adresse (`e2e/support/fixtures.ts`) ; limite inchangée dans l’application |
 | 2026-11-30 | 4.1 | Poste très chargé (deux sessions) : tests e2e de l’API en 14 min, vérification des types en plusieurs minutes | Contrôles sans base en local, tests sur la base confiés à la CI ; une seule série sur la base à la fois |
 
-Figma figé en l'état (fondations et planche d'identité) ; le design system évolue dans le code (`/design-system`). Reportés : composants Button/TextField dans Figma, finition du FigJam, logotype vectoriel. Maquettes des écrans des phases 4 à 9 sur `/maquettes` (PR #40) ; six hypothèses métier (paiement après accord, caution, annulation, commission, délai de réponse, publication des avis) à valider avant les phases concernées.
+Figma figé en l'état (fondations et planche d'identité) ; le design system évolue dans le code (`/design-system`). Reportés : composants Button/TextField dans Figma, finition du FigJam, logotype vectoriel. Maquettes des écrans des phases 4 à 9 sur `/maquettes` (PR #40) ; six règles métier qui en découlent validées (PR #44). Reste à décider avant la phase 5 : répartition des 50 % retenus en cas d'annulation tardive.

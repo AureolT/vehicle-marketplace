@@ -89,4 +89,20 @@ Ordre imposé :
    validation du dossier est refusée tant que l'identité du titulaire actuel n'est pas vérifiée (409). L'agence
    passe alors à « vérifiée ».
 
-La file d'examen des administrateurs arrive avec la tâche 2.5.
+## Examen par l'administration
+
+Routes réservées au rôle `ADMIN` (groupe « Administration » dans Swagger) :
+
+| Route | Rôle |
+|---|---|
+| `GET /api/v1/admin/verifications` | File des dossiers : en attente par défaut, du plus ancien au plus récent ; filtres `status` et `kind`, pagination par curseur |
+| `GET /api/v1/admin/verifications/{id}` | Dossier complet : demandeur, agence, pièces avec un lien de lecture valable 5 minutes, identité du titulaire pour une agence |
+| `POST /api/v1/admin/verifications/{id}/approve` | Valider |
+| `POST /api/v1/admin/verifications/{id}/reject` | Refuser avec un motif (et une précision, obligatoire pour `OTHER`) |
+
+- **Chaque ouverture d'un dossier est tracée** (`verification.viewed`) : les pièces sont des données
+  personnelles, on sait qui les a consultées et quand.
+- Ce que l'administrateur contrôle : pièce lisible et acceptée, date d'expiration conforme à la pièce, nom
+  identique au compte, selfie correspondant à la photo de la pièce ; pour une agence, RCCM et IFU au nom de
+  l'agence.
+- Un administrateur n'examine jamais son propre dossier.

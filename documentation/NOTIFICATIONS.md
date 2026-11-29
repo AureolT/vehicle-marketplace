@@ -15,6 +15,10 @@ relatif, commençant par `/`), date de lecture.
 | `POST /api/v1/notifications/{id}/read` | Marquer une notification comme lue (404 pour celle d'un autre compte) |
 | `POST /api/v1/notifications/read-all` | Tout marquer comme lu |
 
+Sur le site, l'onglet **Notifications** de l'espace compte est visible par tous les comptes, avec le
+nombre de notifications non lues. La page liste les notifications (non lues en évidence), avec un lien
+« Voir » vers la page concernée qui marque la notification comme lue, et « Tout marquer comme lu ».
+
 ## E-mails : file d'envoi (BullMQ)
 
 L'e-mail n'est pas envoyé pendant l'action qui le déclenche : il est placé dans la file

@@ -16,9 +16,22 @@ soit à une agence, jamais aux deux. Le modèle de données est décrit dans
 | Rubrique | Champs | Visibilité |
 |---|---|---|
 | Véhicule | Catégorie, marque, modèle, année, boîte, carburant, places, climatisation, couleur, description | Publique |
-| Lieu | Pays, ville, quartier | Publique ; l'adresse exacte est donnée à la réservation |
+| Lieu | Pays, ville (choisie dans la liste), quartier (texte libre) | Publique ; l'adresse exacte est donnée à la réservation |
 | Immatriculation | Plaque, en majuscules | Privée : administration, puis locataire d'une réservation confirmée |
 | Tarifs | Prix par jour, réductions semaine et mois, caution, kilométrage par jour, chauffeur | Publique |
+
+## Villes
+
+Les villes proposées sont **paramétrables par pays** (table `cities`), pour que la recherche par ville soit
+fiable : une annonce est rattachée à une ville de la liste (`cityId`), jamais à un texte libre. Liste publique,
+sans session : `GET /api/v1/cities?country=BJ` (villes actives, les plus demandées d'abord).
+
+Au lancement, pour le Bénin : Cotonou, Abomey-Calavi, Porto-Novo, Parakou, Ouidah, Bohicon, Natitingou,
+Lokossa, Djougou et Kandi. Ajouter une ville ou en désactiver une ne demande aucune modification du code
+(l'écran d'administration des villes viendra avec la phase 9). Une ville désactivée disparaît de la liste et
+ne peut plus être choisie ; les annonces qui y sont déjà rattachées la gardent. Lors de la migration, la ville
+saisie librement sur les annonces existantes a été rattachée à la liste (sans tenir compte des majuscules ni
+des accents), et une ville inconnue y a été ajoutée plutôt que perdue.
 
 ## Tarifs
 

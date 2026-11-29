@@ -6,6 +6,7 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { cityId } from './support/cities.js';
 import { resetState } from './support/reset.js';
 import { createUser } from './support/users.js';
 
@@ -23,7 +24,7 @@ const listing = (overrides: Record<string, unknown> = {}) => ({
   color: 'Gris',
   description: 'Entretenu chez le concessionnaire.',
   registrationNumber: ' ab 1234 rb ',
-  city: 'Cotonou',
+  cityId: cotonouId,
   district: 'Fidjrossè',
   dailyPrice: 35000,
   weeklyDiscountPercent: 10,
@@ -33,6 +34,7 @@ const listing = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+let cotonouId: string;
 describe('Annonces de véhicules (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -101,6 +103,7 @@ describe('Annonces de véhicules (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = configureApp(moduleRef.createNestApplication()) as INestApplication<App>;
     await app.init();
+    cotonouId = await cityId(app);
     prisma = app.get(PrismaService);
   });
 

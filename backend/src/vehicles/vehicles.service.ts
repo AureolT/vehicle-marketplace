@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { AgencyAccess, MANAGEMENT_ROLES } from '../agencies/agency-access.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { CitiesService, toCityDto } from '../cities/cities.service.js';
 import type { AuthenticatedUser, RequestContext } from '../auth/session.service.js';
 import {
   AGENCY_NOT_VERIFIED,
@@ -13,7 +14,7 @@ import {
   OWNER_ROLE_REQUIRED,
   VEHICLE_INCOMPLETE,
 } from '../common/http/error-codes.js';
-import { Prisma, type Vehicle } from '../generated/prisma/client.js';
+import { type City, Prisma, type Vehicle } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { VerificationService } from '../verification/verification.service.js';
 import { photoSetProblem } from './photo-rules.js';
@@ -21,12 +22,19 @@ import { VehicleAccess } from './vehicle-access.service.js';
 import { canTransition, needsNewDocuments } from './vehicle-status.js';
 import type { CreateVehicle, SubmitVehicle, UpdateVehicle } from './vehicles.schemas.js';
 
-type VehicleWithCount = Vehicle & { _count: { photos: number } };
+type VehicleWithCount = Vehicle & {
+  _count: { photos: number };
+  city: Pick<City, 'id' | 'name' | 'slug'>;
+};
 
-const withPhotoCount = { _count: { select: { photos: true } } } as const;
+const withPhotoCount = {
+  _count: { select: { photos: true } },
+  city: { select: { id: true, name: true, slug: true } },
+} as const;
 
-export const toVehicleDto = ({ _count, ...vehicle }: VehicleWithCount) => ({
+export const toVehicleDto = ({ _count, city, ...vehicle }: VehicleWithCount) => ({
   ...vehicle,
+  city: toCityDto(city),
   photoCount: _count.photos,
 });
 
@@ -48,6 +56,7 @@ export class VehiclesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: VehicleAccess,
+    private readonly cities: CitiesService,
     private readonly agencies: AgencyAccess,
     private readonly verification: VerificationService,
     private readonly audit: AuditService,
@@ -73,6 +82,7 @@ export class VehiclesService {
     };
     const problem = driverPriceProblem(data);
     if (problem) throw new BadRequestException(problem);
+    await this.cities.requireActive(data.cityId, 'BJ');
 
     const vehicle = await this.withPlateCheck(() =>
       this.prisma.vehicle.create({
@@ -143,6 +153,9 @@ export class VehiclesService {
         input.driverDailyPrice === undefined ? current.driverDailyPrice : input.driverDailyPrice,
     });
     if (problem) throw new BadRequestException(problem);
+    if (input.cityId && input.cityId !== current.cityId) {
+      await this.cities.requireActive(input.cityId, current.countryCode);
+    }
 
     const backToDraft = needsNewDocuments(current.status, changed);
     const vehicle = await this.withPlateCheck(() =>

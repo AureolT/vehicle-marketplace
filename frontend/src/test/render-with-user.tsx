@@ -37,6 +37,13 @@ export async function renderWithUser(
     'GET /api/v1/agencies/mine': { status: 200, body: [] },
     'GET /api/v1/verification/me': { status: 200, body: { identity: NONE, driverLicense: NONE } },
     'GET /api/v1/agencies/*/vehicles': { status: 200, body: [] },
+    'GET /api/v1/cities': {
+      status: 200,
+      body: [
+        { id: '0196a0f8-0000-7000-8000-0000000c0001', name: 'Cotonou', slug: 'cotonou' },
+        { id: '0196a0f8-0000-7000-8000-0000000c0002', name: 'Parakou', slug: 'parakou' },
+      ],
+    },
     'GET /api/v1/vehicles/*/documents': {
       status: 200,
       body: {

@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER } from '@nestjs/core';
 import { AdminModule } from './admin/admin.module.js';
 import { AgenciesModule } from './agencies/agencies.module.js';
+import { CitiesModule } from './cities/cities.module.js';
 import { FilesModule } from './files/files.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { VehiclesModule } from './vehicles/vehicles.module.js';
@@ -32,6 +33,7 @@ import { UsersModule } from './users/users.module.js';
     UsersModule,
     AdminModule,
     AgenciesModule,
+    CitiesModule,
     FilesModule,
     NotificationsModule,
     VehiclesModule,

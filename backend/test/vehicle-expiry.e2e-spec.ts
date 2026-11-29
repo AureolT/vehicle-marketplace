@@ -14,6 +14,7 @@ import {
   VehicleExpiryScheduler,
 } from '../src/vehicles/vehicle-expiry.scheduler.js';
 import { VehicleExpiryService } from '../src/vehicles/vehicle-expiry.service.js';
+import { cityId } from './support/cities.js';
 import { resetState } from './support/reset.js';
 import { createUser } from './support/users.js';
 
@@ -25,6 +26,7 @@ const day = (offset: number, from = new Date()) => {
 };
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 
+let cotonouId: string;
 describe('Échéances des documents du véhicule (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -69,7 +71,7 @@ describe('Échéances des documents du véhicule (e2e)', () => {
         airConditioning: true,
         color: 'Gris',
         registrationNumber: `AB ${1000 + plates++} RB`,
-        city: 'Cotonou',
+        cityId: cotonouId,
         district: 'Fidjrossè',
         dailyPrice: 35000,
         depositAmount: 200000,
@@ -140,6 +142,7 @@ describe('Échéances des documents du véhicule (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = configureApp(moduleRef.createNestApplication()) as INestApplication<App>;
     await app.init();
+    cotonouId = await cityId(app);
     prisma = app.get(PrismaService);
     expiries = app.get(VehicleExpiryService);
   });

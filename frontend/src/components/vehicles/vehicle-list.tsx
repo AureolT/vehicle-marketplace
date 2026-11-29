@@ -33,7 +33,7 @@ export function VehicleList({ vehicles, empty }: { vehicles: Vehicle[]; empty: s
                 {vehicle.make} {vehicle.model} ({vehicle.year})
               </span>
               <span className="text-small text-secondary">
-                {vehicle.city}, {vehicle.district} · {formatFcfa(vehicle.dailyPrice)} par jour
+                {vehicle.city.name}, {vehicle.district} · {formatFcfa(vehicle.dailyPrice)} par jour
               </span>
             </span>
             <VehicleStatusBadge status={vehicle.status} />

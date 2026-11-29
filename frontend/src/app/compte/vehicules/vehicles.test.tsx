@@ -27,7 +27,8 @@ const vehicle: Vehicle = {
   description: null,
   registrationNumber: 'AB 1234 RB',
   countryCode: 'BJ',
-  city: 'Cotonou',
+  cityId: '0196a0f8-0000-7000-8000-0000000c0001',
+  city: { id: '0196a0f8-0000-7000-8000-0000000c0001', name: 'Cotonou', slug: 'cotonou' },
   district: 'Fidjrossè',
   currency: 'XOF',
   dailyPrice: 25000,
@@ -122,6 +123,7 @@ describe('Annonces de véhicules', () => {
     expect(api.calls.find((c) => c.path === '/api/v1/vehicles')?.body).toMatchObject({
       make: 'Toyota',
       year: 2019,
+      cityId: '0196a0f8-0000-7000-8000-0000000c0001',
       dailyPrice: 25000,
       depositAmount: 0,
       weeklyDiscountPercent: 10,

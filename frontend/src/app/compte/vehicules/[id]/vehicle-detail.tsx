@@ -111,7 +111,7 @@ export function VehicleDetail() {
         <div className="flex flex-wrap items-center gap-2 text-small text-secondary">
           <VehicleStatusBadge status={vehicle.status} />
           <span>
-            {vehicle.city}, {vehicle.district}
+            {vehicle.city.name}, {vehicle.district}
           </span>
         </div>
       </div>

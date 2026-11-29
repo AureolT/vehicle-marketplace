@@ -155,5 +155,9 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
 - **2.5 — Espace administrateur** ✅ : onglet « Vérifications » réservé aux administrateurs ; file des dossiers
   (les plus anciens d'abord), examen des pièces avec les points à contrôler, validation ou refus avec motif et
   message à la personne ; chaque consultation de pièces est inscrite au journal d'audit.
+- **2.6 — Écrans de vérification** ✅ : page « Vérification de mon identité » (pièce d'identité et permis,
+  selfie avec la caméra frontale, motif d'un refus), photos réduites dans le navigateur avant l'envoi pour
+  économiser les données, état des pièces dans « Mon compte », envoi du RCCM et de l'IFU par le titulaire
+  depuis la fiche de l'agence.
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

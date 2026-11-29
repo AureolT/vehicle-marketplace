@@ -96,7 +96,7 @@ fermeture ou à la demande (à valider juridiquement, APDP).
 - [x] 2.3 Vérification d'une personne (pièce d'identité, selfie, permis)
 - [x] 2.4 Vérification d'une agence (RCCM, IFU, pièce du titulaire)
 - [x] 2.5 Espace administrateur (file des dossiers, validation, refus motivé)
-- [ ] 2.6 Écrans du site (envoi depuis le téléphone, statut, badges)
+- [x] 2.6 Écrans du site (envoi depuis le téléphone, statut, badges)
 - [ ] 2.7 Notification des décisions, tests, documentation, version v0.2.0
 
 ## Journal des commits
@@ -231,6 +231,9 @@ fermeture ou à la demande (à valider juridiquement, APDP).
 | 2.5 | feature/frontend-admin-verification | feat(frontend): admin screens to review verification requests |
 | 2.5 | feature/frontend-admin-verification | docs: mention admin verification screens |
 | 2.5 | develop | Merge pull request #30 (feature/frontend-admin-verification → develop) |
+| 2.6 | feature/frontend-verification-screens | feat(frontend): send identity, license and agency documents for verification |
+| 2.6 | feature/frontend-verification-screens | docs: describe verification screens and photo compression |
+| 2.6 | develop | Merge pull request #31 (feature/frontend-verification-screens → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

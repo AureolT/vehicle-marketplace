@@ -10,6 +10,8 @@ interface CurrentUser {
   setUser: (user: UserProfile) => void;
   agencies: Agency[];
   setAgencies: (update: (agencies: Agency[]) => Agency[]) => void;
+  unreadNotifications: number;
+  setUnreadNotifications: (count: number) => void;
 }
 
 const CurrentUserContext = createContext<CurrentUser | null>(null);
@@ -19,15 +21,18 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [agencies, setAgencies] = useState<Agency[]>([]);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     void Promise.all([
       call(api.GET('/api/v1/auth/me')),
       call(api.GET('/api/v1/agencies/mine')),
-    ]).then(([me, mine]) => {
+      call(api.GET('/api/v1/notifications', { params: { query: { limit: 1 } } })),
+    ]).then(([me, mine, notifications]) => {
       if (me.ok) {
         setAgencies(mine.ok ? mine.data : []);
+        setUnreadNotifications(notifications.ok ? notifications.data.unreadCount : 0);
         setUser(me.data);
       } else if ((me.error as { statusCode?: number } | undefined)?.statusCode === 401) {
         router.replace(`/connexion?suite=${encodeURIComponent(pathname)}`);
@@ -42,7 +47,16 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
   }
   if (!user) return <p className="text-body text-secondary">Chargement…</p>;
   return (
-    <CurrentUserContext.Provider value={{ user, setUser, agencies, setAgencies }}>
+    <CurrentUserContext.Provider
+      value={{
+        user,
+        setUser,
+        agencies,
+        setAgencies,
+        unreadNotifications,
+        setUnreadNotifications,
+      }}
+    >
       {children}
     </CurrentUserContext.Provider>
   );

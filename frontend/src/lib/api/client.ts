@@ -27,3 +27,4 @@ export type AgencyMember = components['schemas']['AgencyMember'];
 export type AgencyInvitation = components['schemas']['AgencyInvitation'];
 export type VerificationReviewItem = components['schemas']['VerificationReviewItem'];
 export type VerificationReviewDetail = components['schemas']['VerificationReviewDetail'];
+export type AppNotification = components['schemas']['Notification'];

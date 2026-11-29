@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, newVisitorPage, test } from '../support/fixtures.ts';
 import {
   createSelfManagedAgency,
   fillSignup,
@@ -72,7 +72,7 @@ test('une page protégée renvoie vers la connexion, puis y revient', async ({ p
   const yao = newPerson('Yao');
   await signUpAndConfirm(page, yao);
 
-  const visitor = await browser.newPage();
+  const visitor = await newVisitorPage(browser);
   await visitor.goto('/compte/profil');
   await expect(visitor).toHaveURL(/\/connexion\?suite=%2Fcompte%2Fprofil$/);
   await visitor.getByLabel('E-mail ou téléphone').fill(yao.email);

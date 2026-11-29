@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, newVisitorPage, test } from '../support/fixtures.ts';
 import {
   createSelfManagedAgency,
   newPerson,
@@ -11,7 +11,7 @@ test('le titulaire invite un gérant, qui accepte depuis le lien du SMS', async 
   const owner = newPerson('Koffi');
   const manager = newPerson('Awa');
 
-  const ownerPage = await browser.newPage();
+  const ownerPage = await newVisitorPage(browser);
   await signUpAndConfirm(ownerPage, owner);
   await createSelfManagedAgency(ownerPage, owner, 'Porto-Novo Location');
 
@@ -29,7 +29,7 @@ test('le titulaire invite un gérant, qui accepte depuis le lien du SMS', async 
   const link = sms?.text.match(/https?:\/\/\S+/)?.[0];
   expect(link).toBe('http://localhost:3100/compte/agences');
 
-  const managerPage = await browser.newPage();
+  const managerPage = await newVisitorPage(browser);
   await signUpAndConfirm(managerPage, manager);
   await managerPage.goto('/compte/profil#telephone');
   await verifyPhone(managerPage, manager);

@@ -186,6 +186,10 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   dans l'espace de l'agence ; formulaire avec aperçu du prix sur 1, 7 et 28 jours ; photos ajoutées vue par
   vue ; envoi pour vérification qui rappelle ce qui manque et reçoit les documents ; modification et
   archivage.
+- **3.6 — Échéances des documents** ✅ : contrôle chaque matin ; rappel 30 jours avant l'échéance de
+  l'assurance ou de la visite technique, suspension automatique de l'annonce à l'échéance ; documents à jour
+  envoyés depuis la carte « Documents du véhicule », sans retirer l'annonce pendant l'examen, et
+  republication d'une annonce suspendue dès leur validation.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

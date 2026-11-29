@@ -119,7 +119,7 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 - [x] 3.3 API des annonces (propriétaire et agence)
 - [x] 3.4 Documents du véhicule et leur examen par l'administration
 - [x] 3.5 Écrans de création et de modification d'une annonce
-- [ ] 3.6 Échéances : rappel et suspension automatique
+- [x] 3.6 Échéances : rappel et suspension automatique
 - [ ] 3.7 Tests, documentation et clôture
 
 ## Journal des commits
@@ -281,6 +281,12 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 | 3.5 | feature/frontend-vehicle-listings | test(frontend): listing screens |
 | 3.5 | feature/frontend-vehicle-listings | docs: describe listing screens |
 | 3.5 | develop | Merge pull request #38 (feature/frontend-vehicle-listings → develop) |
+| 3.6 | feature/backend-vehicle-expiries | feat(backend): store document reminders and expiry notification types |
+| 3.6 | feature/backend-vehicle-expiries | feat(backend): daily document expiry check and document renewal |
+| 3.6 | feature/backend-vehicle-expiries | test(backend): document expiry reminders, suspension and renewal |
+| 3.6 | feature/backend-vehicle-expiries | feat(frontend): vehicle documents card with renewal |
+| 3.6 | feature/backend-vehicle-expiries | docs: describe document deadlines, suspension and renewal |
+| 3.6 | develop | Merge pull request #39 (feature/backend-vehicle-expiries → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -322,5 +328,6 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 | 2026-11-30 | 3.4 | Contrôles complets en « build KO » : la branche suivante avait été modifiée pendant leur exécution | Code recompilé (OK) ; ne plus modifier les fichiers pendant une série de contrôles |
 | 2026-11-30 | 3.5 | Arrêt brutal du PC : deux fichiers en cours de création remplis d’octets nuls, Docker arrêté | Fichiers réécrits ; dépôt, fichiers suivis, .env et bases vérifiés intacts ; Docker relancé ; progression désormais commitée par étapes sur la branche |
 | 2026-11-30 | 0.6 | Quota d'appels Figma (formule Starter) de nouveau épuisé après quelques appels | Figma figé en l'état ; l'interface continue sans Figma, le code reste la source de vérité |
+| 2026-11-30 | 3.6 | Deux sessions de travail dans le même dossier : changement de branche pendant une série de contrôles (résultats locaux faussés) | Chaque session dans sa propre copie (worktree `vehicle-marketplace-vehicules`) ; message à l’autre session avant toute série de tests sur la base ; suivi édité après un pull de develop |
 
 Figma figé en l'état (fondations et planche d'identité) ; le design system évolue dans le code (`/design-system`). Reportés : composants Button/TextField dans Figma, finition du FigJam, logotype vectoriel.

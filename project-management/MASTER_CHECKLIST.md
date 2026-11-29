@@ -122,6 +122,27 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 - [x] 3.6 Échéances : rappel et suspension automatique
 - [x] 3.7 Tests, documentation et clôture (version v0.3.0 à publier avec l’accord pour `main`)
 
+## PHASE 4 — DISPONIBILITÉS ET RECHERCHE
+
+Décisions : villes paramétrables par pays (Bénin : Cotonou, Porto-Novo, Abomey-Calavi, Parakou, Ouidah,
+Bohicon, Natitingou, Lokossa, Djougou, Kandi), choisies dans une liste pour les annonces, quartier libre ;
+location à la journée ; indisponibilités saisies par le propriétaire ou l'agence, sans chevauchement (garanti
+par la base), puis réservations en phase 5 ; durée minimale et maximale par annonce (1 et 30 jours par
+défaut) et préavis ; recherche publique sans compte (ville obligatoire, dates, catégorie, boîte, places,
+chauffeur, budget par jour), annonces publiées et libres sur les dates, prix total des dates affiché, tri par
+prix ou nouveauté, 20 résultats par page, recherche dans PostgreSQL ; fiche publique (photos,
+caractéristiques, tarifs, propriétaire en prénom + initiale ou nom de l'agence avec badge de vérification,
+calendrier, réservation en phase 5, jamais de plaque), rendue côté serveur ; miniatures des photos créées
+dans le navigateur à l'envoi pour économiser les données.
+
+- [ ] 4.1 Villes paramétrables et annonces rattachées à une ville
+- [ ] 4.2 Calendrier : indisponibilités, durées de location, préavis
+- [ ] 4.3 Miniatures des photos
+- [ ] 4.4 API de recherche publique et de fiche d'annonce
+- [ ] 4.5 Écran du calendrier pour le propriétaire et l'agence
+- [ ] 4.6 Écrans publics : accueil, recherche, résultats, fiche d'annonce
+- [ ] 4.7 Tests, performances sur mobile, documentation et clôture
+
 ## Journal des commits
 | Tâche | Branche | Message |
 |-------|---------|---------|

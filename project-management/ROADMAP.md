@@ -9,7 +9,7 @@ Une phase n'est terminée que lorsque tous ses critères de validation sont remp
 | 1 | Comptes & authentification | Inscription par e-mail, connexion, codes e-mail/SMS, rôles, profils, agences | 🟢 Terminée sur develop (v0.1.0 à publier) |
 | 2 | Vérification (KYC) | Pièce d'identité, selfie, permis de conduire, validation par l'admin | 🟢 Terminée sur develop (v0.2.0 à publier) |
 | 3 | Véhicules | Annonces, photos, caractéristiques, tarifs, documents du véhicule, option chauffeur | 🟢 Terminée sur develop (v0.3.0 à publier) |
-| 4 | Disponibilités & recherche | Calendrier, recherche par ville / catégorie / budget / dates, filtres | ⚪ À venir |
+| 4 | Disponibilités & recherche | Calendrier, recherche par ville / catégorie / budget / dates, filtres | 🟡 En cours |
 | 5 | Réservations | Demande, validation du propriétaire, annulation, expiration | ⚪ À venir |
 | 6 | Paiements | Mobile Money et carte, caution, commissions, versements aux propriétaires | ⚪ À venir |
 | 7 | Contrats & états des lieux | Contrat numérique, état des lieux photo avant/après | ⚪ À venir |

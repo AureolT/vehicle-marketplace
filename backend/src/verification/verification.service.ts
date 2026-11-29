@@ -22,14 +22,17 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { decisionNotification } from './verification-messages.js';
 import { DOCUMENT_RULES, documentProblem, expectedFilePurpose } from './verification.policy.js';
 
-export type PersonKind = Exclude<VerificationKind, 'AGENCY'>;
+export type PersonKind = Extract<VerificationKind, 'IDENTITY' | 'DRIVER_LICENSE'>;
 export type PersonVerificationStatus = 'NONE' | 'PENDING' | 'VERIFIED' | 'REJECTED' | 'EXPIRED';
 
 export interface SubmitVerification {
   kind: VerificationKind;
   agencyId?: string;
+  vehicleId?: string;
   documentType?: VerificationDocumentType;
   documentExpiresOn?: Date;
+  insuranceExpiresOn?: Date;
+  inspectionExpiresOn?: Date;
   documents: { role: VerificationDocumentRole; fileId: string }[];
 }
 
@@ -47,8 +50,11 @@ export const toVerificationDto = (request: RequestWithDocuments) => ({
   kind: request.kind,
   status: request.status,
   agencyId: request.agencyId,
+  vehicleId: request.vehicleId,
   documentType: request.documentType,
   documentExpiresOn: toDateOnly(request.documentExpiresOn),
+  insuranceExpiresOn: toDateOnly(request.insuranceExpiresOn),
+  inspectionExpiresOn: toDateOnly(request.inspectionExpiresOn),
   submittedAt: request.submittedAt,
   reviewedAt: request.reviewedAt,
   rejectionReason: request.rejectionReason,
@@ -69,21 +75,32 @@ export class VerificationService {
     private readonly notifications: NotificationsService,
   ) {}
 
-  // L'appelant vérifie au préalable que le demandeur a le droit d'agir pour l'agence (titulaire).
-  async submit(applicantId: string, input: SubmitVerification, context: RequestContext) {
+  // L'appelant vérifie au préalable que le demandeur a le droit d'agir pour l'agence (titulaire) ou pour
+  // le véhicule ; pour un véhicule, il fournit sa transaction afin que l'annonce passe en vérification en même
+  // temps que le dossier est créé.
+  async submit(
+    applicantId: string,
+    input: SubmitVerification,
+    context: RequestContext,
+    tx: Prisma.TransactionClient = this.prisma,
+  ) {
     this.checkShape(input);
     await this.checkFiles(applicantId, input);
     await this.checkNotAlreadyVerified(applicantId, input);
 
     let request: RequestWithDocuments;
     try {
-      request = await this.prisma.verificationRequest.create({
+      const isPerson = input.kind === 'IDENTITY' || input.kind === 'DRIVER_LICENSE';
+      request = await tx.verificationRequest.create({
         data: {
           kind: input.kind,
           applicantId,
           agencyId: input.kind === 'AGENCY' ? input.agencyId : null,
-          documentType: input.kind === 'AGENCY' ? null : input.documentType,
-          documentExpiresOn: input.documentExpiresOn ?? null,
+          vehicleId: input.kind === 'VEHICLE' ? input.vehicleId : null,
+          documentType: isPerson ? input.documentType : null,
+          documentExpiresOn: isPerson ? (input.documentExpiresOn ?? null) : null,
+          insuranceExpiresOn: input.kind === 'VEHICLE' ? input.insuranceExpiresOn : null,
+          inspectionExpiresOn: input.kind === 'VEHICLE' ? input.inspectionExpiresOn : null,
           documents: { create: input.documents },
         },
         include: { documents: true },
@@ -105,6 +122,7 @@ export class VerificationService {
         kind: request.kind,
         documentType: request.documentType,
         agencyId: request.agencyId,
+        vehicleId: request.vehicleId,
       },
     });
     return toVerificationDto(request);
@@ -212,16 +230,32 @@ export class VerificationService {
   }
 
   private checkShape(input: SubmitVerification) {
-    if (input.kind === 'AGENCY') {
-      if (!input.agencyId) throw new BadRequestException('agencyId: agence obligatoire');
+    if (input.kind === 'AGENCY' || input.kind === 'VEHICLE') {
+      if (input.kind === 'AGENCY' && !input.agencyId) {
+        throw new BadRequestException('agencyId: agence obligatoire');
+      }
+      if (input.kind === 'VEHICLE' && !input.vehicleId) {
+        throw new BadRequestException('vehicleId: véhicule obligatoire');
+      }
       if (input.documentType) {
-        throw new BadRequestException('documentType: sans objet pour une agence');
+        throw new BadRequestException('documentType: sans objet pour ce dossier');
       }
     } else if (!input.documentType || DOCUMENT_RULES[input.documentType].kind !== input.kind) {
       throw new BadRequestException('documentType: type de pièce non accepté');
     }
+    if (input.kind === 'VEHICLE') {
+      for (const field of ['insuranceExpiresOn', 'inspectionExpiresOn'] as const) {
+        const date = input[field];
+        if (!date) throw new BadRequestException(`${field}: date d’expiration obligatoire`);
+        if (date < startOfToday()) {
+          throw new BadRequestException(
+            `${field}: ${field === 'insuranceExpiresOn' ? 'l’assurance est expirée' : 'la visite technique est expirée'}`,
+          );
+        }
+      }
+    }
     const problem = documentProblem(
-      input.kind === 'AGENCY' ? 'AGENCY' : input.documentType!,
+      input.kind === 'AGENCY' || input.kind === 'VEHICLE' ? input.kind : input.documentType!,
       input.documents.map((d) => d.role),
     );
     if (problem) throw new BadRequestException(`documents: ${problem}`);
@@ -263,7 +297,7 @@ export class VerificationService {
           code: IDENTITY_NOT_VERIFIED,
         });
       }
-    } else if (await this.isPersonVerified(applicantId, input.kind)) {
+    } else if (input.kind !== 'VEHICLE' && (await this.isPersonVerified(applicantId, input.kind))) {
       throw new ConflictException('Cette pièce a déjà été vérifiée.');
     }
   }
@@ -302,6 +336,23 @@ export class VerificationService {
         data: { ...decision, reviewedById: reviewerId, reviewedAt: new Date() },
       });
       if (count === 0) throw new ConflictException('Ce dossier a déjà été traité.');
+      if (current.kind === 'VEHICLE') {
+        // L'annonce suit la décision : publiée si les documents sont validés, renvoyée en brouillon sinon.
+        const approved = decision.status === 'APPROVED';
+        const vehicle = await tx.vehicle.findUniqueOrThrow({
+          where: { id: current.vehicleId! },
+          select: { publishedAt: true },
+        });
+        const { count: moved } = await tx.vehicle.updateMany({
+          where: { id: current.vehicleId!, status: 'IN_REVIEW' },
+          data: approved
+            ? { status: 'PUBLISHED', publishedAt: vehicle.publishedAt ?? new Date() }
+            : { status: 'DRAFT' },
+        });
+        if (moved === 0) {
+          throw new ConflictException('L’annonce n’est plus en attente de vérification.');
+        }
+      }
       if (current.kind === 'AGENCY' && decision.status === 'APPROVED') {
         await this.checkOwnerIdentityVerified(current.agencyId!);
         await tx.agency.updateMany({
@@ -311,7 +362,11 @@ export class VerificationService {
       }
       const decided = await tx.verificationRequest.findUniqueOrThrow({
         where: { id: requestId },
-        include: { documents: true, agency: { select: { id: true, name: true } } },
+        include: {
+          documents: true,
+          agency: { select: { id: true, name: true } },
+          vehicle: { select: { id: true, make: true, model: true } },
+        },
       });
       const notification = await this.notifications.record(
         decisionNotification({ ...decided, status: decision.status }),

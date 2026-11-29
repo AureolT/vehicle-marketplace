@@ -12,6 +12,17 @@ const reviewInclude = {
   documents: true,
   applicant: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } },
   agency: { select: { id: true, name: true, city: true } },
+  vehicle: {
+    select: {
+      id: true,
+      make: true,
+      model: true,
+      year: true,
+      registrationNumber: true,
+      ownerUserId: true,
+      agencyId: true,
+    },
+  },
 } satisfies Prisma.VerificationRequestInclude;
 
 type ReviewRow = Prisma.VerificationRequestGetPayload<{ include: typeof reviewInclude }>;
@@ -21,6 +32,7 @@ const toReviewDto = (request: ReviewRow) => ({
   reviewedById: request.reviewedById,
   applicant: request.applicant,
   agency: request.agency,
+  vehicle: request.vehicle,
 });
 
 @Injectable()

@@ -5,7 +5,7 @@ import type {
   VerificationKind,
 } from '../generated/prisma/client.js';
 
-type DocumentKey = VerificationDocumentType | 'AGENCY';
+type DocumentKey = VerificationDocumentType | 'AGENCY' | 'VEHICLE';
 
 interface DocumentRules {
   kind: VerificationKind;
@@ -22,6 +22,12 @@ export const DOCUMENT_RULES: Record<DocumentKey, DocumentRules> = {
   BENIN_DRIVER_LICENSE: { kind: 'DRIVER_LICENSE', required: ['FRONT', 'BACK'], optional: [] },
   INTERNATIONAL_DRIVER_LICENSE: { kind: 'DRIVER_LICENSE', required: ['FRONT'], optional: ['BACK'] },
   AGENCY: { kind: 'AGENCY', required: ['RCCM', 'IFU'], optional: [] },
+  // Procuration : quand la carte grise est au nom d'une autre personne que le propriétaire.
+  VEHICLE: {
+    kind: 'VEHICLE',
+    required: ['REGISTRATION_CERTIFICATE', 'INSURANCE', 'TECHNICAL_INSPECTION'],
+    optional: ['POWER_OF_ATTORNEY'],
+  },
 };
 
 export function expectedFilePurpose(
@@ -30,6 +36,7 @@ export function expectedFilePurpose(
 ): FilePurpose {
   if (role === 'SELFIE') return 'SELFIE';
   if (kind === 'AGENCY') return 'AGENCY_DOCUMENT';
+  if (kind === 'VEHICLE') return 'VEHICLE_DOCUMENT';
   return kind === 'IDENTITY' ? 'IDENTITY_DOCUMENT' : 'DRIVER_LICENSE';
 }
 

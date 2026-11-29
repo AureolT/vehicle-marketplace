@@ -42,6 +42,11 @@ const CHECKS: Record<VerificationReviewDetail['kind'], string[]> = {
     'Le RCCM et l’IFU sont lisibles et au nom de l’agence.',
     'La pièce d’identité du titulaire a été validée.',
   ],
+  VEHICLE: [
+    'La carte grise correspond au véhicule et à l’immatriculation indiqués.',
+    'La carte grise est au nom du propriétaire ou de l’agence ; sinon, une procuration signée est jointe.',
+    'L’assurance et la visite technique couvrent ce véhicule, et leurs dates d’expiration sont celles saisies.',
+  ],
 };
 
 const REASON_OPTIONS = [
@@ -117,6 +122,28 @@ export function ReviewDetail() {
               </dd>
               <dt className="text-secondary">Identité du titulaire</dt>
               <dd>{personVerificationLabels[request.ownerIdentityStatus ?? 'NONE']}</dd>
+            </>
+          )}
+          {request.vehicle && (
+            <>
+              <dt className="text-secondary">Véhicule</dt>
+              <dd className="font-medium">
+                {request.vehicle.make} {request.vehicle.model} ({request.vehicle.year})
+              </dd>
+              <dt className="text-secondary">Immatriculation</dt>
+              <dd className="font-medium">{request.vehicle.registrationNumber}</dd>
+            </>
+          )}
+          {request.insuranceExpiresOn && (
+            <>
+              <dt className="text-secondary">Assurance jusqu’au</dt>
+              <dd>{formatDate(request.insuranceExpiresOn)}</dd>
+            </>
+          )}
+          {request.inspectionExpiresOn && (
+            <>
+              <dt className="text-secondary">Visite technique jusqu’au</dt>
+              <dd>{formatDate(request.inspectionExpiresOn)}</dd>
             </>
           )}
           {request.documentExpiresOn && (

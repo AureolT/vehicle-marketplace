@@ -18,8 +18,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { VerificationService } from '../verification/verification.service.js';
 import { photoSetProblem } from './photo-rules.js';
 import { VehicleAccess } from './vehicle-access.service.js';
-import { canTransition, needsNewReview } from './vehicle-status.js';
-import type { CreateVehicle, UpdateVehicle } from './vehicles.schemas.js';
+import { canTransition, needsNewDocuments } from './vehicle-status.js';
+import type { CreateVehicle, SubmitVehicle, UpdateVehicle } from './vehicles.schemas.js';
 
 type VehicleWithCount = Vehicle & { _count: { photos: number } };
 
@@ -144,22 +144,20 @@ export class VehiclesService {
     });
     if (problem) throw new BadRequestException(problem);
 
-    const backToReview = needsNewReview(current.status, changed);
+    const backToDraft = needsNewDocuments(current.status, changed);
     const vehicle = await this.withPlateCheck(() =>
       this.prisma.vehicle.update({
         where: { id: vehicleId },
         data: {
           ...input,
-          ...(backToReview
-            ? { status: 'IN_REVIEW', suspendedAt: null, suspensionReason: null }
-            : {}),
+          ...(backToDraft ? { status: 'DRAFT', suspendedAt: null, suspensionReason: null } : {}),
         },
         include: withPhotoCount,
       }),
     );
-    if (backToReview) {
+    if (backToDraft) {
       await this.audit.record({
-        action: 'vehicle.review_required',
+        action: 'vehicle.documents_required',
         actorId: user.id,
         targetType: 'vehicle',
         targetId: vehicle.id,
@@ -170,7 +168,12 @@ export class VehiclesService {
     return toVehicleDto(vehicle);
   }
 
-  async submit(user: AuthenticatedUser, vehicleId: string, context: RequestContext) {
+  async submit(
+    user: AuthenticatedUser,
+    vehicleId: string,
+    input: SubmitVehicle,
+    context: RequestContext,
+  ) {
     const vehicle = await this.access.requireManager(vehicleId, user.id, { mutation: true });
     if (vehicle.status !== 'DRAFT') {
       throw new ConflictException('Seul un brouillon peut être envoyé pour vérification.');
@@ -188,12 +191,28 @@ export class VehiclesService {
       });
     }
 
-    const { count } = await this.prisma.vehicle.updateMany({
-      where: { id: vehicleId, status: 'DRAFT' },
-      data: { status: 'IN_REVIEW' },
+    // L'annonce passe en vérification et son dossier est créé ensemble, ou pas du tout.
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.vehicle.updateMany({
+        where: { id: vehicleId, status: 'DRAFT' },
+        data: { status: 'IN_REVIEW' },
+      });
+      if (count === 0) {
+        throw new ConflictException('Seul un brouillon peut être envoyé pour vérification.');
+      }
+      await this.verification.submit(
+        user.id,
+        {
+          kind: 'VEHICLE',
+          vehicleId,
+          documents: input.documents,
+          insuranceExpiresOn: new Date(input.insuranceExpiresOn),
+          inspectionExpiresOn: new Date(input.inspectionExpiresOn),
+        },
+        context,
+        tx,
+      );
     });
-    if (count === 0)
-      throw new ConflictException('Seul un brouillon peut être envoyé pour vérification.');
     await this.audit.record({
       action: 'vehicle.submitted',
       actorId: user.id,
@@ -209,9 +228,21 @@ export class VehiclesService {
     if (!canTransition(vehicle.status, 'ARCHIVED')) {
       throw new ConflictException('Cette annonce est déjà archivée.');
     }
-    await this.prisma.vehicle.update({
-      where: { id: vehicleId },
-      data: { status: 'ARCHIVED', suspendedAt: null, suspensionReason: null },
+    await this.prisma.$transaction(async (tx) => {
+      // Un dossier en attente n'a plus d'objet : il est clos, sans notification.
+      await tx.verificationRequest.updateMany({
+        where: { vehicleId, kind: 'VEHICLE', status: 'PENDING' },
+        data: {
+          status: 'REJECTED',
+          reviewedAt: new Date(),
+          rejectionReason: 'OTHER',
+          reviewerNote: 'Annonce archivée par son gestionnaire.',
+        },
+      });
+      await tx.vehicle.update({
+        where: { id: vehicleId },
+        data: { status: 'ARCHIVED', suspendedAt: null, suspensionReason: null },
+      });
     });
     await this.audit.record({
       action: 'vehicle.archived',

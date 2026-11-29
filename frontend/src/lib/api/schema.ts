@@ -862,7 +862,7 @@ export interface paths {
         head?: never;
         /**
          * Modifier une annonce
-         * @description Réservé au propriétaire du véhicule, ou au titulaire et au gérant de l’agence (404 pour toute autre personne, 403 si l’agence est suspendue). Prix, description et caractéristiques se modifient librement ; une nouvelle immatriculation renvoie une annonce publiée ou suspendue en vérification. 409 pour une annonce archivée ou une immatriculation déjà proposée.
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et au gérant de l’agence (404 pour toute autre personne, 403 si l’agence est suspendue). Prix, description et caractéristiques se modifient librement ; une nouvelle immatriculation renvoie une annonce publiée ou suspendue en brouillon, à renvoyer avec des documents à jour. 409 pour une annonce archivée ou une immatriculation déjà proposée.
          */
         patch: operations["VehiclesController_update_v1"];
         trace?: never;
@@ -878,7 +878,7 @@ export interface paths {
         put?: never;
         /**
          * Envoyer une annonce pour vérification
-         * @description Réservé au propriétaire du véhicule, ou au titulaire et au gérant de l’agence (404 pour toute autre personne, 403 si l’agence est suspendue). Brouillon seulement (409 sinon). Exige un propriétaire à l’identité vérifiée (403, `code: IDENTITY_NOT_VERIFIED`) ou une agence vérifiée (403, `code: AGENCY_NOT_VERIFIED`), et les photos de l’avant, de l’arrière, d’un côté et de l’intérieur (403, `code: VEHICLE_INCOMPLETE`).
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et au gérant de l’agence (404 pour toute autre personne, 403 si l’agence est suspendue). Brouillon seulement (409 sinon). Joint les documents du véhicule (carte grise, assurance, visite technique, procuration si la carte grise est à un autre nom), envoyés au préalable par `POST /files` avec l’usage VEHICLE_DOCUMENT, et leurs dates d’expiration (400 si un document manque ou est expiré). Exige un propriétaire à l’identité vérifiée (403, `code: IDENTITY_NOT_VERIFIED`) ou une agence vérifiée (403, `code: AGENCY_NOT_VERIFIED`), et les photos de l’avant, de l’arrière, d’un côté et de l’intérieur (403, `code: VEHICLE_INCOMPLETE`). L’annonce est publiée quand l’administration valide les documents, et revient en brouillon s’ils sont refusés.
          */
         post: operations["VehiclesController_submit_v1"];
         delete?: never;
@@ -1585,19 +1585,19 @@ export interface components {
         };
         UploadFileFields: {
             /**
-             * @description IDENTITY_DOCUMENT : pièce d’identité ; SELFIE : photo du visage ; DRIVER_LICENSE : permis ; AGENCY_DOCUMENT : RCCM, IFU…
+             * @description IDENTITY_DOCUMENT : pièce d’identité ; SELFIE : photo du visage ; DRIVER_LICENSE : permis ; AGENCY_DOCUMENT : RCCM, IFU… ; VEHICLE_DOCUMENT : carte grise, assurance, visite technique, procuration
              * @enum {string}
              */
-            purpose: "IDENTITY_DOCUMENT" | "SELFIE" | "DRIVER_LICENSE" | "AGENCY_DOCUMENT";
+            purpose: "IDENTITY_DOCUMENT" | "SELFIE" | "DRIVER_LICENSE" | "AGENCY_DOCUMENT" | "VEHICLE_DOCUMENT";
         };
         StoredFile: {
             /** Format: uuid */
             id: string;
             /**
-             * @description IDENTITY_DOCUMENT : pièce d’identité ; SELFIE : photo du visage ; DRIVER_LICENSE : permis ; AGENCY_DOCUMENT : RCCM, IFU…
+             * @description IDENTITY_DOCUMENT : pièce d’identité ; SELFIE : photo du visage ; DRIVER_LICENSE : permis ; AGENCY_DOCUMENT : RCCM, IFU… ; VEHICLE_DOCUMENT : carte grise, assurance, visite technique, procuration
              * @enum {string}
              */
-            purpose: "IDENTITY_DOCUMENT" | "SELFIE" | "DRIVER_LICENSE" | "AGENCY_DOCUMENT";
+            purpose: "IDENTITY_DOCUMENT" | "SELFIE" | "DRIVER_LICENSE" | "AGENCY_DOCUMENT" | "VEHICLE_DOCUMENT";
             /**
              * @description Type réel, déduit du contenu du fichier
              * @enum {string}
@@ -1615,10 +1615,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description IDENTITY_DOCUMENT : pièce d’identité ; SELFIE : photo du visage ; DRIVER_LICENSE : permis ; AGENCY_DOCUMENT : RCCM, IFU…
+             * @description IDENTITY_DOCUMENT : pièce d’identité ; SELFIE : photo du visage ; DRIVER_LICENSE : permis ; AGENCY_DOCUMENT : RCCM, IFU… ; VEHICLE_DOCUMENT : carte grise, assurance, visite technique, procuration
              * @enum {string}
              */
-            purpose: "IDENTITY_DOCUMENT" | "SELFIE" | "DRIVER_LICENSE" | "AGENCY_DOCUMENT";
+            purpose: "IDENTITY_DOCUMENT" | "SELFIE" | "DRIVER_LICENSE" | "AGENCY_DOCUMENT" | "VEHICLE_DOCUMENT";
             /**
              * @description Type réel, déduit du contenu du fichier
              * @enum {string}
@@ -1801,7 +1801,7 @@ export interface components {
             updatedAt: string;
         };
         VehicleList: components["schemas"]["Vehicle"][];
-        /** @description Seuls les champs envoyés changent. Modifier l’immatriculation d’une annonce publiée ou suspendue la renvoie en vérification. */
+        /** @description Seuls les champs envoyés changent. Modifier l’immatriculation d’une annonce publiée ou suspendue la renvoie en brouillon : elle doit être renvoyée avec des documents à jour. */
         UpdateVehicleRequest: {
             /**
              * @description CITY_CAR : citadine ; SEDAN : berline ; SUV ; FOUR_BY_FOUR : 4×4 ; PICKUP : pick-up ; MINIBUS : minibus ; VAN : utilitaire
@@ -1869,6 +1869,32 @@ export interface components {
              * @example 10000
              */
             driverDailyPrice?: number | null;
+        };
+        SubmitVehicleRequest: {
+            /**
+             * Format: date
+             * @description Fin de validité de l’assurance
+             * @example 2027-06-30
+             */
+            insuranceExpiresOn: string;
+            /**
+             * Format: date
+             * @description Fin de validité de la visite technique
+             * @example 2027-06-30
+             */
+            inspectionExpiresOn: string;
+            documents: {
+                /**
+                 * @description REGISTRATION_CERTIFICATE : carte grise ; INSURANCE : attestation d’assurance ; TECHNICAL_INSPECTION : visite technique ; POWER_OF_ATTORNEY : procuration, si la carte grise est à un autre nom
+                 * @enum {string}
+                 */
+                role: "REGISTRATION_CERTIFICATE" | "INSURANCE" | "TECHNICAL_INSPECTION" | "POWER_OF_ATTORNEY";
+                /**
+                 * Format: uuid
+                 * @description Fichier envoyé au préalable par `POST /files` (usage VEHICLE_DOCUMENT)
+                 */
+                fileId: string;
+            }[];
         };
         UploadVehiclePhotoFields: {
             /**
@@ -1972,7 +1998,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "IDENTITY" | "DRIVER_LICENSE" | "AGENCY";
+            kind: "IDENTITY" | "DRIVER_LICENSE" | "AGENCY" | "VEHICLE";
             /**
              * @description PENDING : en attente d’examen ; APPROVED : validé ; REJECTED : refusé
              * @enum {string}
@@ -1980,10 +2006,22 @@ export interface components {
             status: "PENDING" | "APPROVED" | "REJECTED";
             /** Format: uuid */
             agencyId: string | null;
+            /** Format: uuid */
+            vehicleId: string | null;
             /** @enum {string|null} */
             documentType: "NATIONAL_ID_CARD" | "CIP" | "PASSPORT" | "BENIN_DRIVER_LICENSE" | "INTERNATIONAL_DRIVER_LICENSE" | null;
             /** Format: date */
             documentExpiresOn: string | null;
+            /**
+             * Format: date
+             * @description Dossier de véhicule : fin de validité de l’assurance
+             */
+            insuranceExpiresOn: string | null;
+            /**
+             * Format: date
+             * @description Dossier de véhicule : fin de validité de la visite technique
+             */
+            inspectionExpiresOn: string | null;
             /** Format: date-time */
             submittedAt: string;
             /** Format: date-time */
@@ -1997,7 +2035,7 @@ export interface components {
             reviewerNote: string | null;
             documents: {
                 /** @enum {string} */
-                role: "FRONT" | "BACK" | "SELFIE" | "RCCM" | "IFU";
+                role: "FRONT" | "BACK" | "SELFIE" | "RCCM" | "IFU" | "REGISTRATION_CERTIFICATE" | "INSURANCE" | "TECHNICAL_INSPECTION" | "POWER_OF_ATTORNEY";
                 /** Format: uuid */
                 fileId: string;
             }[];
@@ -2064,7 +2102,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "IDENTITY" | "DRIVER_LICENSE" | "AGENCY";
+            kind: "IDENTITY" | "DRIVER_LICENSE" | "AGENCY" | "VEHICLE";
             /**
              * @description PENDING : en attente d’examen ; APPROVED : validé ; REJECTED : refusé
              * @enum {string}
@@ -2072,10 +2110,22 @@ export interface components {
             status: "PENDING" | "APPROVED" | "REJECTED";
             /** Format: uuid */
             agencyId: string | null;
+            /** Format: uuid */
+            vehicleId: string | null;
             /** @enum {string|null} */
             documentType: "NATIONAL_ID_CARD" | "CIP" | "PASSPORT" | "BENIN_DRIVER_LICENSE" | "INTERNATIONAL_DRIVER_LICENSE" | null;
             /** Format: date */
             documentExpiresOn: string | null;
+            /**
+             * Format: date
+             * @description Dossier de véhicule : fin de validité de l’assurance
+             */
+            insuranceExpiresOn: string | null;
+            /**
+             * Format: date
+             * @description Dossier de véhicule : fin de validité de la visite technique
+             */
+            inspectionExpiresOn: string | null;
             /** Format: date-time */
             submittedAt: string;
             /** Format: date-time */
@@ -2089,7 +2139,7 @@ export interface components {
             reviewerNote: string | null;
             documents: {
                 /** @enum {string} */
-                role: "FRONT" | "BACK" | "SELFIE" | "RCCM" | "IFU";
+                role: "FRONT" | "BACK" | "SELFIE" | "RCCM" | "IFU" | "REGISTRATION_CERTIFICATE" | "INSURANCE" | "TECHNICAL_INSPECTION" | "POWER_OF_ATTORNEY";
                 /** Format: uuid */
                 fileId: string;
             }[];
@@ -2112,12 +2162,25 @@ export interface components {
                 name: string;
                 city: string;
             } | null;
+            /** @description Dossier de véhicule : le véhicule, immatriculation comprise */
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                make: string;
+                model: string;
+                year: number;
+                registrationNumber: string;
+                /** Format: uuid */
+                ownerUserId: string | null;
+                /** Format: uuid */
+                agencyId: string | null;
+            } | null;
         };
         VerificationReviewDetail: {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "IDENTITY" | "DRIVER_LICENSE" | "AGENCY";
+            kind: "IDENTITY" | "DRIVER_LICENSE" | "AGENCY" | "VEHICLE";
             /**
              * @description PENDING : en attente d’examen ; APPROVED : validé ; REJECTED : refusé
              * @enum {string}
@@ -2125,10 +2188,22 @@ export interface components {
             status: "PENDING" | "APPROVED" | "REJECTED";
             /** Format: uuid */
             agencyId: string | null;
+            /** Format: uuid */
+            vehicleId: string | null;
             /** @enum {string|null} */
             documentType: "NATIONAL_ID_CARD" | "CIP" | "PASSPORT" | "BENIN_DRIVER_LICENSE" | "INTERNATIONAL_DRIVER_LICENSE" | null;
             /** Format: date */
             documentExpiresOn: string | null;
+            /**
+             * Format: date
+             * @description Dossier de véhicule : fin de validité de l’assurance
+             */
+            insuranceExpiresOn: string | null;
+            /**
+             * Format: date
+             * @description Dossier de véhicule : fin de validité de la visite technique
+             */
+            inspectionExpiresOn: string | null;
             /** Format: date-time */
             submittedAt: string;
             /** Format: date-time */
@@ -2142,7 +2217,7 @@ export interface components {
             reviewerNote: string | null;
             documents: {
                 /** @enum {string} */
-                role: "FRONT" | "BACK" | "SELFIE" | "RCCM" | "IFU";
+                role: "FRONT" | "BACK" | "SELFIE" | "RCCM" | "IFU" | "REGISTRATION_CERTIFICATE" | "INSURANCE" | "TECHNICAL_INSPECTION" | "POWER_OF_ATTORNEY";
                 /** Format: uuid */
                 fileId: string;
                 /** @enum {string} */
@@ -2171,6 +2246,19 @@ export interface components {
                 id: string;
                 name: string;
                 city: string;
+            } | null;
+            /** @description Dossier de véhicule : le véhicule, immatriculation comprise */
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                make: string;
+                model: string;
+                year: number;
+                registrationNumber: string;
+                /** Format: uuid */
+                ownerUserId: string | null;
+                /** Format: uuid */
+                agencyId: string | null;
             } | null;
             /**
              * @description Dossier d’agence : statut de la pièce d’identité du titulaire actuel
@@ -4614,7 +4702,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitVehicleRequest"];
+            };
+        };
         responses: {
             /** @description Annonce en vérification */
             200: {
@@ -5384,7 +5476,7 @@ export interface operations {
             query?: {
                 /** @description PENDING par défaut : la file d’examen, du plus ancien au plus récent */
                 status?: "PENDING" | "APPROVED" | "REJECTED";
-                kind?: "IDENTITY" | "DRIVER_LICENSE" | "AGENCY";
+                kind?: "IDENTITY" | "DRIVER_LICENSE" | "AGENCY" | "VEHICLE";
                 limit?: number;
                 /** @description Valeur `nextCursor` de la page précédente */
                 cursor?: string;

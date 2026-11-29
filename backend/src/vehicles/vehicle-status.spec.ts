@@ -1,10 +1,15 @@
-import { canTransition, needsNewReview, normalizeRegistration } from './vehicle-status.js';
+import { canTransition, needsNewDocuments, normalizeRegistration } from './vehicle-status.js';
 
 describe('cycle de vie d’une annonce', () => {
   it('ne publie qu’après examen', () => {
     expect(canTransition('DRAFT', 'IN_REVIEW')).toBe(true);
     expect(canTransition('DRAFT', 'PUBLISHED')).toBe(false);
     expect(canTransition('IN_REVIEW', 'PUBLISHED')).toBe(true);
+  });
+
+  it('renvoie en brouillon une annonce publiée dont les documents ne correspondent plus', () => {
+    expect(canTransition('PUBLISHED', 'DRAFT')).toBe(true);
+    expect(canTransition('PUBLISHED', 'IN_REVIEW')).toBe(false);
   });
 
   it('suspend une annonce publiée et permet de la republier', () => {
@@ -18,10 +23,10 @@ describe('cycle de vie d’une annonce', () => {
     }
   });
 
-  it('impose un nouvel examen seulement si l’immatriculation d’une annonce publiée change', () => {
-    expect(needsNewReview('PUBLISHED', ['registrationNumber'])).toBe(true);
-    expect(needsNewReview('PUBLISHED', ['dailyPrice', 'description'])).toBe(false);
-    expect(needsNewReview('DRAFT', ['registrationNumber'])).toBe(false);
+  it('demande de nouveaux documents seulement si l’immatriculation d’une annonce publiée change', () => {
+    expect(needsNewDocuments('PUBLISHED', ['registrationNumber'])).toBe(true);
+    expect(needsNewDocuments('PUBLISHED', ['dailyPrice', 'description'])).toBe(false);
+    expect(needsNewDocuments('DRAFT', ['registrationNumber'])).toBe(false);
   });
 
   it('écrit l’immatriculation en majuscules, sans espaces superflus', () => {

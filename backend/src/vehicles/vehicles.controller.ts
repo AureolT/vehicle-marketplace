@@ -25,6 +25,8 @@ import { idParamSchema } from './vehicle-photos.schemas.js';
 import {
   type CreateVehicle,
   createVehicleSchema,
+  type SubmitVehicle,
+  submitVehicleSchema,
   type UpdateVehicle,
   updateVehicleSchema,
   vehicleListSchema,
@@ -100,7 +102,7 @@ export class VehiclesController {
   @VehicleIdParam()
   @ApiOperation({
     summary: 'Modifier une annonce',
-    description: `${MANAGERS} Prix, description et caractéristiques se modifient librement ; une nouvelle immatriculation renvoie une annonce publiée ou suspendue en vérification. 409 pour une annonce archivée ou une immatriculation déjà proposée.`,
+    description: `${MANAGERS} Prix, description et caractéristiques se modifient librement ; une nouvelle immatriculation renvoie une annonce publiée ou suspendue en brouillon, à renvoyer avec des documents à jour. 409 pour une annonce archivée ou une immatriculation déjà proposée.`,
   })
   @ApiOkResponse({ description: 'Annonce modifiée', standardSchema: vehicleSchema })
   @ApiErrorResponses(400, 401, 403, 404, 409)
@@ -118,16 +120,17 @@ export class VehiclesController {
   @VehicleIdParam()
   @ApiOperation({
     summary: 'Envoyer une annonce pour vérification',
-    description: `${MANAGERS} Brouillon seulement (409 sinon). Exige un propriétaire à l’identité vérifiée (403, \`code: IDENTITY_NOT_VERIFIED\`) ou une agence vérifiée (403, \`code: AGENCY_NOT_VERIFIED\`), et les photos de l’avant, de l’arrière, d’un côté et de l’intérieur (403, \`code: VEHICLE_INCOMPLETE\`).`,
+    description: `${MANAGERS} Brouillon seulement (409 sinon). Joint les documents du véhicule (carte grise, assurance, visite technique, procuration si la carte grise est à un autre nom), envoyés au préalable par \`POST /files\` avec l’usage VEHICLE_DOCUMENT, et leurs dates d’expiration (400 si un document manque ou est expiré). Exige un propriétaire à l’identité vérifiée (403, \`code: IDENTITY_NOT_VERIFIED\`) ou une agence vérifiée (403, \`code: AGENCY_NOT_VERIFIED\`), et les photos de l’avant, de l’arrière, d’un côté et de l’intérieur (403, \`code: VEHICLE_INCOMPLETE\`). L’annonce est publiée quand l’administration valide les documents, et revient en brouillon s’ils sont refusés.`,
   })
   @ApiOkResponse({ description: 'Annonce en vérification', standardSchema: vehicleSchema })
   @ApiErrorResponses(400, 401, 403, 404, 409)
   submit(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', { schema: idParamSchema }) id: string,
+    @Body({ schema: submitVehicleSchema }) body: SubmitVehicle,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.vehicles.submit(user, id, contextOf(request));
+    return this.vehicles.submit(user, id, body, contextOf(request));
   }
 
   @Post('vehicles/:id/archive')

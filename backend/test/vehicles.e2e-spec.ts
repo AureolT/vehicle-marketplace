@@ -65,6 +65,27 @@ describe('Annonces de véhicules (e2e)', () => {
     });
   };
 
+  const documents = async (cookie = owner.cookie) => {
+    const upload = async () =>
+      (
+        await http()
+          .post('/api/v1/files')
+          .set('Cookie', cookie)
+          .field('purpose', 'VEHICLE_DOCUMENT')
+          .attach('file', JPEG, 'document.jpg')
+          .expect(201)
+      ).body.id as string;
+    return {
+      insuranceExpiresOn: `${new Date().getUTCFullYear() + 1}-06-30`,
+      inspectionExpiresOn: `${new Date().getUTCFullYear() + 1}-03-31`,
+      documents: [
+        { role: 'REGISTRATION_CERTIFICATE', fileId: await upload() },
+        { role: 'INSURANCE', fileId: await upload() },
+        { role: 'TECHNICAL_INSPECTION', fileId: await upload() },
+      ],
+    };
+  };
+
   const addPhotos = async (vehicleId: string, views = ['FRONT', 'BACK', 'SIDE', 'INTERIOR']) => {
     for (const view of views) {
       await http()
@@ -193,7 +214,7 @@ describe('Annonces de véhicules (e2e)', () => {
     expect(res.body).toMatchObject({ status: 'PUBLISHED', dailyPrice: 30000, description: null });
   });
 
-  it('renvoie en vérification une annonce publiée dont l’immatriculation change', async () => {
+  it('renvoie en brouillon une annonce publiée dont l’immatriculation change', async () => {
     const { body } = await create(listing()).expect(201);
     await prisma.vehicle.update({
       where: { id: body.id },
@@ -210,17 +231,20 @@ describe('Annonces de véhicules (e2e)', () => {
       .send({ registrationNumber: 'AB 9999 RB' })
       .expect(200);
     expect(res.body).toMatchObject({
-      status: 'IN_REVIEW',
+      status: 'DRAFT',
       suspendedAt: null,
       suspensionReason: null,
     });
-    expect(await prisma.auditEvent.count({ where: { action: 'vehicle.review_required' } })).toBe(1);
+    expect(await prisma.auditEvent.count({ where: { action: 'vehicle.documents_required' } })).toBe(
+      1,
+    );
   });
 
   it('envoie un brouillon en vérification une fois l’identité vérifiée et les photos complètes', async () => {
     const { body } = await create(listing()).expect(201);
+    const files = await documents();
     const submit = () =>
-      http().post(`/api/v1/vehicles/${body.id}/submit`).set('Cookie', owner.cookie);
+      http().post(`/api/v1/vehicles/${body.id}/submit`).set('Cookie', owner.cookie).send(files);
 
     expect((await submit().expect(403)).body.code).toBe('IDENTITY_NOT_VERIFIED');
     await verifyIdentity(owner.user.id);
@@ -249,14 +273,20 @@ describe('Annonces de véhicules (e2e)', () => {
     });
     const { body } = await create(listing({ agencyId: agency.id })).expect(201);
     await addPhotos(body.id);
+    const files = await documents();
     const res = await http()
       .post(`/api/v1/vehicles/${body.id}/submit`)
       .set('Cookie', owner.cookie)
+      .send(files)
       .expect(403);
     expect(res.body.code).toBe('AGENCY_NOT_VERIFIED');
 
     await prisma.agency.update({ where: { id: agency.id }, data: { status: 'VERIFIED' } });
-    await http().post(`/api/v1/vehicles/${body.id}/submit`).set('Cookie', owner.cookie).expect(200);
+    await http()
+      .post(`/api/v1/vehicles/${body.id}/submit`)
+      .set('Cookie', owner.cookie)
+      .send(files)
+      .expect(200);
   });
 
   it('archive une annonce définitivement et libère sa plaque', async () => {

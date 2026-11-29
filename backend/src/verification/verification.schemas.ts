@@ -62,14 +62,27 @@ const rejectionReasonSchema = z
       'UNREADABLE : illisible ; EXPIRED : pièce expirée ; SELFIE_MISMATCH : le selfie ne correspond pas ; INCOMPLETE : dossier incomplet ; DOCUMENT_NOT_ACCEPTED : pièce non acceptée ; OTHER : autre (voir la précision)',
   });
 
+const DOCUMENT_ROLES = [
+  'FRONT',
+  'BACK',
+  'SELFIE',
+  'RCCM',
+  'IFU',
+  'REGISTRATION_CERTIFICATE',
+  'INSURANCE',
+  'TECHNICAL_INSPECTION',
+  'POWER_OF_ATTORNEY',
+] as const;
+
 export const verificationRequestSchema = z
   .object({
     id: z.uuid(),
-    kind: z.enum(['IDENTITY', 'DRIVER_LICENSE', 'AGENCY']),
+    kind: z.enum(['IDENTITY', 'DRIVER_LICENSE', 'AGENCY', 'VEHICLE']),
     status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).meta({
       description: 'PENDING : en attente d’examen ; APPROVED : validé ; REJECTED : refusé',
     }),
     agencyId: z.uuid().nullable(),
+    vehicleId: z.uuid().nullable(),
     documentType: z
       .enum([
         'NATIONAL_ID_CARD',
@@ -80,6 +93,14 @@ export const verificationRequestSchema = z
       ])
       .nullable(),
     documentExpiresOn: z.iso.date().nullable(),
+    insuranceExpiresOn: z.iso
+      .date()
+      .nullable()
+      .meta({ description: 'Dossier de véhicule : fin de validité de l’assurance' }),
+    inspectionExpiresOn: z.iso
+      .date()
+      .nullable()
+      .meta({ description: 'Dossier de véhicule : fin de validité de la visite technique' }),
     submittedAt: z.iso.datetime(),
     reviewedAt: z.iso.datetime().nullable(),
     rejectionReason: rejectionReasonSchema.nullable(),
@@ -87,9 +108,7 @@ export const verificationRequestSchema = z
       .string()
       .nullable()
       .meta({ description: 'Message de l’administrateur à la personne' }),
-    documents: z.array(
-      z.object({ role: z.enum(['FRONT', 'BACK', 'SELFIE', 'RCCM', 'IFU']), fileId: z.uuid() }),
-    ),
+    documents: z.array(z.object({ role: z.enum(DOCUMENT_ROLES), fileId: z.uuid() })),
   })
   .meta({ id: 'VerificationRequest' });
 
@@ -149,7 +168,7 @@ export const reviewListQuerySchema = z.object({
     .enum(['PENDING', 'APPROVED', 'REJECTED'])
     .default('PENDING')
     .meta({ description: 'PENDING par défaut : la file d’examen, du plus ancien au plus récent' }),
-  kind: z.enum(['IDENTITY', 'DRIVER_LICENSE', 'AGENCY']).optional(),
+  kind: z.enum(['IDENTITY', 'DRIVER_LICENSE', 'AGENCY', 'VEHICLE']).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20).meta({ example: 20 }),
   cursor: z.uuid().optional().meta({ description: 'Valeur `nextCursor` de la page précédente' }),
 });
@@ -167,6 +186,18 @@ export const reviewItemSchema = verificationRequestSchema
     reviewedById: z.uuid().nullable().meta({ description: 'Administrateur qui a décidé' }),
     applicant: reviewApplicantSchema,
     agency: z.object({ id: z.uuid(), name: z.string(), city: z.string() }).nullable(),
+    vehicle: z
+      .object({
+        id: z.uuid(),
+        make: z.string(),
+        model: z.string(),
+        year: z.int(),
+        registrationNumber: z.string(),
+        ownerUserId: z.uuid().nullable(),
+        agencyId: z.uuid().nullable(),
+      })
+      .nullable()
+      .meta({ description: 'Dossier de véhicule : le véhicule, immatriculation comprise' }),
   })
   .meta({ id: 'VerificationReviewItem' });
 
@@ -181,7 +212,7 @@ export const reviewDetailSchema = reviewItemSchema
   .extend({
     documents: z.array(
       z.object({
-        role: z.enum(['FRONT', 'BACK', 'SELFIE', 'RCCM', 'IFU']),
+        role: z.enum(DOCUMENT_ROLES),
         fileId: z.uuid(),
         contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
         size: z.int(),

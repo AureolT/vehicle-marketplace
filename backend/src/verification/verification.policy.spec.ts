@@ -34,4 +34,22 @@ describe('pièces attendues', () => {
     expect(expectedFilePurpose('DRIVER_LICENSE', 'BACK')).toBe('DRIVER_LICENSE');
     expect(expectedFilePurpose('AGENCY', 'IFU')).toBe('AGENCY_DOCUMENT');
   });
+
+  it('exige carte grise, assurance et visite technique pour un véhicule, procuration facultative', () => {
+    expect(
+      documentProblem('VEHICLE', ['REGISTRATION_CERTIFICATE', 'INSURANCE', 'TECHNICAL_INSPECTION']),
+    ).toBeNull();
+    expect(
+      documentProblem('VEHICLE', [
+        'REGISTRATION_CERTIFICATE',
+        'INSURANCE',
+        'TECHNICAL_INSPECTION',
+        'POWER_OF_ATTORNEY',
+      ]),
+    ).toBeNull();
+    expect(documentProblem('VEHICLE', ['REGISTRATION_CERTIFICATE', 'INSURANCE'])).toBe(
+      'pièces manquantes : TECHNICAL_INSPECTION',
+    );
+    expect(expectedFilePurpose('VEHICLE', 'INSURANCE')).toBe('VEHICLE_DOCUMENT');
+  });
 });

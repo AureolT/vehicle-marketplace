@@ -51,7 +51,7 @@ Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche es
   Bouton et Champ de saisie, accessibles et testés. Aperçu en développement : `/design-system`.
 - **Personas** (5) et **parcours** (location, mise en location, vérification d'identité, litige).
 - **Figma** : fichier Design System (variables, styles de texte, planche d'identité) et tableau
-  FigJam créés ; finalisation en attente (limite de la formule gratuite).
+  FigJam créés ; figés en l'état, le code est la source de vérité du design system.
 - Détails : [`designer/README.md`](../designer/README.md).
 
 ## Intégration continue — tâche 0.7
@@ -187,4 +187,5 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   vue ; envoi pour vérification qui rappelle ce qui manque et reçoit les documents ; modification et
   archivage.
 
-Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).
+Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
+et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

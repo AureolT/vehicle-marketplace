@@ -33,7 +33,7 @@ Dernière mise à jour : tâche 1.7
 ### Designer
 - [x] 0.6 Définir l'identité visuelle (nom Dohoun, couleurs, typographies)
 - [x] 0.6 Configurer l'espace Figma (fichier Design System + tableau FigJam)
-- [x] 0.6 Créer le design system initial (couleurs, typographie, boutons, champs) — dans le code ; composants Figma à compléter
+- [x] 0.6 Créer le design system initial (couleurs, typographie, boutons, champs) — dans le code, source de vérité
 - [x] 0.6 Définir les personas et les parcours principaux
 
 ### Clôture de la phase 0
@@ -321,5 +321,6 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 | 2026-11-29 | 3.3 | Échecs e2e trompeurs (404, « write conflict ») : une série de tests lancée pendant une autre, sur la même base de test | Tests relancés seuls (verts) ; ne jamais lancer deux séries e2e en même temps |
 | 2026-11-30 | 3.4 | Contrôles complets en « build KO » : la branche suivante avait été modifiée pendant leur exécution | Code recompilé (OK) ; ne plus modifier les fichiers pendant une série de contrôles |
 | 2026-11-30 | 3.5 | Arrêt brutal du PC : deux fichiers en cours de création remplis d’octets nuls, Docker arrêté | Fichiers réécrits ; dépôt, fichiers suivis, .env et bases vérifiés intacts ; Docker relancé ; progression désormais commitée par étapes sur la branche |
+| 2026-11-30 | 0.6 | Quota d'appels Figma (formule Starter) de nouveau épuisé après quelques appels | Figma figé en l'état ; l'interface continue sans Figma, le code reste la source de vérité |
 
-En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.
+Figma figé en l'état (fondations et planche d'identité) ; le design system évolue dans le code (`/design-system`). Reportés : composants Button/TextField dans Figma, finition du FigJam, logotype vectoriel.

@@ -24,6 +24,10 @@ Fichier « Dohoun — Design System » : variables (45 primitives, 25 couleurs d
 Limites de la formule Figma Starter : 3 pages par fichier, une seule déclinaison par collection de
 variables (pas de mode sombre), nombre d'appels d'automatisation limité.
 
+Le fichier est figé en l'état : les nouveaux composants et écrans sont conçus directement dans le code,
+à partir des jetons et des composants existants. Reportés : composants Button / TextField dans Figma,
+finition du FigJam, export vectoriel du logotype.
+
 ## Dossiers
 
 - `assets/` : logos et icônes exportés

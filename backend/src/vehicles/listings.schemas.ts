@@ -40,12 +40,9 @@ export const listingSearchQuerySchema = z.object({
   category: categories.optional(),
   transmission: z.enum(['MANUAL', 'AUTOMATIC']).optional(),
   minSeats: z.coerce.number().int().min(1).max(60).optional().meta({ example: 5 }),
-  driver: z
-    .enum(['with', 'without'])
-    .optional()
-    .meta({
-      description: 'with : avec chauffeur ; without : sans chauffeur ; absent : indifférent',
-    }),
+  driver: z.enum(['with', 'without']).optional().meta({
+    description: 'with : avec chauffeur ; without : sans chauffeur ; absent : indifférent',
+  }),
   maxDailyPrice: z.coerce
     .number()
     .int()
@@ -53,12 +50,9 @@ export const listingSearchQuerySchema = z.object({
     .max(5_000_000)
     .optional()
     .meta({ description: 'Budget maximal par jour, en FCFA', example: 40000 }),
-  sort: z
-    .enum(['price_asc', 'price_desc', 'recent'])
-    .default('price_asc')
-    .meta({
-      description: 'price_asc : moins cher d’abord ; price_desc ; recent : dernières publiées',
-    }),
+  sort: z.enum(['price_asc', 'price_desc', 'recent']).default('price_asc').meta({
+    description: 'price_asc : moins cher d’abord ; price_desc ; recent : dernières publiées',
+  }),
   page: z.coerce.number().int().min(1).max(LISTING_SEARCH_POLICY.maxPage).default(1),
 });
 

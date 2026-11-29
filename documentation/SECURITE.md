@@ -97,7 +97,7 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
 ## Erreurs et journaux
 
 - Format d'erreur commun ; une erreur inattendue renvoie « Une erreur interne est survenue. » sans détail.
-- Journal d'audit des actions sensibles (inscription, connexions, mots de passe, rôles, agences, codes),
+- Journal d'audit des actions sensibles (inscription, connexions, mots de passe, rôles, agences, codes, dossiers de vérification et consultation des pièces),
   sans mot de passe ni code. Numéros et adresses masqués dans les journaux des fournisseurs « console ».
 
 ## Secrets et configuration

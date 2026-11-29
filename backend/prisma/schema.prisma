@@ -67,11 +67,12 @@ model User {
   agencies   AgencyMember[]
   files      StoredFile[]
 
-  verificationRequests  VerificationRequest[] @relation("VerificationApplicant")
-  verificationsReviewed VerificationRequest[] @relation("VerificationReviewer")
+  verificationRequests  VerificationRequest[]   @relation("VerificationApplicant")
+  verificationsReviewed VerificationRequest[]   @relation("VerificationReviewer")
   notifications         Notification[]
-  vehicles              Vehicle[]             @relation("VehicleOwner")
-  vehiclesCreated       Vehicle[]             @relation("VehicleCreator")
+  vehicles              Vehicle[]               @relation("VehicleOwner")
+  vehiclesCreated       Vehicle[]               @relation("VehicleCreator")
+  unavailabilitiesSet   VehicleUnavailability[]
 
   @@map("users")
 }
@@ -404,18 +405,22 @@ model Vehicle {
   dailyMileageLimitKm    Int?            @map("daily_mileage_limit_km")
   driverOption           DriverOption    @map("driver_option")
   driverDailyPrice       Int?            @map("driver_daily_price")
+  minRentalDays          Int             @default(1) @map("min_rental_days") @db.SmallInt
+  maxRentalDays          Int             @default(30) @map("max_rental_days") @db.SmallInt
+  noticeDays             Int             @default(1) @map("notice_days") @db.SmallInt
   publishedAt            DateTime?       @map("published_at") @db.Timestamptz(3)
   suspendedAt            DateTime?       @map("suspended_at") @db.Timestamptz(3)
   suspensionReason       String?         @map("suspension_reason") @db.VarChar(500)
   createdAt              DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt              DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  owner         User?                 @relation("VehicleOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
-  agency        Agency?               @relation(fields: [agencyId], references: [id], onDelete: Cascade)
-  city          City                  @relation(fields: [cityId], references: [id], onDelete: Restrict)
-  createdBy     User?                 @relation("VehicleCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  photos        VehiclePhoto[]
-  verifications VerificationRequest[]
+  owner            User?                   @relation("VehicleOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  agency           Agency?                 @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  city             City                    @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  createdBy        User?                   @relation("VehicleCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  photos           VehiclePhoto[]
+  unavailabilities VehicleUnavailability[]
+  verifications    VerificationRequest[]
 
   @@index([ownerUserId])
   @@index([agencyId])
@@ -461,4 +466,20 @@ model City {
   @@unique([countryCode, slug])
   @@unique([countryCode, name])
   @@map("cities")
+}
+
+model VehicleUnavailability {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  vehicleId   String   @map("vehicle_id") @db.Uuid
+  startsOn    DateTime @map("starts_on") @db.Date
+  endsOn      DateTime @map("ends_on") @db.Date
+  note        String?  @db.VarChar(200)
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  createdBy User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([vehicleId, startsOn])
+  @@map("vehicle_unavailabilities")
 }

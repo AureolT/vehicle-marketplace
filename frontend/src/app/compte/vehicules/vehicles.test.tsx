@@ -306,4 +306,119 @@ describe('Annonces de véhicules', () => {
       screen.queryByRole('button', { name: 'Enregistrer les modifications' }),
     ).not.toBeInTheDocument();
   });
+
+  describe('documents d’une annonce publiée', () => {
+    const published = { ...vehicle, status: 'PUBLISHED' as const, publishedAt: vehicle.createdAt };
+    const inDays = (days: number) => {
+      const date = new Date();
+      date.setUTCDate(date.getUTCDate() + days);
+      return date.toISOString().slice(0, 10);
+    };
+
+    it('signale un document à renouveler et envoie les documents à jour', async () => {
+      const stored = (n: number) => ({
+        status: 201,
+        body: {
+          id: `0196a0f8-0000-7000-8000-00000000030${n}`,
+          purpose: 'VEHICLE_DOCUMENT',
+          contentType: 'application/pdf',
+          size: 8,
+          createdAt: '2026-11-29T08:00:00.000Z',
+        },
+      });
+      const api = await renderWithUser(<VehicleDetail />, {
+        user: owner,
+        replies: {
+          [`GET ${detailPath}`]: { status: 200, body: published },
+          [`GET ${detailPath}/photos`]: { status: 200, body: [] },
+          [`GET ${detailPath}/documents`]: {
+            status: 200,
+            body: {
+              insuranceExpiresOn: inDays(10),
+              inspectionExpiresOn: inDays(200),
+              approvedAt: '2026-11-01T08:00:00.000Z',
+              pendingRequest: null,
+            },
+          },
+          'POST /api/v1/files': [stored(1), stored(2), stored(3)],
+          [`POST ${detailPath}/documents`]: {
+            status: 200,
+            body: {
+              insuranceExpiresOn: inDays(10),
+              inspectionExpiresOn: inDays(200),
+              approvedAt: '2026-11-01T08:00:00.000Z',
+              pendingRequest: {
+                id: '0196a0f8-0000-7000-8000-0000000003f1',
+                submittedAt: '2026-11-30T09:00:00.000Z',
+              },
+            },
+          },
+        },
+      });
+      const card = await screen.findByRole('region', { name: 'Documents du véhicule' });
+      expect(within(card).getByText(/à renouveler/)).toBeInTheDocument();
+
+      const pdf = (name: string) => new File(['%PDF-1.7'], name, { type: 'application/pdf' });
+      for (const label of ['Carte grise', 'Attestation d’assurance', 'Visite technique']) {
+        fireEvent.change(
+          within(card).getByLabelText(new RegExp(`^${label}( \\*)?$`), { selector: 'input' }),
+          { target: { files: [pdf(`${label}.pdf`)] } },
+        );
+        await within(card).findByText(`${label}.pdf`);
+      }
+      await waitFor(() => expect(within(card).getAllByText('Fichier envoyé')).toHaveLength(3));
+      fireEvent.change(within(card).getByLabelText(/Assurance valable jusqu’au/), {
+        target: { value: inDays(365) },
+      });
+      fireEvent.change(within(card).getByLabelText(/Visite technique valable jusqu’au/), {
+        target: { value: inDays(300) },
+      });
+      fireEvent.click(within(card).getByRole('button', { name: 'Envoyer les documents à jour' }));
+
+      expect(
+        await within(card).findByText(/L’annonce reste en ligne pendant l’examen\./),
+      ).toBeInTheDocument();
+      expect(
+        api.calls.find((c) => c.method === 'POST' && c.path === `${detailPath}/documents`)?.body,
+      ).toMatchObject({
+        insuranceExpiresOn: inDays(365),
+        inspectionExpiresOn: inDays(300),
+      });
+    });
+
+    it('explique la suspension et propose les documents à jour', async () => {
+      await renderWithUser(<VehicleDetail />, {
+        user: owner,
+        replies: {
+          [`GET ${detailPath}`]: {
+            status: 200,
+            body: {
+              ...published,
+              status: 'SUSPENDED',
+              suspendedAt: '2026-11-30T05:00:00.000Z',
+              suspensionReason: 'L’assurance a expiré le 29 novembre 2026',
+            },
+          },
+          [`GET ${detailPath}/photos`]: { status: 200, body: [] },
+          [`GET ${detailPath}/documents`]: {
+            status: 200,
+            body: {
+              insuranceExpiresOn: inDays(-1),
+              inspectionExpiresOn: inDays(200),
+              approvedAt: '2026-11-01T08:00:00.000Z',
+              pendingRequest: null,
+            },
+          },
+        },
+      });
+      expect(await screen.findByText(/Suspendue : l’annonce n’est plus visible/)).toHaveTextContent(
+        '(L’assurance a expiré le 29 novembre 2026)',
+      );
+      const card = await screen.findByRole('region', { name: 'Documents du véhicule' });
+      expect(within(card).getByText(/— expiré/)).toBeInTheDocument();
+      expect(
+        within(card).getByRole('button', { name: 'Envoyer les documents à jour' }),
+      ).toBeInTheDocument();
+    });
+  });
 });

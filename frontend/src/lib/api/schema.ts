@@ -887,6 +887,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vehicles/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulter les documents en vigueur d’une annonce
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et au gérant de l’agence (404 pour toute autre personne, 403 si l’agence est suspendue). Dates d’expiration de l’assurance et de la visite technique validées, et renouvellement en attente d’examen.
+         */
+        get: operations["VehiclesController_documents_v1"];
+        put?: never;
+        /**
+         * Renouveler les documents d’une annonce publiée ou suspendue
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et au gérant de l’agence (404 pour toute autre personne, 403 si l’agence est suspendue). Mêmes documents et dates que pour l’envoi en vérification. L’annonce garde son statut pendant l’examen ; une fois les documents validés, une annonce suspendue est republiée. Un refus ne change pas le statut de l’annonce. 409 pour une annonce en brouillon, en vérification ou archivée, ou si un renouvellement est déjà en attente.
+         */
+        post: operations["VehiclesController_renewDocuments_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vehicles/{id}/archive": {
         parameters: {
             query?: never;
@@ -1650,10 +1674,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description VERIFICATION_APPROVED : pièce ou agence validée ; VERIFICATION_REJECTED : refusée
+             * @description VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance
              * @enum {string}
              */
-            type: "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED";
+            type: "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VEHICLE_DOCUMENT_EXPIRING" | "VEHICLE_SUSPENDED";
             /** @example Pièce d’identité vérifiée */
             title: string;
             body: string;
@@ -1895,6 +1919,30 @@ export interface components {
                  */
                 fileId: string;
             }[];
+        };
+        VehicleDocuments: {
+            /**
+             * Format: date
+             * @description Fin de validité de l’assurance en vigueur (dernier dossier validé)
+             */
+            insuranceExpiresOn: string | null;
+            /**
+             * Format: date
+             * @description Fin de validité de la visite technique en vigueur
+             */
+            inspectionExpiresOn: string | null;
+            /**
+             * Format: date-time
+             * @description Date de validation de ces documents
+             */
+            approvedAt: string | null;
+            /** @description Documents envoyés et en attente d’examen */
+            pendingRequest: {
+                /** Format: uuid */
+                id: string;
+                /** Format: date-time */
+                submittedAt: string;
+            } | null;
         };
         UploadVehiclePhotoFields: {
             /**
@@ -4715,6 +4763,137 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Vehicle"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VehiclesController_documents_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du véhicule */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Documents en vigueur */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDocuments"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VehiclesController_renewDocuments_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du véhicule */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitVehicleRequest"];
+            };
+        };
+        responses: {
+            /** @description Renouvellement en attente d’examen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDocuments"];
                 };
             };
             /** @description Requête invalide */

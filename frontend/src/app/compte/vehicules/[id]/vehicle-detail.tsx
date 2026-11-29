@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
 import { useToast } from '@/components/ui/toast';
 import { VEHICLE_FIELD_NAMES, VehicleForm } from '@/components/vehicles/vehicle-form';
+import { VehicleDocuments } from '@/components/vehicles/vehicle-documents';
 import { VehicleStatusBadge } from '@/components/vehicles/vehicle-list';
 import { VehiclePhotos } from '@/components/vehicles/vehicle-photos';
 import { VehicleSubmit } from '@/components/vehicles/vehicle-submit';
@@ -34,7 +35,7 @@ const STATUS_HELP: Record<
   },
   SUSPENDED: {
     tone: 'danger',
-    text: 'Suspendue : l’annonce n’est plus visible. Mettez à jour les documents expirés pour la republier.',
+    text: 'Suspendue : l’annonce n’est plus visible. Envoyez les documents à jour ci-dessous : l’annonce sera republiée dès leur validation.',
   },
   ARCHIVED: {
     tone: 'info',
@@ -122,6 +123,10 @@ export function VehicleDetail() {
       </FormAlert>
 
       <VehiclePhotos vehicleId={vehicle.id} editable={editable} onChange={setPhotos} />
+
+      {(vehicle.status === 'PUBLISHED' || vehicle.status === 'SUSPENDED') && (
+        <VehicleDocuments vehicle={vehicle} />
+      )}
 
       {vehicle.status === 'DRAFT' && (
         <VehicleSubmit vehicle={vehicle} photos={photos} onSubmitted={setVehicle} />

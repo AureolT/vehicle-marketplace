@@ -95,7 +95,7 @@ fermeture ou à la demande (à valider juridiquement, APDP).
 - [x] 2.2 Données de vérification (dossiers, pièces, statuts, motifs, audit)
 - [x] 2.3 Vérification d'une personne (pièce d'identité, selfie, permis)
 - [x] 2.4 Vérification d'une agence (RCCM, IFU, pièce du titulaire)
-- [ ] 2.5 Espace administrateur (file des dossiers, validation, refus motivé)
+- [x] 2.5 Espace administrateur (file des dossiers, validation, refus motivé)
 - [ ] 2.6 Écrans du site (envoi depuis le téléphone, statut, badges)
 - [ ] 2.7 Notification des décisions, tests, documentation, version v0.2.0
 
@@ -228,6 +228,9 @@ fermeture ou à la demande (à valider juridiquement, APDP).
 | 2.5 | feature/backend-admin-verification | feat(backend): admin review queue for verification requests |
 | 2.5 | feature/backend-admin-verification | docs: describe verification review by admins |
 | 2.5 | develop | Merge pull request #29 (feature/backend-admin-verification → develop) |
+| 2.5 | feature/frontend-admin-verification | feat(frontend): admin screens to review verification requests |
+| 2.5 | feature/frontend-admin-verification | docs: mention admin verification screens |
+| 2.5 | develop | Merge pull request #30 (feature/frontend-admin-verification → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

@@ -152,5 +152,8 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
 - **2.4 — Vérification d'une agence** ✅ : le titulaire dépose le RCCM et l'IFU après sa propre pièce
   d'identité ; titulaire et gérant suivent l'état de la vérification ; l'agence n'est validée qu'une fois
   l'identité du titulaire vérifiée.
+- **2.5 — Espace administrateur** ✅ : onglet « Vérifications » réservé aux administrateurs ; file des dossiers
+  (les plus anciens d'abord), examen des pièces avec les points à contrôler, validation ou refus avec motif et
+  message à la personne ; chaque consultation de pièces est inscrite au journal d'audit.
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

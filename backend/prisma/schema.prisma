@@ -70,6 +70,8 @@ model User {
   verificationRequests  VerificationRequest[] @relation("VerificationApplicant")
   verificationsReviewed VerificationRequest[] @relation("VerificationReviewer")
   notifications         Notification[]
+  vehicles              Vehicle[]             @relation("VehicleOwner")
+  vehiclesCreated       Vehicle[]             @relation("VehicleCreator")
 
   @@map("users")
 }
@@ -93,13 +95,14 @@ model Agency {
   city        String       @db.VarChar(80)
   countryCode String       @default("BJ") @map("country_code") @db.Char(2)
   status      AgencyStatus @default(PENDING_VERIFICATION)
-  createdById String       @map("created_by_id") @db.Uuid
+  createdById String?      @map("created_by_id") @db.Uuid
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   members       AgencyMember[]
   invitations   AgencyInvitation[]
   verifications VerificationRequest[]
+  vehicles      Vehicle[]
 
   @@map("agencies")
 }
@@ -320,4 +323,84 @@ model Notification {
 
   @@index([userId, createdAt])
   @@map("notifications")
+}
+
+enum VehicleCategory {
+  CITY_CAR
+  SEDAN
+  SUV
+  FOUR_BY_FOUR
+  PICKUP
+  MINIBUS
+  VAN
+}
+
+enum Transmission {
+  MANUAL
+  AUTOMATIC
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  HYBRID
+  ELECTRIC
+}
+
+enum DriverOption {
+  WITHOUT_DRIVER
+  WITH_DRIVER
+  BOTH
+}
+
+enum VehicleStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  SUSPENDED
+  ARCHIVED
+}
+
+model Vehicle {
+  id                     String          @id @default(uuid(7)) @db.Uuid
+  ownerUserId            String?         @map("owner_user_id") @db.Uuid
+  agencyId               String?         @map("agency_id") @db.Uuid
+  createdById            String?         @map("created_by_id") @db.Uuid
+  status                 VehicleStatus   @default(DRAFT)
+  category               VehicleCategory
+  make                   String          @db.VarChar(40)
+  model                  String          @db.VarChar(60)
+  year                   Int             @db.SmallInt
+  transmission           Transmission
+  fuel                   FuelType
+  seats                  Int             @db.SmallInt
+  airConditioning        Boolean         @map("air_conditioning")
+  color                  String          @db.VarChar(30)
+  description            String?         @db.VarChar(2000)
+  registrationNumber     String          @map("registration_number") @db.VarChar(20)
+  countryCode            String          @default("BJ") @map("country_code") @db.Char(2)
+  city                   String          @db.VarChar(80)
+  district               String          @db.VarChar(80)
+  currency               String          @default("XOF") @db.Char(3)
+  dailyPrice             Int             @map("daily_price")
+  weeklyDiscountPercent  Int?            @map("weekly_discount_percent") @db.SmallInt
+  monthlyDiscountPercent Int?            @map("monthly_discount_percent") @db.SmallInt
+  depositAmount          Int             @map("deposit_amount")
+  dailyMileageLimitKm    Int?            @map("daily_mileage_limit_km")
+  driverOption           DriverOption    @map("driver_option")
+  driverDailyPrice       Int?            @map("driver_daily_price")
+  publishedAt            DateTime?       @map("published_at") @db.Timestamptz(3)
+  suspendedAt            DateTime?       @map("suspended_at") @db.Timestamptz(3)
+  suspensionReason       String?         @map("suspension_reason") @db.VarChar(500)
+  createdAt              DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner     User?   @relation("VehicleOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  agency    Agency? @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  createdBy User?   @relation("VehicleCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([ownerUserId])
+  @@index([agencyId])
+  @@index([status, city])
+  @@map("vehicles")
 }

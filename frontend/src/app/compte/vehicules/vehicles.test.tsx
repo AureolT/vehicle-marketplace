@@ -61,7 +61,9 @@ const photo = (view: VehiclePhoto['view'], position: number): VehiclePhoto => ({
 
 const detailPath = `/api/v1/vehicles/${vehicle.id}`;
 
-const fillListing = () => {
+// La liste des villes se charge à part : on l'attend comme le ferait une personne avant de remplir.
+const fillListing = async () => {
+  await screen.findByRole('option', { name: 'Cotonou' });
   const set = (label: RegExp, value: string) =>
     fireEvent.change(screen.getByRole('textbox', { name: label }), { target: { value } });
   set(/^Marque/, 'Toyota');
@@ -112,7 +114,7 @@ describe('Annonces de véhicules', () => {
       user: owner,
       replies: { 'POST /api/v1/vehicles': { status: 201, body: vehicle } },
     });
-    fillListing();
+    await fillListing();
     fireEvent.change(screen.getByRole('textbox', { name: /^Réduction à la semaine/ }), {
       target: { value: '10' },
     });
@@ -148,7 +150,7 @@ describe('Annonces de véhicules', () => {
 
   it('demande le supplément chauffeur dès que le chauffeur est proposé', async () => {
     await renderWithUser(<NewVehicle />, { user: owner });
-    fillListing();
+    await fillListing();
     fireEvent.change(screen.getByLabelText('Chauffeur'), { target: { value: 'BOTH' } });
     fireEvent.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
     expect(
@@ -171,7 +173,7 @@ describe('Annonces de véhicules', () => {
         },
       },
     });
-    fillListing();
+    await fillListing();
     fireEvent.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
     expect(
       await screen.findByText('Cette immatriculation est déjà proposée dans une autre annonce'),

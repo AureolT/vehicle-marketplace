@@ -137,7 +137,7 @@ calendrier, réservation en phase 5, jamais de plaque), rendue côté serveur ; 
 dans le navigateur à l'envoi pour économiser les données.
 
 - [x] 4.1 Villes paramétrables et annonces rattachées à une ville
-- [ ] 4.2 Calendrier : indisponibilités, durées de location, préavis
+- [x] 4.2 Calendrier : indisponibilités, durées de location, préavis
 - [ ] 4.3 Miniatures des photos
 - [ ] 4.4 API de recherche publique et de fiche d'annonce
 - [ ] 4.5 Écran du calendrier pour le propriétaire et l'agence
@@ -323,6 +323,12 @@ dans le navigateur à l'envoi pour économiser les données.
 | Design | feature/frontend-mockups | docs(design): describe the screen mockups |
 | Design | feature/frontend-mockups | feat(frontend): rental rules and blocked dates in the calendar mockup |
 | Design | develop | Merge pull request #40 (feature/frontend-mockups → develop) |
+| 4.2 | feature/backend-vehicle-calendar | feat(backend): unavailability periods and rental settings in the database |
+| 4.2 | feature/backend-vehicle-calendar | feat(backend): vehicle calendar, rental settings and public availability |
+| 4.2 | feature/backend-vehicle-calendar | test(backend): vehicle calendar and rental settings |
+| 4.2 | feature/backend-vehicle-calendar | docs: describe the vehicle calendar and rental settings |
+| 4.2 | feature/backend-vehicle-calendar | test(frontend): wait for the city list before filling the listing form |
+| 4.2 | develop | Merge pull request #43 (feature/backend-vehicle-calendar → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

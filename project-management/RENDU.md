@@ -201,6 +201,10 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
 - **4.1 — Villes paramétrables** ✅ : liste des villes par pays (dix villes du Bénin au lancement), consultable
   sans compte ; chaque annonce est rattachée à une ville de la liste, choisie dans le formulaire ; les villes
   saisies sur les annonces existantes ont été reprises sans perte.
+- **4.2 — Calendrier des véhicules** ✅ : durée de location minimale et maximale et préavis réglables par annonce
+  (1 à 30 jours et 1 jour par défaut) ; périodes d'indisponibilité bloquées par le propriétaire ou l'agence,
+  jamais chevauchantes (garanti par la base) ; disponibilités d'une annonce publiée consultables sans compte,
+  sans les notes privées.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

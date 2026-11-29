@@ -139,8 +139,34 @@ Joints à l'envoi en vérification (`POST /api/v1/vehicles/{id}/submit`), après
 - **Validation** : l'annonce est publiée. **Refus** : elle revient en brouillon, avec le motif ; on la corrige
   puis on la renvoie avec de nouveaux documents. Le propriétaire est prévenu dans l'application et par e-mail.
 - **Archivage** d'une annonce en vérification : son dossier en attente est clos, sans notification.
-- Une assurance ou une visite technique déjà expirée est refusée dès l'envoi. Les rappels avant échéance et la
-  suspension automatique arrivent avec la tâche 3.6.
+- Une assurance ou une visite technique déjà expirée est refusée dès l'envoi.
+
+## Échéances : rappel, suspension et renouvellement
+
+Les dates en vigueur sont celles du **dernier dossier « Véhicule » validé** de l'annonce
+(`GET /api/v1/vehicles/{id}/documents`). Un contrôle tourne **chaque jour à 6 h, heure du Bénin** (tâche
+planifiée BullMQ `vehicle-expiries` : une seule exécution par jour, même avec plusieurs instances de l'API).
+
+| Moment | Effet |
+|---|---|
+| 30 jours avant l'échéance de l'assurance ou de la visite technique | Rappel dans l'application et par e-mail, **une seule fois par document** |
+| Lendemain de l'échéance | Annonce **suspendue** (plus visible, photos retirées du public), motif enregistré, propriétaire prévenu, journal d'audit |
+
+Destinataires : le propriétaire particulier, ou le titulaire et les gérants de l'agence.
+
+**Renouvellement** (`POST /api/v1/vehicles/{id}/documents`, annonce publiée ou suspendue) : mêmes documents et
+dates que pour l'envoi en vérification. L'annonce **garde son statut pendant l'examen**.
+
+| Décision | Annonce publiée | Annonce suspendue |
+|---|---|---|
+| Documents validés | Reste publiée, nouvelles dates en vigueur (« Documents mis à jour ») | Republiée (« Annonce de nouveau en ligne ») |
+| Documents refusés | Reste publiée jusqu'à l'échéance actuelle (« Documents à corriger ») | Reste suspendue (« Documents à corriger ») |
+
+- Un renouvellement en attente **n'empêche pas la suspension** à l'échéance : un véhicule non assuré ne doit pas
+  être loué.
+- Des documents dont la date est dépassée au moment de la décision ne peuvent pas être validés (409).
+- Sur le site, la carte « Documents du véhicule » de l'annonce affiche les échéances (« à renouveler » dans les
+  30 jours, « expiré » ensuite) et reçoit les documents à jour.
 
 ## Écrans du site
 

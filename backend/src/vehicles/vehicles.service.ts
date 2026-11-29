@@ -223,6 +223,56 @@ export class VehiclesService {
     return this.get(user, vehicleId);
   }
 
+  // Renouvellement des documents d'une annonce publiée ou suspendue : elle garde son statut pendant
+  // l'examen, puis la décision la republie si elle était suspendue.
+  async renewDocuments(
+    user: AuthenticatedUser,
+    vehicleId: string,
+    input: SubmitVehicle,
+    context: RequestContext,
+  ) {
+    const vehicle = await this.access.requireManager(vehicleId, user.id, { mutation: true });
+    if (vehicle.status !== 'PUBLISHED' && vehicle.status !== 'SUSPENDED') {
+      throw new ConflictException(
+        'Seule une annonce publiée ou suspendue peut recevoir des documents à jour.',
+      );
+    }
+    await this.checkPublisher(vehicle);
+    await this.verification.submit(
+      user.id,
+      {
+        kind: 'VEHICLE',
+        vehicleId,
+        documents: input.documents,
+        insuranceExpiresOn: new Date(input.insuranceExpiresOn),
+        inspectionExpiresOn: new Date(input.inspectionExpiresOn),
+      },
+      context,
+    );
+    return this.documents(user, vehicleId);
+  }
+
+  async documents(user: AuthenticatedUser, vehicleId: string) {
+    await this.access.requireManager(vehicleId, user.id);
+    const [current, pending] = await Promise.all([
+      this.prisma.verificationRequest.findFirst({
+        where: { vehicleId, kind: 'VEHICLE', status: 'APPROVED' },
+        orderBy: { reviewedAt: 'desc' },
+      }),
+      this.prisma.verificationRequest.findFirst({
+        where: { vehicleId, kind: 'VEHICLE', status: 'PENDING' },
+        select: { id: true, submittedAt: true },
+      }),
+    ]);
+    const day = (date: Date | null | undefined) => date?.toISOString().slice(0, 10) ?? null;
+    return {
+      insuranceExpiresOn: day(current?.insuranceExpiresOn),
+      inspectionExpiresOn: day(current?.inspectionExpiresOn),
+      approvedAt: current?.reviewedAt ?? null,
+      pendingRequest: pending,
+    };
+  }
+
   async archive(user: AuthenticatedUser, vehicleId: string, context: RequestContext) {
     const vehicle = await this.access.requireManager(vehicleId, user.id, { mutation: true });
     if (!canTransition(vehicle.status, 'ARCHIVED')) {

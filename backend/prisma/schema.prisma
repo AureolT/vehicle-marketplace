@@ -273,21 +273,23 @@ enum VerificationRejectionReason {
 }
 
 model VerificationRequest {
-  id                  String                       @id @default(uuid(7)) @db.Uuid
-  kind                VerificationKind
-  status              VerificationStatus           @default(PENDING)
-  applicantId         String                       @map("applicant_id") @db.Uuid
-  agencyId            String?                      @map("agency_id") @db.Uuid
-  documentType        VerificationDocumentType?    @map("document_type")
-  documentExpiresOn   DateTime?                    @map("document_expires_on") @db.Date
-  vehicleId           String?                      @map("vehicle_id") @db.Uuid
-  insuranceExpiresOn  DateTime?                    @map("insurance_expires_on") @db.Date
-  inspectionExpiresOn DateTime?                    @map("inspection_expires_on") @db.Date
-  submittedAt         DateTime                     @default(now()) @map("submitted_at") @db.Timestamptz(3)
-  reviewedById        String?                      @map("reviewed_by_id") @db.Uuid
-  reviewedAt          DateTime?                    @map("reviewed_at") @db.Timestamptz(3)
-  rejectionReason     VerificationRejectionReason? @map("rejection_reason")
-  reviewerNote        String?                      @map("reviewer_note") @db.VarChar(500)
+  id                   String                       @id @default(uuid(7)) @db.Uuid
+  kind                 VerificationKind
+  status               VerificationStatus           @default(PENDING)
+  applicantId          String                       @map("applicant_id") @db.Uuid
+  agencyId             String?                      @map("agency_id") @db.Uuid
+  documentType         VerificationDocumentType?    @map("document_type")
+  documentExpiresOn    DateTime?                    @map("document_expires_on") @db.Date
+  vehicleId            String?                      @map("vehicle_id") @db.Uuid
+  insuranceExpiresOn   DateTime?                    @map("insurance_expires_on") @db.Date
+  inspectionExpiresOn  DateTime?                    @map("inspection_expires_on") @db.Date
+  insuranceRemindedAt  DateTime?                    @map("insurance_reminded_at") @db.Timestamptz(3)
+  inspectionRemindedAt DateTime?                    @map("inspection_reminded_at") @db.Timestamptz(3)
+  submittedAt          DateTime                     @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  reviewedById         String?                      @map("reviewed_by_id") @db.Uuid
+  reviewedAt           DateTime?                    @map("reviewed_at") @db.Timestamptz(3)
+  rejectionReason      VerificationRejectionReason? @map("rejection_reason")
+  reviewerNote         String?                      @map("reviewer_note") @db.VarChar(500)
 
   applicant User                   @relation("VerificationApplicant", fields: [applicantId], references: [id], onDelete: Cascade)
   reviewer  User?                  @relation("VerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
@@ -318,6 +320,8 @@ model VerificationDocument {
 enum NotificationType {
   VERIFICATION_APPROVED
   VERIFICATION_REJECTED
+  VEHICLE_DOCUMENT_EXPIRING
+  VEHICLE_SUSPENDED
 }
 
 model Notification {

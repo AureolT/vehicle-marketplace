@@ -2,6 +2,7 @@ import type {
   VerificationKind,
   VerificationRejectionReason,
   VerificationStatus,
+  VehicleStatus,
 } from '../generated/prisma/client.js';
 import type { NewNotification } from '../notifications/notifications.service.js';
 
@@ -22,6 +23,7 @@ interface Decision {
   reviewerNote: string | null;
   agency: { id: string; name: string } | null;
   vehicle?: { id: string; make: string; model: string } | null;
+  vehicleStatusBefore?: VehicleStatus | null;
 }
 
 export function decisionNotification(decision: Decision): NewNotification {
@@ -56,6 +58,34 @@ export function decisionNotification(decision: Decision): NewNotification {
   if (decision.kind === 'VEHICLE' && decision.vehicle) {
     const name = `${decision.vehicle.make} ${decision.vehicle.model}`;
     const link = `/compte/vehicules/${decision.vehicle.id}`;
+    const before = decision.vehicleStatusBefore;
+    if (before === 'PUBLISHED' || before === 'SUSPENDED') {
+      if (approved) {
+        return before === 'SUSPENDED'
+          ? {
+              ...base,
+              link,
+              title: 'Annonce de nouveau en ligne',
+              body: `Les documents à jour de votre ${name} ont été validés : l’annonce est de nouveau visible.`,
+            }
+          : {
+              ...base,
+              link,
+              title: 'Documents mis à jour',
+              body: `Les nouveaux documents de votre ${name} ont été validés.`,
+            };
+      }
+      return {
+        ...base,
+        link: `${link}#documents`,
+        title: 'Documents à corriger',
+        body: `Les nouveaux documents de votre ${name} n’ont pas pu être validés. ${refusal()} ${
+          before === 'SUSPENDED'
+            ? 'L’annonce reste suspendue.'
+            : 'L’annonce reste en ligne jusqu’à l’échéance des documents actuels.'
+        }`,
+      };
+    }
     return approved
       ? {
           ...base,

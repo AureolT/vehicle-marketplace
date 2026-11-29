@@ -15,6 +15,7 @@ import {
   type VerificationKind,
   type VerificationRejectionReason,
   type VerificationRequest,
+  type VehicleStatus,
 } from '../generated/prisma/client.js';
 import { IDENTITY_NOT_VERIFIED } from '../common/http/error-codes.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -302,6 +303,47 @@ export class VerificationService {
     }
   }
 
+  // Première vérification : l'annonce est publiée si les documents sont validés, renvoyée en brouillon sinon.
+  // Renouvellement (annonce publiée ou suspendue) : l'annonce garde son statut pendant l'examen ; des
+  // documents validés republient une annonce suspendue, des documents refusés ne changent rien.
+  private async applyVehicleDecision(
+    tx: Prisma.TransactionClient,
+    request: VerificationRequest,
+    status: 'APPROVED' | 'REJECTED',
+  ): Promise<VehicleStatus> {
+    const vehicle = await tx.vehicle.findUniqueOrThrow({
+      where: { id: request.vehicleId! },
+      select: { status: true, publishedAt: true },
+    });
+    const renewal = vehicle.status === 'PUBLISHED' || vehicle.status === 'SUSPENDED';
+    if (vehicle.status !== 'IN_REVIEW' && !renewal) {
+      throw new ConflictException('L’annonce n’est plus en attente de vérification.');
+    }
+    if (status === 'APPROVED') {
+      const today = startOfToday();
+      if (request.insuranceExpiresOn! < today || request.inspectionExpiresOn! < today) {
+        throw new ConflictException('Les documents de ce dossier ont expiré depuis leur envoi.');
+      }
+      if (vehicle.status !== 'PUBLISHED') {
+        await tx.vehicle.updateMany({
+          where: { id: request.vehicleId!, status: vehicle.status },
+          data: {
+            status: 'PUBLISHED',
+            publishedAt: vehicle.publishedAt ?? new Date(),
+            suspendedAt: null,
+            suspensionReason: null,
+          },
+        });
+      }
+    } else if (vehicle.status === 'IN_REVIEW') {
+      await tx.vehicle.updateMany({
+        where: { id: request.vehicleId!, status: 'IN_REVIEW' },
+        data: { status: 'DRAFT' },
+      });
+    }
+    return vehicle.status;
+  }
+
   // La pièce vérifiée est celle du titulaire actuel, même si la titularité a changé depuis l'envoi.
   private async checkOwnerIdentityVerified(agencyId: string) {
     const owner = await this.prisma.agencyMember.findFirst({
@@ -336,22 +378,9 @@ export class VerificationService {
         data: { ...decision, reviewedById: reviewerId, reviewedAt: new Date() },
       });
       if (count === 0) throw new ConflictException('Ce dossier a déjà été traité.');
+      let vehicleStatusBefore: VehicleStatus | null = null;
       if (current.kind === 'VEHICLE') {
-        // L'annonce suit la décision : publiée si les documents sont validés, renvoyée en brouillon sinon.
-        const approved = decision.status === 'APPROVED';
-        const vehicle = await tx.vehicle.findUniqueOrThrow({
-          where: { id: current.vehicleId! },
-          select: { publishedAt: true },
-        });
-        const { count: moved } = await tx.vehicle.updateMany({
-          where: { id: current.vehicleId!, status: 'IN_REVIEW' },
-          data: approved
-            ? { status: 'PUBLISHED', publishedAt: vehicle.publishedAt ?? new Date() }
-            : { status: 'DRAFT' },
-        });
-        if (moved === 0) {
-          throw new ConflictException('L’annonce n’est plus en attente de vérification.');
-        }
+        vehicleStatusBefore = await this.applyVehicleDecision(tx, current, decision.status);
       }
       if (current.kind === 'AGENCY' && decision.status === 'APPROVED') {
         await this.checkOwnerIdentityVerified(current.agencyId!);
@@ -369,7 +398,7 @@ export class VerificationService {
         },
       });
       const notification = await this.notifications.record(
-        decisionNotification({ ...decided, status: decision.status }),
+        decisionNotification({ ...decided, status: decision.status, vehicleStatusBefore }),
         tx,
       );
       return { ...decided, notificationId: notification.id };

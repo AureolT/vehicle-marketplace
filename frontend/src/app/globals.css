@@ -106,6 +106,10 @@
   --border-color-strong: var(--color-border-strong);
   --border-color-focus: var(--color-border-focus);
   --border-color-danger: var(--color-border-danger);
+  --border-color-brand: var(--color-bg-brand);
+  --border-color-accent: var(--color-bg-accent);
+  --fill-accent: var(--color-bg-accent);
+  --stroke-accent: var(--color-bg-accent);
   --outline-color-focus: var(--color-border-focus);
 
   --radius-sm: 6px;

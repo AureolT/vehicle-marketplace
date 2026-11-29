@@ -18,6 +18,14 @@ export const testUser: UserProfile = {
   createdAt: '2026-11-26T08:00:00.000Z',
 };
 
+export const NONE = {
+  status: 'NONE' as const,
+  requestId: null,
+  documentExpiresOn: null,
+  rejectionReason: null,
+  reviewerNote: null,
+};
+
 type Replies = Parameters<typeof mockApi>[0];
 
 export async function renderWithUser(
@@ -27,6 +35,15 @@ export async function renderWithUser(
   const api = mockApi({
     'GET /api/v1/auth/me': { status: 200, body: { ...testUser, ...user } },
     'GET /api/v1/agencies/mine': { status: 200, body: [] },
+    'GET /api/v1/verification/me': { status: 200, body: { identity: NONE, driverLicense: NONE } },
+    'GET /api/v1/agencies/*/verification': {
+      status: 200,
+      body: {
+        agencyStatus: 'PENDING_VERIFICATION',
+        ownerIdentityStatus: 'NONE',
+        latestRequest: null,
+      },
+    },
     ...replies,
   });
   render(

@@ -111,3 +111,15 @@ Sur le site, l'onglet **Vérifications** de l'espace compte n'apparaît qu'aux a
 (`/compte/administration/verifications`) : file des dossiers par statut et par type, examen des pièces,
 liste des points à contrôler, validation ou refus motivé. Un compte administrateur se crée avec
 `pnpm --filter backend admin:create`.
+
+## Écrans du site (personne et agence)
+
+- **Mon compte** affiche l'état de la pièce d'identité et du permis, avec un lien vers
+  `/compte/verification`.
+- **Vérification de mon identité** (`/compte/verification`) : une carte par pièce, avec son statut, le
+  motif d'un refus et, quand c'est utile (aucune pièce, refus, expiration), le formulaire d'envoi. Les photos
+  demandées suivent le type de pièce choisi ; le selfie ouvre directement la caméra frontale sur téléphone.
+- **Agence** : la fiche de l'agence montre l'état de sa vérification aux membres. Le titulaire y envoie le
+  RCCM et l'IFU (photo ou PDF), après avoir envoyé sa propre pièce d'identité.
+- Chaque fichier est envoyé dès qu'il est choisi : l'aperçu s'affiche et l'envoi du dossier n'attend plus
+  que la date d'expiration.

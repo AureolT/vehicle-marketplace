@@ -2,6 +2,22 @@ import { vi } from 'vitest';
 
 type Reply = { status: number; body?: unknown } | 'network-error';
 
+// Une clé peut contenir « * » pour un segment variable : « GET /api/v1/agencies/*/verification ».
+const matches = (pattern: string, key: string) =>
+  pattern.includes('*') &&
+  new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '[^/]+')}$`).test(
+    key,
+  );
+
+const parseBody = (text: string) => {
+  if (!text) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+};
+
 export function mockApi(replies: Record<string, Reply | Reply[]>) {
   const calls: { method: string; path: string; body: unknown }[] = [];
   const queues = Object.fromEntries(
@@ -14,9 +30,9 @@ export function mockApi(replies: Record<string, Reply | Reply[]>) {
   const fetchMock = vi.fn(async (request: Request) => {
     const path = new URL(request.url).pathname;
     const key = `${request.method} ${path}`;
-    const text = await request.text();
-    calls.push({ method: request.method, path, body: text ? JSON.parse(text) : undefined });
-    const queue = queues[key];
+    calls.push({ method: request.method, path, body: parseBody(await request.text()) });
+    const queue =
+      queues[key] ?? Object.entries(queues).find(([pattern]) => matches(pattern, key))?.[1];
     const reply = queue && (queue.length > 1 ? queue.shift() : queue[0]);
     if (!reply) throw new Error(`Appel non prévu : ${key}`);
     if (reply === 'network-error') throw new TypeError('Failed to fetch');

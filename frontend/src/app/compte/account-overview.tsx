@@ -2,13 +2,15 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { RoleBadges } from '@/components/ui/role-badges';
 import { useToast } from '@/components/ui/toast';
 import { VerifiedBadge } from '@/components/ui/verified-badge';
+import { VerificationStatusBadge } from '@/components/verification/verification-status';
 import { api, call } from '@/lib/api/client';
 import { useCurrentUser } from '@/lib/current-user';
+import type { MyVerification } from '@/lib/verification';
 import { MyInvitations } from './agences/my-invitations';
 
 const discreetLink = 'font-medium text-brand underline underline-offset-4';
@@ -18,6 +20,13 @@ export function AccountOverview() {
   const toast = useToast();
   const { user, agencies, setAgencies } = useCurrentUser();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [verification, setVerification] = useState<MyVerification | null>(null);
+
+  useEffect(() => {
+    void call(api.GET('/api/v1/verification/me')).then((result) => {
+      if (result.ok) setVerification(result.data);
+    });
+  }, []);
 
   async function logout() {
     setLoggingOut(true);
@@ -62,6 +71,28 @@ export function AccountOverview() {
             )}
           </dd>
         </div>
+        {verification && (
+          <>
+            <div>
+              <dt className="text-caption text-secondary">Pièce d’identité</dt>
+              <dd className="text-body">
+                <VerificationStatusBadge status={verification.identity.status} />
+              </dd>
+            </div>
+            <div>
+              <dt className="text-caption text-secondary">Permis de conduire</dt>
+              <dd className="flex flex-wrap items-center gap-2 text-body">
+                <VerificationStatusBadge status={verification.driverLicense.status} />
+                <Link href="/compte/verification" className={discreetLink}>
+                  {verification.identity.status === 'VERIFIED' &&
+                  verification.driverLicense.status === 'VERIFIED'
+                    ? 'Voir mes vérifications'
+                    : 'Faire vérifier mes pièces'}
+                </Link>
+              </dd>
+            </div>
+          </>
+        )}
         <div className="sm:col-span-2">
           <dt className="text-caption text-secondary">E-mail</dt>
           <dd className="flex flex-wrap items-center gap-2 text-body">

@@ -783,6 +783,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Créer une annonce
+         * @description Crée un brouillon. Sans `agencyId` : véhicule du compte connecté, qui doit avoir le rôle propriétaire (403 avec `code: OWNER_ROLE_REQUIRED` sinon). Avec `agencyId` : titulaire ou gérant de l’agence. 409 si l’immatriculation est déjà proposée dans une annonce active.
+         */
+        post: operations["VehiclesController_create_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vehicles/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister mes véhicules
+         * @description Véhicules du compte connecté en tant que propriétaire particulier, du plus récent au plus ancien.
+         */
+        get: operations["VehiclesController_listMine_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agencies/{id}/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les véhicules d’une agence
+         * @description Rôle d’agence requis : titulaire ou gérant.
+         */
+        get: operations["VehiclesController_listForAgency_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vehicles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulter une de mes annonces
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et au gérant de l’agence (404 pour toute autre personne, 403 si l’agence est suspendue).
+         */
+        get: operations["VehiclesController_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une annonce
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et au gérant de l’agence (404 pour toute autre personne, 403 si l’agence est suspendue). Prix, description et caractéristiques se modifient librement ; une nouvelle immatriculation renvoie une annonce publiée ou suspendue en vérification. 409 pour une annonce archivée ou une immatriculation déjà proposée.
+         */
+        patch: operations["VehiclesController_update_v1"];
+        trace?: never;
+    };
+    "/api/v1/vehicles/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer une annonce pour vérification
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et au gérant de l’agence (404 pour toute autre personne, 403 si l’agence est suspendue). Brouillon seulement (409 sinon). Exige un propriétaire à l’identité vérifiée (403, `code: IDENTITY_NOT_VERIFIED`) ou une agence vérifiée (403, `code: AGENCY_NOT_VERIFIED`), et les photos de l’avant, de l’arrière, d’un côté et de l’intérieur (403, `code: VEHICLE_INCOMPLETE`).
+         */
+        post: operations["VehiclesController_submit_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vehicles/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archiver une annonce
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et au gérant de l’agence (404 pour toute autre personne, 403 si l’agence est suspendue). Définitif : l’annonce disparaît des recherches et sa plaque peut être proposée à nouveau. 409 si elle est déjà archivée.
+         */
+        post: operations["VehiclesController_archive_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vehicles/{id}/photos": {
         parameters: {
             query?: never;
@@ -1545,6 +1669,206 @@ export interface components {
             readAt: string | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        CreateVehicleRequest: {
+            /**
+             * @description CITY_CAR : citadine ; SEDAN : berline ; SUV ; FOUR_BY_FOUR : 4×4 ; PICKUP : pick-up ; MINIBUS : minibus ; VAN : utilitaire
+             * @enum {string}
+             */
+            category: "CITY_CAR" | "SEDAN" | "SUV" | "FOUR_BY_FOUR" | "PICKUP" | "MINIBUS" | "VAN";
+            /** @example Toyota */
+            make: string;
+            /** @example RAV4 */
+            model: string;
+            /** @example 2019 */
+            year: number;
+            /**
+             * @description MANUAL : manuelle ; AUTOMATIC : automatique
+             * @enum {string}
+             */
+            transmission: "MANUAL" | "AUTOMATIC";
+            /**
+             * @description PETROL : essence ; DIESEL ; HYBRID : hybride ; ELECTRIC : électrique
+             * @enum {string}
+             */
+            fuel: "PETROL" | "DIESEL" | "HYBRID" | "ELECTRIC";
+            /** @example 5 */
+            seats: number;
+            airConditioning: boolean;
+            /** @example Gris */
+            color: string;
+            /** @example Entretenu chez le concessionnaire, idéal pour les trajets vers Parakou. */
+            description?: string | null;
+            /**
+             * @description Privée : jamais affichée sur l’annonce publique
+             * @example AB 1234 RB
+             */
+            registrationNumber: string;
+            /** @example Cotonou */
+            city: string;
+            /**
+             * @description Quartier, affiché sur l’annonce
+             * @example Fidjrossè
+             */
+            district: string;
+            /**
+             * @description Prix par jour
+             * @example 35000
+             */
+            dailyPrice: number;
+            /** @description Réduction à partir de 7 jours */
+            weeklyDiscountPercent?: number | null;
+            /** @description Réduction à partir de 28 jours */
+            monthlyDiscountPercent?: number | null;
+            /**
+             * @description Caution, jamais incluse dans le prix
+             * @example 200000
+             */
+            depositAmount: number;
+            /** @description Plafond par jour ; vide : kilométrage illimité */
+            dailyMileageLimitKm?: number | null;
+            /**
+             * @description WITHOUT_DRIVER : sans chauffeur ; WITH_DRIVER : avec chauffeur uniquement ; BOTH : au choix du locataire
+             * @enum {string}
+             */
+            driverOption: "WITHOUT_DRIVER" | "WITH_DRIVER" | "BOTH";
+            /**
+             * @description Supplément chauffeur par jour, obligatoire dès que le chauffeur est proposé
+             * @example 10000
+             */
+            driverDailyPrice?: number | null;
+            /**
+             * Format: uuid
+             * @description Agence propriétaire ; absent : véhicule du compte connecté (rôle propriétaire)
+             */
+            agencyId?: string;
+        };
+        /** @description Annonce vue par ses gestionnaires (immatriculation comprise) */
+        Vehicle: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ownerUserId: string | null;
+            /** Format: uuid */
+            agencyId: string | null;
+            /**
+             * @description DRAFT : brouillon ; IN_REVIEW : en vérification ; PUBLISHED : publiée ; SUSPENDED : suspendue ; ARCHIVED : archivée
+             * @enum {string}
+             */
+            status: "DRAFT" | "IN_REVIEW" | "PUBLISHED" | "SUSPENDED" | "ARCHIVED";
+            /**
+             * @description CITY_CAR : citadine ; SEDAN : berline ; SUV ; FOUR_BY_FOUR : 4×4 ; PICKUP : pick-up ; MINIBUS : minibus ; VAN : utilitaire
+             * @enum {string}
+             */
+            category: "CITY_CAR" | "SEDAN" | "SUV" | "FOUR_BY_FOUR" | "PICKUP" | "MINIBUS" | "VAN";
+            make: string;
+            model: string;
+            year: number;
+            /** @enum {string} */
+            transmission: "MANUAL" | "AUTOMATIC";
+            /** @enum {string} */
+            fuel: "PETROL" | "DIESEL" | "HYBRID" | "ELECTRIC";
+            seats: number;
+            airConditioning: boolean;
+            color: string;
+            description: string | null;
+            registrationNumber: string;
+            countryCode: string;
+            city: string;
+            district: string;
+            /** @example XOF */
+            currency: string;
+            dailyPrice: number;
+            weeklyDiscountPercent: number | null;
+            monthlyDiscountPercent: number | null;
+            depositAmount: number;
+            dailyMileageLimitKm: number | null;
+            /**
+             * @description WITHOUT_DRIVER : sans chauffeur ; WITH_DRIVER : avec chauffeur uniquement ; BOTH : au choix du locataire
+             * @enum {string}
+             */
+            driverOption: "WITHOUT_DRIVER" | "WITH_DRIVER" | "BOTH";
+            driverDailyPrice: number | null;
+            photoCount: number;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            suspendedAt: string | null;
+            suspensionReason: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        VehicleList: components["schemas"]["Vehicle"][];
+        /** @description Seuls les champs envoyés changent. Modifier l’immatriculation d’une annonce publiée ou suspendue la renvoie en vérification. */
+        UpdateVehicleRequest: {
+            /**
+             * @description CITY_CAR : citadine ; SEDAN : berline ; SUV ; FOUR_BY_FOUR : 4×4 ; PICKUP : pick-up ; MINIBUS : minibus ; VAN : utilitaire
+             * @enum {string}
+             */
+            category?: "CITY_CAR" | "SEDAN" | "SUV" | "FOUR_BY_FOUR" | "PICKUP" | "MINIBUS" | "VAN";
+            /** @example Toyota */
+            make?: string;
+            /** @example RAV4 */
+            model?: string;
+            /** @example 2019 */
+            year?: number;
+            /**
+             * @description MANUAL : manuelle ; AUTOMATIC : automatique
+             * @enum {string}
+             */
+            transmission?: "MANUAL" | "AUTOMATIC";
+            /**
+             * @description PETROL : essence ; DIESEL ; HYBRID : hybride ; ELECTRIC : électrique
+             * @enum {string}
+             */
+            fuel?: "PETROL" | "DIESEL" | "HYBRID" | "ELECTRIC";
+            /** @example 5 */
+            seats?: number;
+            airConditioning?: boolean;
+            /** @example Gris */
+            color?: string;
+            /** @example Entretenu chez le concessionnaire, idéal pour les trajets vers Parakou. */
+            description?: string | null;
+            /**
+             * @description Privée : jamais affichée sur l’annonce publique
+             * @example AB 1234 RB
+             */
+            registrationNumber?: string;
+            /** @example Cotonou */
+            city?: string;
+            /**
+             * @description Quartier, affiché sur l’annonce
+             * @example Fidjrossè
+             */
+            district?: string;
+            /**
+             * @description Prix par jour
+             * @example 35000
+             */
+            dailyPrice?: number;
+            /** @description Réduction à partir de 7 jours */
+            weeklyDiscountPercent?: number | null;
+            /** @description Réduction à partir de 28 jours */
+            monthlyDiscountPercent?: number | null;
+            /**
+             * @description Caution, jamais incluse dans le prix
+             * @example 200000
+             */
+            depositAmount?: number;
+            /** @description Plafond par jour ; vide : kilométrage illimité */
+            dailyMileageLimitKm?: number | null;
+            /**
+             * @description WITHOUT_DRIVER : sans chauffeur ; WITH_DRIVER : avec chauffeur uniquement ; BOTH : au choix du locataire
+             * @enum {string}
+             */
+            driverOption?: "WITHOUT_DRIVER" | "WITH_DRIVER" | "BOTH";
+            /**
+             * @description Supplément chauffeur par jour, obligatoire dès que le chauffeur est proposé
+             * @example 10000
+             */
+            driverDailyPrice?: number | null;
         };
         UploadVehiclePhotoFields: {
             /**
@@ -3983,6 +4307,430 @@ export interface operations {
             };
             /** @description Ressource introuvable */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VehiclesController_create_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVehicleRequest"];
+            };
+        };
+        responses: {
+            /** @description Brouillon créé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Vehicle"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VehiclesController_listMine_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Véhicules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleList"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VehiclesController_listForAgency_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de l’agence */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Véhicules de l’agence */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleList"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VehiclesController_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du véhicule */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Annonce */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Vehicle"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VehiclesController_update_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du véhicule */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVehicleRequest"];
+            };
+        };
+        responses: {
+            /** @description Annonce modifiée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Vehicle"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VehiclesController_submit_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du véhicule */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Annonce en vérification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Vehicle"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VehiclesController_archive_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du véhicule */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Annonce archivée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Vehicle"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

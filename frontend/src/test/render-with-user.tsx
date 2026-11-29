@@ -44,6 +44,7 @@ export async function renderWithUser(
         { id: '0196a0f8-0000-7000-8000-0000000c0002', name: 'Parakou', slug: 'parakou' },
       ],
     },
+    'GET /api/v1/vehicles/*/unavailabilities': { status: 200, body: [] },
     'GET /api/v1/vehicles/*/documents': {
       status: 200,
       body: {

@@ -159,5 +159,11 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   selfie avec la caméra frontale, motif d'un refus), photos réduites dans le navigateur avant l'envoi pour
   économiser les données, état des pièces dans « Mon compte », envoi du RCCM et de l'IFU par le titulaire
   depuis la fiche de l'agence.
+- **2.7 — Notification des décisions** ✅ : chaque validation ou refus est annoncé dans l'application (onglet
+  « Notifications » avec le nombre de non lues) et par e-mail, avec le motif et un lien vers la page concernée.
+  Les e-mails partent par une file d'envoi (BullMQ) : une panne du fournisseur ne bloque pas la décision et
+  l'envoi est retenté. Parcours complet testé dans un navigateur : envoi des pièces, refus motivé, nouvel
+  envoi, validation. Décrit dans [`documentation/NOTIFICATIONS.md`](../documentation/NOTIFICATIONS.md).
+- **Phase 2 terminée sur `develop`.** À venir : versions v0.1.0 et v0.2.0, en attente de l'accord pour `main`.
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

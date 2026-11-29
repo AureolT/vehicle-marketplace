@@ -97,7 +97,7 @@ fermeture ou à la demande (à valider juridiquement, APDP).
 - [x] 2.4 Vérification d'une agence (RCCM, IFU, pièce du titulaire)
 - [x] 2.5 Espace administrateur (file des dossiers, validation, refus motivé)
 - [x] 2.6 Écrans du site (envoi depuis le téléphone, statut, badges)
-- [ ] 2.7 Notification des décisions, tests, documentation, version v0.2.0
+- [x] 2.7 Notification des décisions, tests, documentation (version v0.2.0 à publier avec l’accord pour `main`)
 
 ## Journal des commits
 | Tâche | Branche | Message |
@@ -237,6 +237,10 @@ fermeture ou à la demande (à valider juridiquement, APDP).
 | 2.7 | feature/backend-notifications | feat(backend): in-app notifications and decision emails through a BullMQ queue |
 | 2.7 | feature/backend-notifications | docs: describe notifications and the email queue |
 | 2.7 | develop | Merge pull request #32 (feature/backend-notifications → develop) |
+| 2.7 | feature/frontend-notifications | feat(frontend): notifications page with unread counter |
+| 2.7 | feature/frontend-notifications | test: browser journey from document upload to admin decision |
+| 2.7 | feature/frontend-notifications | docs: describe the notifications screen |
+| 2.7 | develop | Merge pull request #33 (feature/frontend-notifications → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -272,5 +276,7 @@ fermeture ou à la demande (à valider juridiquement, APDP).
 | 2026-11-27 | 1.6d | `nest start --watch` plante sous Windows au redémarrage (`taskkill` de l’ancien processus échoue) | Relance manuelle de l’API ; sans effet sur le code |
 | 2026-11-27 | 1.6d | Session refusée tant que l’e-mail n’est pas confirmé : un compte Google existant à l’adresse non confirmée aurait tourné en boucle | Connexion Google : confirme l’adresse si c’est celle attestée par Google ; sinon renvoi vers la connexion (`email-non-confirme`) |
 | 2026-11-28 | 1.7 | Next.js (cacheComponents) garde la page précédente masquée dans le document : deux champs « mot de passe » coexistent après une redirection | Sélecteurs Playwright par rôle et nom accessible (éléments masqués ignorés) |
+| 2026-11-29 | 2.3 | Docker arrêté après le redémarrage du PC : base et stockage injoignables pour les tests | Docker Desktop relancé, puis `pnpm infra:up` |
+| 2026-11-29 | 2.7 | BullMQ : script de compilation de `msgpackr-extract` (accélération native facultative) bloqué par pnpm | Refusé explicitement dans `allowBuilds` ; BullMQ fonctionne sans |
 
 En cours : finalisation Figma (vérification de la planche, composants Button/TextField, FigJam, export du logotype) en attente du quota d'appels Figma.

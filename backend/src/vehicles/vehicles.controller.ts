@@ -29,6 +29,7 @@ import {
   submitVehicleSchema,
   type UpdateVehicle,
   updateVehicleSchema,
+  vehicleDocumentsSchema,
   vehicleListSchema,
   vehicleSchema,
 } from './vehicles.schemas.js';
@@ -131,6 +132,42 @@ export class VehiclesController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.vehicles.submit(user, id, body, contextOf(request));
+  }
+
+  @Get('vehicles/:id/documents')
+  @VehicleIdParam()
+  @ApiOperation({
+    summary: 'Consulter les documents en vigueur d’une annonce',
+    description: `${MANAGERS} Dates d’expiration de l’assurance et de la visite technique validées, et renouvellement en attente d’examen.`,
+  })
+  @ApiOkResponse({ description: 'Documents en vigueur', standardSchema: vehicleDocumentsSchema })
+  @ApiErrorResponses(400, 401, 403, 404)
+  documents(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', { schema: idParamSchema }) id: string,
+  ) {
+    return this.vehicles.documents(user, id);
+  }
+
+  @Post('vehicles/:id/documents')
+  @HttpCode(HttpStatus.OK)
+  @VehicleIdParam()
+  @ApiOperation({
+    summary: 'Renouveler les documents d’une annonce publiée ou suspendue',
+    description: `${MANAGERS} Mêmes documents et dates que pour l’envoi en vérification. L’annonce garde son statut pendant l’examen ; une fois les documents validés, une annonce suspendue est republiée. Un refus ne change pas le statut de l’annonce. 409 pour une annonce en brouillon, en vérification ou archivée, ou si un renouvellement est déjà en attente.`,
+  })
+  @ApiOkResponse({
+    description: 'Renouvellement en attente d’examen',
+    standardSchema: vehicleDocumentsSchema,
+  })
+  @ApiErrorResponses(400, 401, 403, 404, 409)
+  renewDocuments(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Body({ schema: submitVehicleSchema }) body: SubmitVehicle,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.vehicles.renewDocuments(user, id, body, contextOf(request));
   }
 
   @Post('vehicles/:id/archive')

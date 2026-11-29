@@ -210,3 +210,24 @@ export const submitVehicleSchema = z
   .meta({ id: 'SubmitVehicleRequest' });
 
 export type SubmitVehicle = z.output<typeof submitVehicleSchema>;
+
+export const vehicleDocumentsSchema = z
+  .object({
+    insuranceExpiresOn: z.iso
+      .date()
+      .nullable()
+      .meta({ description: 'Fin de validité de l’assurance en vigueur (dernier dossier validé)' }),
+    inspectionExpiresOn: z.iso
+      .date()
+      .nullable()
+      .meta({ description: 'Fin de validité de la visite technique en vigueur' }),
+    approvedAt: z.iso
+      .datetime()
+      .nullable()
+      .meta({ description: 'Date de validation de ces documents' }),
+    pendingRequest: z
+      .object({ id: z.uuid(), submittedAt: z.iso.datetime() })
+      .nullable()
+      .meta({ description: 'Documents envoyés et en attente d’examen' }),
+  })
+  .meta({ id: 'VehicleDocuments' });

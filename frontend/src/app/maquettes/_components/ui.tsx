@@ -132,19 +132,25 @@ export function PriceLines({
   total,
   totalLabel = 'Total à payer',
 }: {
-  lines: { label: string; amount: number; hint?: string }[];
+  lines: { label: string; amount: number; hint?: string; tone?: 'success' | 'danger' | 'neutral' }[];
   total: number;
   totalLabel?: string;
 }) {
   return (
     <dl className="flex flex-col gap-2 text-small">
-      {lines.map(({ label, amount, hint }) => (
+      {lines.map(({ label, amount, hint, tone = 'success' }) => (
         <div key={label} className="flex justify-between gap-4">
           <dt className="text-secondary">
             {label}
             {hint && <span className="block text-caption">{hint}</span>}
           </dt>
-          <dd className={cx('whitespace-nowrap', amount < 0 && 'text-success')}>
+          <dd
+            className={cx(
+              'whitespace-nowrap',
+              amount < 0 && tone === 'success' && 'text-success',
+              amount < 0 && tone === 'danger' && 'text-danger',
+            )}
+          >
             {amount < 0 ? `− ${formatFcfa(-amount)}` : formatFcfa(amount)}
           </dd>
         </div>

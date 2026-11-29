@@ -110,9 +110,12 @@ export default function BookingDetailMockup() {
           est retenu.
         </p>
         <div className="flex flex-wrap gap-3">
-          <button type="button" className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
+          <Link
+            href="/maquettes/locations/annulation"
+            className={buttonClasses({ variant: 'secondary', size: 'sm' })}
+          >
             Annuler la réservation
-          </button>
+          </Link>
           <Link
             href="/maquettes/litige/nouveau"
             className={buttonClasses({ variant: 'ghost', size: 'sm' })}

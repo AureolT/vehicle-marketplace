@@ -65,7 +65,7 @@ export default function RequestDetailMockup() {
           lines={[
             { label: `${formatFcfa(rav4.dailyPrice)} × 7 jours`, amount: 7 * rav4.dailyPrice },
             { label: 'Réduction semaine (10 %)', amount: -28_000 },
-            { label: 'Commission Dohoun (10 %)', amount: -commission },
+            { label: 'Commission Dohoun (10 %)', amount: -commission, tone: 'neutral' },
           ]}
           total={total - commission}
           totalLabel="Versement au départ"

@@ -76,7 +76,7 @@ export default function PaymentMockup() {
         propriétaire, vous êtes remboursé intégralement.
       </TrustNote>
 
-      <Link href="/maquettes/paiement/confirme" className={buttonClasses({ fullWidth: true })}>
+      <Link href="/maquettes/paiement/attente" className={buttonClasses({ fullWidth: true })}>
         <Icon name="phone" />
         Payer {formatFcfa(toPay)}
       </Link>

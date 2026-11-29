@@ -162,6 +162,40 @@ il est refusé (précision obligatoire pour « autre »), un seul dossier en att
 ou par agence. Un fichier utilisé dans un dossier ne peut pas être supprimé. Règles :
 [`VERIFICATION.md`](VERIFICATION.md).
 
+## Véhicules (phase 3)
+
+```mermaid
+erDiagram
+    users ||--o{ vehicles : "possède (particulier)"
+    agencies ||--o{ vehicles : "possède (agence)"
+    vehicles {
+        uuid id PK
+        uuid owner_user_id FK "particulier, ou"
+        uuid agency_id FK "agence"
+        uuid created_by_id FK
+        enum status "DRAFT | IN_REVIEW | PUBLISHED | SUSPENDED | ARCHIVED"
+        enum category
+        varchar make
+        varchar model
+        smallint year
+        varchar registration_number "privée, unique tant que l'annonce est active"
+        varchar city
+        varchar district
+        char currency "XOF"
+        int daily_price "FCFA entiers"
+        smallint weekly_discount_percent
+        smallint monthly_discount_percent
+        int deposit_amount
+        int daily_mileage_limit_km "vide = illimité"
+        enum driver_option "WITHOUT_DRIVER | WITH_DRIVER | BOTH"
+        int driver_daily_price
+        timestamptz published_at
+        timestamptz suspended_at
+    }
+```
+
+Règles et tarifs : [`VEHICULES.md`](VEHICULES.md).
+
 ## Règles
 
 - **Identifiants** : UUID v7, générés par l'application (uniques et triés dans le temps).

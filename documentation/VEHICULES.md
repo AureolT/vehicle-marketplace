@@ -1,0 +1,76 @@
+# Véhicules et annonces
+
+Un véhicule proposé à la location est une **annonce**. Elle appartient soit à un propriétaire particulier,
+soit à une agence, jamais aux deux. Le modèle de données est décrit dans
+[`MODELE_DONNEES.md`](MODELE_DONNEES.md).
+
+## Qui publie
+
+- Un **propriétaire** (rôle `OWNER`) dont la pièce d'identité est vérifiée.
+- Une **agence vérifiée** : son titulaire et son gérant gèrent ses véhicules.
+- Voitures et utilitaires d'abord : citadine, berline, SUV, 4×4, pick-up, minibus, utilitaire. Les motos
+  viendront plus tard.
+
+## Contenu d'une annonce
+
+| Rubrique | Champs | Visibilité |
+|---|---|---|
+| Véhicule | Catégorie, marque, modèle, année, boîte, carburant, places, climatisation, couleur, description | Publique |
+| Lieu | Pays, ville, quartier | Publique ; l'adresse exacte est donnée à la réservation |
+| Immatriculation | Plaque, en majuscules | Privée : administration, puis locataire d'une réservation confirmée |
+| Tarifs | Prix par jour, réductions semaine et mois, caution, kilométrage par jour, chauffeur | Publique |
+
+## Tarifs
+
+Tous les montants sont des **francs CFA entiers** (`XOF`), jamais des nombres à virgule.
+
+| Élément | Règle |
+|---|---|
+| Prix par jour | 1 000 à 5 000 000 FCFA |
+| Réduction semaine | Facultative, 0 à 90 %, à partir de 7 jours |
+| Réduction mois | Facultative, 0 à 90 %, à partir de 28 jours ; sinon la réduction de la semaine s'applique |
+| Caution | 0 à 50 000 000 FCFA, indiquée à part et jamais incluse dans le prix ; sa gestion sera décidée en phase 6 |
+| Kilométrage | Illimité par défaut, ou plafond de 50 à 2 000 km par jour |
+| Chauffeur | Sans chauffeur, avec chauffeur ou les deux ; supplément par jour (1 000 à 1 000 000 FCFA) obligatoire dès que le chauffeur est proposé |
+| Carburant | À la charge du locataire |
+
+Calcul (`src/vehicles/pricing.ts`) : prix de la location = durée × prix par jour ; la réduction s'applique
+à ce montant seulement (pas au chauffeur) et est arrondie au franc inférieur ; le supplément chauffeur
+s'ajoute (durée × supplément par jour).
+
+Exemple : 7 jours à 25 000 FCFA avec 10 % à la semaine et un chauffeur à 10 000 FCFA par jour →
+175 000 − 17 500 + 70 000 = **227 500 FCFA**, caution en plus.
+
+## Cycle de vie
+
+```mermaid
+stateDiagram-v2
+    [*] --> DRAFT : création
+    DRAFT --> IN_REVIEW : envoi pour vérification
+    IN_REVIEW --> PUBLISHED : documents validés
+    IN_REVIEW --> DRAFT : documents refusés
+    PUBLISHED --> SUSPENDED : assurance ou visite technique expirée
+    SUSPENDED --> PUBLISHED : documents à jour validés
+    PUBLISHED --> IN_REVIEW : immatriculation modifiée
+    DRAFT --> ARCHIVED
+    PUBLISHED --> ARCHIVED
+    SUSPENDED --> ARCHIVED
+    ARCHIVED --> [*]
+```
+
+- Seul l'examen par l'administration publie une annonce.
+- Modifier le prix, la description ou les photos ne demande pas de nouvel examen ; modifier
+  l'immatriculation ou un document, si.
+- Une annonce archivée ne revient jamais ; sa plaque peut alors être proposée dans une nouvelle annonce.
+  Tant qu'une annonce n'est pas archivée, **une même plaque ne peut pas être proposée deux fois** (par
+  pays).
+
+## Règles garanties par la base
+
+Un seul propriétaire (personne ou agence), année de 1980 à 2100, 1 à 60 places, plaque en lettres
+majuscules et chiffres, montants dans les limites ci-dessus, supplément chauffeur si et seulement si le
+chauffeur est proposé, date de publication pour une annonce publiée ou suspendue, date de suspension si et
+seulement si elle est suspendue. Si le compte qui a créé le véhicule d'une agence est supprimé, le véhicule
+reste à l'agence.
+
+Les photos, les documents du véhicule, les routes de l'API et les écrans arrivent avec les tâches 3.2 à 3.6.

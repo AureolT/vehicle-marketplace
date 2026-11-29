@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AgenciesModule } from '../agencies/agencies.module.js';
+import { CitiesModule } from '../cities/cities.module.js';
 import { FilesModule } from '../files/files.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { VerificationModule } from '../verification/verification.module.js';
@@ -12,7 +13,7 @@ import { VehiclesController } from './vehicles.controller.js';
 import { VehiclesService } from './vehicles.service.js';
 
 @Module({
-  imports: [AgenciesModule, FilesModule, NotificationsModule, VerificationModule],
+  imports: [AgenciesModule, CitiesModule, FilesModule, NotificationsModule, VerificationModule],
   controllers: [VehiclesController, VehiclePhotosController],
   providers: [
     VehicleAccess,

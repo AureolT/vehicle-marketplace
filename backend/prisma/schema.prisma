@@ -394,7 +394,7 @@ model Vehicle {
   description            String?         @db.VarChar(2000)
   registrationNumber     String          @map("registration_number") @db.VarChar(20)
   countryCode            String          @default("BJ") @map("country_code") @db.Char(2)
-  city                   String          @db.VarChar(80)
+  cityId                 String          @map("city_id") @db.Uuid
   district               String          @db.VarChar(80)
   currency               String          @default("XOF") @db.Char(3)
   dailyPrice             Int             @map("daily_price")
@@ -412,13 +412,14 @@ model Vehicle {
 
   owner         User?                 @relation("VehicleOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
   agency        Agency?               @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  city          City                  @relation(fields: [cityId], references: [id], onDelete: Restrict)
   createdBy     User?                 @relation("VehicleCreator", fields: [createdById], references: [id], onDelete: SetNull)
   photos        VehiclePhoto[]
   verifications VerificationRequest[]
 
   @@index([ownerUserId])
   @@index([agencyId])
-  @@index([status, city])
+  @@index([status, cityId])
   @@map("vehicles")
 }
 
@@ -444,4 +445,20 @@ model VehiclePhoto {
 
   @@unique([vehicleId, position], map: "vehicle_photos_vehicle_id_position_key")
   @@map("vehicle_photos")
+}
+
+model City {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  countryCode String   @map("country_code") @db.Char(2)
+  name        String   @db.VarChar(80)
+  slug        String   @db.VarChar(80)
+  active      Boolean  @default(true)
+  position    Int      @default(0) @db.SmallInt
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  vehicles Vehicle[]
+
+  @@unique([countryCode, slug])
+  @@unique([countryCode, name])
+  @@map("cities")
 }

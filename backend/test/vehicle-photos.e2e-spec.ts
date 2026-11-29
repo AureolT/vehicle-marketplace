@@ -8,6 +8,7 @@ import { FileStorage } from '../src/files/file-storage.js';
 import { MemoryFileStorage } from '../src/files/memory-file-storage.js';
 import type { Prisma } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { cityId } from './support/cities.js';
 import { resetState } from './support/reset.js';
 import { createUser } from './support/users.js';
 
@@ -15,6 +16,7 @@ const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(
 let plates = 0;
 const PDF = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(512, 32)]);
 
+let cotonouId: string;
 describe('Photos des annonces (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -39,7 +41,7 @@ describe('Photos des annonces (e2e)', () => {
           airConditioning: true,
           color: 'Blanc',
           registrationNumber: `AB ${1000 + plates++} RB`,
-          city: 'Cotonou',
+          cityId: cotonouId,
           district: 'Akpakpa',
           dailyPrice: 25_000,
           depositAmount: 100_000,
@@ -74,6 +76,7 @@ describe('Photos des annonces (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = configureApp(moduleRef.createNestApplication()) as INestApplication<App>;
     await app.init();
+    cotonouId = await cityId(app);
     prisma = app.get(PrismaService);
     storage = app.get(FileStorage) as MemoryFileStorage;
   });

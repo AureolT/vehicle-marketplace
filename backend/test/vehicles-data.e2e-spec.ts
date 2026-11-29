@@ -4,9 +4,11 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import type { Prisma, User } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { cityId } from './support/cities.js';
 import { resetState } from './support/reset.js';
 import { createUser } from './support/users.js';
 
+let cotonouId: string;
 describe('Données des véhicules (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
@@ -27,7 +29,7 @@ describe('Données des véhicules (e2e)', () => {
         airConditioning: true,
         color: 'Gris',
         registrationNumber: 'AB 1234 RB',
-        city: 'Cotonou',
+        cityId: cotonouId,
         district: 'Fidjrossè',
         dailyPrice: 35_000,
         depositAmount: 200_000,
@@ -41,6 +43,7 @@ describe('Données des véhicules (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = configureApp(moduleRef.createNestApplication());
     await app.init();
+    cotonouId = await cityId(app);
     prisma = app.get(PrismaService);
   });
 

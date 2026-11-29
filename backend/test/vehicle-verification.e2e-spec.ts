@@ -6,6 +6,7 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { cityId } from './support/cities.js';
 import { resetState } from './support/reset.js';
 import { createUser } from './support/users.js';
 
@@ -13,6 +14,7 @@ const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(
 const PDF = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(512, 32)]);
 const nextYear = new Date().getUTCFullYear() + 1;
 
+let cotonouId: string;
 describe('Documents du véhicule (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -59,6 +61,7 @@ describe('Documents du véhicule (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = configureApp(moduleRef.createNestApplication()) as INestApplication<App>;
     await app.init();
+    cotonouId = await cityId(app);
     prisma = app.get(PrismaService);
   });
 
@@ -100,7 +103,7 @@ describe('Documents du véhicule (e2e)', () => {
         airConditioning: true,
         color: 'Gris',
         registrationNumber: 'AB 1234 RB',
-        city: 'Cotonou',
+        cityId: cotonouId,
         district: 'Fidjrossè',
         dailyPrice: 35000,
         depositAmount: 200000,

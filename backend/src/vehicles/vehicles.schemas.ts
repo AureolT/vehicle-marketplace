@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { citySchema } from '../cities/cities.schemas.js';
 import { normalizeRegistration } from './vehicle-status.js';
 
 const text = (min: number, max: number, example: string) =>
@@ -87,7 +88,9 @@ const vehicleFields = {
     .nullable()
     .optional(),
   registrationNumber: registrationSchema,
-  city: text(2, 80, 'Cotonou'),
+  cityId: z
+    .uuid('choisissez une ville de la liste')
+    .meta({ description: 'Ville de la liste `GET /cities`' }),
   district: text(2, 80, 'Fidjrossè').meta({ description: 'Quartier, affiché sur l’annonce' }),
   dailyPrice: amount(1000, 5_000_000, 'Prix par jour', 35000),
   weeklyDiscountPercent: percent
@@ -151,7 +154,8 @@ export const vehicleSchema = z
     description: z.string().nullable(),
     registrationNumber: z.string(),
     countryCode: z.string(),
-    city: z.string(),
+    cityId: z.uuid(),
+    city: citySchema,
     district: z.string(),
     currency: z.string().meta({ example: 'XOF' }),
     dailyPrice: z.int(),

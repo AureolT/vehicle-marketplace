@@ -168,6 +168,15 @@ ou par agence. Un fichier utilisé dans un dossier ne peut pas être supprimé. 
 erDiagram
     users ||--o{ vehicles : "possède (particulier)"
     agencies ||--o{ vehicles : "possède (agence)"
+    cities ||--o{ vehicles : "situe"
+    cities {
+        uuid id PK
+        char country_code "BJ…"
+        varchar name UK "par pays"
+        varchar slug UK "par pays, pour les adresses du site"
+        boolean active
+        smallint position "ordre de présentation"
+    }
     vehicles {
         uuid id PK
         uuid owner_user_id FK "particulier, ou"
@@ -179,8 +188,8 @@ erDiagram
         varchar model
         smallint year
         varchar registration_number "privée, unique tant que l'annonce est active"
-        varchar city
-        varchar district
+        uuid city_id FK "ville de la liste"
+        varchar district "quartier, texte libre"
         char currency "XOF"
         int daily_price "FCFA entiers"
         smallint weekly_discount_percent

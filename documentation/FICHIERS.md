@@ -30,7 +30,7 @@ possible plus tard si le volume l'exige.
 ## Lecture : `GET /api/v1/files/{id}`
 
 Réservée au propriétaire du fichier (404 pour toute autre personne). La réponse contient un **lien de
-lecture signé, valable 5 minutes**. Les administrateurs chargés des vérifications y auront accès en phase 2.
+lecture signé, valable 5 minutes**. Les administrateurs chargés des vérifications y accèdent aussi, depuis le dossier qu’ils examinent (chaque consultation est tracée).
 
 ## Photos des annonces
 

@@ -25,7 +25,7 @@ chaque rôle est une ligne de `agency_members` ; l'API renvoie un membre par per
 |---------------------------------------------------------------------|:---------:|:------:|
 | Voir l'agence et ses membres                                        | ✓         | ✓      |
 | Modifier les informations de l'agence                               | ✓         | ✓      |
-| Véhicules, tarifs, calendrier, réservations, états des lieux (à venir) | ✓      | ✓      |
+| Véhicules et tarifs (voir [`VEHICULES.md`](VEHICULES.md)) ; calendrier, réservations, états des lieux (à venir) | ✓ | ✓ |
 | Inviter, annuler une invitation, retirer un gérant                  | ✓         | ✗      |
 | Transférer la titularité (code SMS)                                 | ✓         | ✗      |
 | Compte de versement, versements et relevés (phase Paiements)        | ✓         | ✗      |

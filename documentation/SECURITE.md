@@ -100,6 +100,21 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
 - Journal d'audit des actions sensibles (inscription, connexions, mots de passe, rôles, agences, codes, dossiers de vérification et consultation des pièces),
   sans mot de passe ni code. Numéros et adresses masqués dans les journaux des fournisseurs « console ».
 
+## Fichiers, vérifications et annonces (phases 2 et 3)
+
+- Pièces d'identité, documents d'agence et de véhicule : stockage privé, type vérifié sur le contenu, liens
+  de lecture signés de 5 minutes, réservés au propriétaire du fichier et à l'administration ; chaque
+  consultation d'un dossier par un administrateur est inscrite au journal d'audit.
+- Personne n'examine son propre dossier ; une décision est unique (mise à jour conditionnelle) et motivée.
+- Photos d'annonce publiques **seulement** une fois l'annonce publiée, servies par l'API (le stockage n'est
+  jamais ouvert) ; retirées du public dès qu'une annonce est suspendue ou archivée.
+- Immatriculation jamais affichée publiquement ; annonce gérée seulement par son propriétaire, ou par le
+  titulaire et le gérant de l'agence (404 pour toute autre personne, 403 si l'agence est suspendue).
+- Limites d'envoi : 30 fichiers et 60 photos par heure et par compte ; 15 photos par annonce, garanti par la
+  base.
+- Une assurance ou une visite technique expirée suspend l'annonce automatiquement, même si un renouvellement
+  est en attente.
+
 ## Secrets et configuration
 
 - Configuration validée au démarrage (Zod) ; `.env` jamais versionné, seuls les `.env.example` le sont.

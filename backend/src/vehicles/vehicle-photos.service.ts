@@ -40,6 +40,7 @@ export class VehiclePhotosService {
     vehicleId: string,
     view: PhotoView,
     file: UploadedBinary | undefined,
+    thumbnail?: UploadedBinary,
   ) {
     const vehicle = await this.access.requireManager(vehicleId, user.id, { mutation: true });
     if (vehicle.status === 'ARCHIVED') throw new ConflictException('Cette annonce est archivée.');
@@ -47,6 +48,15 @@ export class VehiclePhotosService {
     const contentType = detectContentType(file.buffer);
     if (!contentType || contentType === 'application/pdf') {
       throw new BadRequestException('file: une photo (JPEG, PNG ou WebP) est attendue');
+    }
+    // La miniature est produite par le navigateur en JPEG ; elle reste petite pour économiser les données.
+    if (thumbnail) {
+      if (detectContentType(thumbnail.buffer) !== 'image/jpeg') {
+        throw new BadRequestException('thumbnail: une miniature JPEG est attendue');
+      }
+      if (thumbnail.size > PHOTO_POLICY.maxThumbnailBytes) {
+        throw new BadRequestException('thumbnail: 300 Ko au maximum');
+      }
     }
     const { allowed, retryAfterSeconds } = await this.rateLimiter.consume(
       `vehicle-photos:user:${user.id}`,
@@ -61,7 +71,9 @@ export class VehiclePhotosService {
     }
 
     const storageKey = `vehicles/${vehicle.id}/${randomUUID()}`;
+    const thumbnailStorageKey = thumbnail ? `${storageKey}-miniature` : null;
     await this.storage.put(storageKey, file.buffer, contentType);
+    if (thumbnail) await this.storage.put(thumbnailStorageKey!, thumbnail.buffer, 'image/jpeg');
     try {
       const photo = await this.prisma.$transaction(async (tx) => {
         const count = await tx.vehiclePhoto.count({ where: { vehicleId: vehicle.id } });
@@ -76,12 +88,15 @@ export class VehiclePhotosService {
             contentType,
             size: file.size,
             storageKey,
+            thumbnailStorageKey,
+            thumbnailSize: thumbnail?.size ?? null,
           },
         });
       });
       return this.toDto(vehicle, photo);
     } catch (error) {
       await this.removeObject(storageKey);
+      if (thumbnailStorageKey) await this.removeObject(thumbnailStorageKey);
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         throw new ConflictException('Une autre photo est en cours d’envoi : réessayez.');
       }
@@ -121,6 +136,7 @@ export class VehiclePhotosService {
       return target;
     });
     await this.removeObject(photo.storageKey);
+    if (photo.thumbnailStorageKey) await this.removeObject(photo.thumbnailStorageKey);
   }
 
   async reorder(user: AuthenticatedUser, vehicleId: string, photoIds: string[]) {
@@ -144,13 +160,18 @@ export class VehiclePhotosService {
   }
 
   // Seules les photos d'une annonce publiée sont publiques : un brouillon reste invisible.
-  async publicPhoto(photoId: string) {
+  // Une photo plus ancienne, sans miniature, est servie en grand format.
+  async publicPhoto(photoId: string, thumbnail = false) {
     const photo = await this.prisma.vehiclePhoto.findFirst({
       where: { id: photoId, vehicle: { status: 'PUBLISHED' } },
     });
-    const object = photo && (await this.storage.get(photo.storageKey));
-    if (!photo || !object) throw new NotFoundException('Photo introuvable.');
-    return { body: object.body, contentType: photo.contentType };
+    if (!photo) throw new NotFoundException('Photo introuvable.');
+    const useThumbnail = thumbnail && photo.thumbnailStorageKey !== null;
+    const object = await this.storage.get(
+      useThumbnail ? photo.thumbnailStorageKey! : photo.storageKey,
+    );
+    if (!object) throw new NotFoundException('Photo introuvable.');
+    return { body: object.body, contentType: useThumbnail ? 'image/jpeg' : photo.contentType };
   }
 
   private async renumber(tx: Prisma.TransactionClient, ordered: VehiclePhoto[]) {
@@ -172,6 +193,13 @@ export class VehiclePhotosService {
         vehicle.status === 'PUBLISHED'
           ? publicPhotoPath(photo.id)
           : await this.storage.signedUrl(photo.storageKey, FILE_POLICY.signedUrlSeconds),
+      thumbnailUrl:
+        vehicle.status === 'PUBLISHED'
+          ? `${publicPhotoPath(photo.id)}?taille=miniature`
+          : await this.storage.signedUrl(
+              photo.thumbnailStorageKey ?? photo.storageKey,
+              FILE_POLICY.signedUrlSeconds,
+            ),
       createdAt: photo.createdAt,
     };
   }

@@ -1,4 +1,4 @@
-import { compressImage } from '@/lib/image-compression';
+import { compressImage, createThumbnail } from '@/lib/image-compression';
 import { api, call, type CallResult } from './client';
 import type { components } from './schema';
 
@@ -38,7 +38,7 @@ export async function uploadVehiclePhoto(
   file: File,
   view: components['schemas']['UploadVehiclePhotoFields']['view'],
 ): Promise<CallResult<VehiclePhotoUpload>> {
-  const content = await compressImage(file);
+  const [content, thumbnail] = await Promise.all([compressImage(file), createThumbnail(file)]);
   if (content.size > MAX_UPLOAD_BYTES) {
     return {
       ok: false,
@@ -53,6 +53,7 @@ export async function uploadVehiclePhoto(
         const form = new FormData();
         form.append('view', view);
         form.append('file', content, content.name);
+        if (thumbnail) form.append('thumbnail', thumbnail, thumbnail.name);
         return form;
       },
     }),

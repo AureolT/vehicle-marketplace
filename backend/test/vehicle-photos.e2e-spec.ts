@@ -226,6 +226,71 @@ describe('Photos des annonces (e2e)', () => {
     await http().get(`/api/v1/vehicle-photos/${front}`).expect(404);
   });
 
+  describe('miniatures', () => {
+    const THUMBNAIL = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xdb]), Buffer.alloc(256, 2)]);
+    const PNG = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.alloc(256, 3),
+    ]);
+    const withThumbnail = (view: string, thumbnail: Buffer) =>
+      http()
+        .post(`/api/v1/vehicles/${vehicleId}/photos`)
+        .set('Cookie', owner.cookie)
+        .field('view', view)
+        .attach('file', JPEG, 'photo.jpg')
+        .attach('thumbnail', thumbnail, 'miniature.jpg');
+
+    it('range la miniature à côté de la photo et la sert aux listes une fois l’annonce publiée', async () => {
+      const { body } = await withThumbnail('FRONT', THUMBNAIL).expect(201);
+      expect(body.thumbnailUrl).toMatch(/^memory:\/\/vehicles\/.+-miniature/);
+      expect(storage.objects.size).toBe(2);
+
+      await publish();
+      const list = await http()
+        .get(`/api/v1/vehicles/${vehicleId}/photos`)
+        .set('Cookie', owner.cookie);
+      expect(list.body[0].thumbnailUrl).toBe(`/api/v1/vehicle-photos/${body.id}?taille=miniature`);
+
+      const small = await http()
+        .get(`/api/v1/vehicle-photos/${body.id}?taille=miniature`)
+        .expect(200);
+      expect(small.headers['content-type']).toBe('image/jpeg');
+      expect(Buffer.from(small.body).equals(THUMBNAIL)).toBe(true);
+      const large = await http().get(`/api/v1/vehicle-photos/${body.id}`).expect(200);
+      expect(Buffer.from(large.body).equals(JPEG)).toBe(true);
+      await http().get(`/api/v1/vehicle-photos/${body.id}?taille=enorme`).expect(400);
+    });
+
+    it('sert la photo en grand format quand elle a été envoyée sans miniature', async () => {
+      const { body } = await upload('FRONT').expect(201);
+      await publish();
+      const res = await http()
+        .get(`/api/v1/vehicle-photos/${body.id}?taille=miniature`)
+        .expect(200);
+      expect(Buffer.from(res.body).equals(JPEG)).toBe(true);
+    });
+
+    it('refuse une miniature qui n’est pas un JPEG ou qui est trop lourde', async () => {
+      expect((await withThumbnail('FRONT', PNG).expect(400)).body.message).toBe(
+        'thumbnail: une miniature JPEG est attendue',
+      );
+      const heavy = Buffer.concat([THUMBNAIL, Buffer.alloc(300 * 1024, 1)]);
+      expect((await withThumbnail('FRONT', heavy).expect(400)).body.message).toBe(
+        'thumbnail: 300 Ko au maximum',
+      );
+      expect(storage.objects.size).toBe(0);
+    });
+
+    it('supprime la miniature avec la photo', async () => {
+      const { body } = await withThumbnail('OTHER', THUMBNAIL).expect(201);
+      await http()
+        .delete(`/api/v1/vehicles/${vehicleId}/photos/${body.id}`)
+        .set('Cookie', owner.cookie)
+        .expect(204);
+      expect(storage.objects.size).toBe(0);
+    });
+  });
+
   it('refuse les photos d’une annonce archivée', async () => {
     await prisma.vehicle.update({ where: { id: vehicleId }, data: { status: 'ARCHIVED' } });
     await upload('FRONT').expect(409);

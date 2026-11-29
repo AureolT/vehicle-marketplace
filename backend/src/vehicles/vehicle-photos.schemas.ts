@@ -22,6 +22,10 @@ export const vehiclePhotoSchema = z
       description:
         'Annonce publiée : adresse publique de la photo. Sinon : lien temporaire (5 minutes), réservé aux gestionnaires de l’annonce',
     }),
+    thumbnailUrl: z.string().meta({
+      description:
+        'Miniature pour les listes (la photo en grand format pour une photo envoyée sans miniature)',
+    }),
     createdAt: z.iso.datetime(),
   })
   .meta({ id: 'VehiclePhoto' });
@@ -39,6 +43,15 @@ export const reorderPhotosSchema = z
   .meta({ id: 'ReorderVehiclePhotosRequest' });
 
 export const idParamSchema = z.uuid('identifiant invalide');
+
+export const photoSizeQuerySchema = z.object({
+  taille: z
+    .enum(['miniature'])
+    .optional()
+    .meta({ description: 'miniature : petite version pour les listes ; absent : grand format' }),
+});
+
+export type PhotoSizeQuery = z.output<typeof photoSizeQuerySchema>;
 
 export type PhotoView = z.output<typeof photoViewSchema>;
 export type ReorderPhotos = z.output<typeof reorderPhotosSchema>;

@@ -127,7 +127,7 @@ export function VehiclePhotos({
             <li key={photo.id} className="flex flex-col gap-1">
               {/* eslint-disable-next-line @next/next/no-img-element -- lien temporaire ou photo déjà mise en cache par l'API */}
               <img
-                src={photo.url}
+                src={photo.thumbnailUrl}
                 alt={`${photoViewLabels[photo.view]}${index === 0 ? ' (photo principale)' : ''}`}
                 className={cx(
                   'aspect-[4/3] w-full rounded-md border object-cover',

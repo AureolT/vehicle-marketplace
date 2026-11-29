@@ -56,6 +56,7 @@ const photo = (view: VehiclePhoto['view'], position: number): VehiclePhoto => ({
   contentType: 'image/jpeg',
   size: 1024,
   url: `https://stockage.example/${view}?signature=1`,
+  thumbnailUrl: `https://stockage.example/${view}-miniature?signature=1`,
   createdAt: '2026-11-29T08:00:00.000Z',
 });
 

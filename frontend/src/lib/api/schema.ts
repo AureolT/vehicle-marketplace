@@ -2103,6 +2103,8 @@ export interface components {
             size: number;
             /** @description Annonce publiée : adresse publique de la photo. Sinon : lien temporaire (5 minutes), réservé aux gestionnaires de l’annonce */
             url: string;
+            /** @description Miniature pour les listes (la photo en grand format pour une photo envoyée sans miniature) */
+            thumbnailUrl: string;
             /** Format: date-time */
             createdAt: string;
         };
@@ -5514,7 +5516,10 @@ export interface operations {
     };
     VehiclePhotosController_publicPhoto_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description miniature : petite version pour les listes ; absent : grand format */
+                taille?: "miniature";
+            };
             header?: never;
             path: {
                 /** @description Identifiant de la photo */

@@ -8,11 +8,12 @@ import {
   Param,
   Post,
   Put,
+  Query,
   Res,
-  UploadedFile,
+  UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import {
   ApiBody,
   ApiConsumes,
@@ -33,6 +34,8 @@ import type { UploadedBinary } from '../files/files.service.js';
 import { PHOTO_POLICY } from './photo-rules.js';
 import {
   idParamSchema,
+  type PhotoSizeQuery,
+  photoSizeQuerySchema,
   type PhotoView,
   type ReorderPhotos,
   reorderPhotosSchema,
@@ -57,7 +60,13 @@ export class VehiclePhotosController {
   @ApiCookieAuth()
   @VehicleIdParam()
   @UseInterceptors(
-    FileInterceptor('file', { limits: { fileSize: PHOTO_POLICY.maxBytes, files: 1, fields: 2 } }),
+    FileFieldsInterceptor(
+      [
+        { name: 'file', maxCount: 1 },
+        { name: 'thumbnail', maxCount: 1 },
+      ],
+      { limits: { fileSize: PHOTO_POLICY.maxBytes, files: 2, fields: 2 } },
+    ),
   )
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -67,6 +76,12 @@ export class VehiclePhotosController {
       properties: {
         file: { type: 'string', format: 'binary', description: 'JPEG, PNG ou WebP, 8 Mo maximum' },
         view: { type: 'string', enum: ['FRONT', 'BACK', 'SIDE', 'INTERIOR', 'OTHER'] },
+        thumbnail: {
+          type: 'string',
+          format: 'binary',
+          description:
+            'Facultatif : miniature JPEG produite par le navigateur (300 Ko au plus), servie dans les listes',
+        },
       },
     },
   })
@@ -80,9 +95,9 @@ export class VehiclePhotosController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', { schema: idParamSchema }) id: string,
     @Body({ schema: uploadPhotoSchema }) body: { view: PhotoView },
-    @UploadedFile() file: UploadedBinary | undefined,
+    @UploadedFiles() files: { file?: UploadedBinary[]; thumbnail?: UploadedBinary[] } = {},
   ) {
-    return this.photos.upload(user, id, body.view, file);
+    return this.photos.upload(user, id, body.view, files.file?.[0], files.thumbnail?.[0]);
   }
 
   @Get('vehicles/:id/photos')
@@ -157,9 +172,13 @@ export class VehiclePhotosController {
   @ApiErrorResponses(400, 404)
   async publicPhoto(
     @Param('photoId', { schema: idParamSchema }) photoId: string,
+    @Query({ schema: photoSizeQuerySchema }) query: PhotoSizeQuery,
     @Res() response: Response,
   ) {
-    const { body, contentType } = await this.photos.publicPhoto(photoId);
+    const { body, contentType } = await this.photos.publicPhoto(
+      photoId,
+      query.taille === 'miniature',
+    );
     response
       .status(HttpStatus.OK)
       .set({

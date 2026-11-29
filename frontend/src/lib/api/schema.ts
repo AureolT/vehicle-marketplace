@@ -830,6 +830,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les dossiers de vérification
+         * @description Rôle requis : ADMIN. Par défaut, la file des dossiers en attente, du plus ancien au plus récent. Pagination par curseur.
+         */
+        get: operations["VerificationReviewController_list_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/verifications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Examiner un dossier
+         * @description Rôle requis : ADMIN. Pièces avec un lien de lecture signé valable 5 minutes ; pour une agence, statut de l’identité du titulaire. Chaque consultation est inscrite au journal d’audit.
+         */
+        get: operations["VerificationReviewController_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/verifications/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider un dossier
+         * @description Rôle requis : ADMIN. Impossible sur son propre dossier (403). 409 si le dossier a déjà été traité, ou pour une agence dont le titulaire n’a pas encore d’identité vérifiée. Une agence validée passe à « vérifiée ».
+         */
+        post: operations["VerificationReviewController_approve_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/verifications/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refuser un dossier
+         * @description Rôle requis : ADMIN. Motif obligatoire, précision obligatoire avec OTHER ; le message est montré à la personne, qui peut déposer un nouveau dossier. Impossible sur son propre dossier (403). 409 si le dossier a déjà été traité.
+         */
+        post: operations["VerificationReviewController_reject_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1442,6 +1522,144 @@ export interface components {
                  */
                 fileId: string;
             }[];
+        };
+        VerificationReviewPage: {
+            data: components["schemas"]["VerificationReviewItem"][];
+            /**
+             * Format: uuid
+             * @description null sur la dernière page
+             */
+            nextCursor: string | null;
+        };
+        VerificationReviewItem: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "IDENTITY" | "DRIVER_LICENSE" | "AGENCY";
+            /**
+             * @description PENDING : en attente d’examen ; APPROVED : validé ; REJECTED : refusé
+             * @enum {string}
+             */
+            status: "PENDING" | "APPROVED" | "REJECTED";
+            /** Format: uuid */
+            agencyId: string | null;
+            /** @enum {string|null} */
+            documentType: "NATIONAL_ID_CARD" | "CIP" | "PASSPORT" | "BENIN_DRIVER_LICENSE" | "INTERNATIONAL_DRIVER_LICENSE" | null;
+            /** Format: date */
+            documentExpiresOn: string | null;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            /**
+             * @description UNREADABLE : illisible ; EXPIRED : pièce expirée ; SELFIE_MISMATCH : le selfie ne correspond pas ; INCOMPLETE : dossier incomplet ; DOCUMENT_NOT_ACCEPTED : pièce non acceptée ; OTHER : autre (voir la précision)
+             * @enum {string|null}
+             */
+            rejectionReason: "UNREADABLE" | "EXPIRED" | "SELFIE_MISMATCH" | "INCOMPLETE" | "DOCUMENT_NOT_ACCEPTED" | "OTHER" | null;
+            /** @description Message de l’administrateur à la personne */
+            reviewerNote: string | null;
+            documents: {
+                /** @enum {string} */
+                role: "FRONT" | "BACK" | "SELFIE" | "RCCM" | "IFU";
+                /** Format: uuid */
+                fileId: string;
+            }[];
+            /**
+             * Format: uuid
+             * @description Administrateur qui a décidé
+             */
+            reviewedById: string | null;
+            applicant: {
+                /** Format: uuid */
+                id: string;
+                firstName: string;
+                lastName: string;
+                email: string;
+                phone: string | null;
+            };
+            agency: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                city: string;
+            } | null;
+        };
+        VerificationReviewDetail: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "IDENTITY" | "DRIVER_LICENSE" | "AGENCY";
+            /**
+             * @description PENDING : en attente d’examen ; APPROVED : validé ; REJECTED : refusé
+             * @enum {string}
+             */
+            status: "PENDING" | "APPROVED" | "REJECTED";
+            /** Format: uuid */
+            agencyId: string | null;
+            /** @enum {string|null} */
+            documentType: "NATIONAL_ID_CARD" | "CIP" | "PASSPORT" | "BENIN_DRIVER_LICENSE" | "INTERNATIONAL_DRIVER_LICENSE" | null;
+            /** Format: date */
+            documentExpiresOn: string | null;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            /**
+             * @description UNREADABLE : illisible ; EXPIRED : pièce expirée ; SELFIE_MISMATCH : le selfie ne correspond pas ; INCOMPLETE : dossier incomplet ; DOCUMENT_NOT_ACCEPTED : pièce non acceptée ; OTHER : autre (voir la précision)
+             * @enum {string|null}
+             */
+            rejectionReason: "UNREADABLE" | "EXPIRED" | "SELFIE_MISMATCH" | "INCOMPLETE" | "DOCUMENT_NOT_ACCEPTED" | "OTHER" | null;
+            /** @description Message de l’administrateur à la personne */
+            reviewerNote: string | null;
+            documents: {
+                /** @enum {string} */
+                role: "FRONT" | "BACK" | "SELFIE" | "RCCM" | "IFU";
+                /** Format: uuid */
+                fileId: string;
+                /** @enum {string} */
+                contentType: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+                size: number;
+                /** @description Lien de lecture signé, valable 5 minutes */
+                url: string;
+                /** Format: date-time */
+                urlExpiresAt: string;
+            }[];
+            /**
+             * Format: uuid
+             * @description Administrateur qui a décidé
+             */
+            reviewedById: string | null;
+            applicant: {
+                /** Format: uuid */
+                id: string;
+                firstName: string;
+                lastName: string;
+                email: string;
+                phone: string | null;
+            };
+            agency: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                city: string;
+            } | null;
+            /**
+             * @description Dossier d’agence : statut de la pièce d’identité du titulaire actuel
+             * @enum {string|null}
+             */
+            ownerIdentityStatus: "NONE" | "PENDING" | "VERIFIED" | "REJECTED" | "EXPIRED" | null;
+        };
+        RejectVerificationRequest: {
+            /**
+             * @description UNREADABLE : illisible ; EXPIRED : pièce expirée ; SELFIE_MISMATCH : le selfie ne correspond pas ; INCOMPLETE : dossier incomplet ; DOCUMENT_NOT_ACCEPTED : pièce non acceptée ; OTHER : autre (voir la précision)
+             * @enum {string}
+             */
+            reason: "UNREADABLE" | "EXPIRED" | "SELFIE_MISMATCH" | "INCOMPLETE" | "DOCUMENT_NOT_ACCEPTED" | "OTHER";
+            /**
+             * @description Message montré à la personne ; obligatoire avec le motif OTHER
+             * @example La photo du recto est floue, merci de la reprendre à la lumière du jour.
+             */
+            note?: string;
         };
         /**
          * @example {
@@ -3710,6 +3928,259 @@ export interface operations {
         responses: {
             /** @description Dossier en attente d’examen */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationRequest"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VerificationReviewController_list_v1: {
+        parameters: {
+            query?: {
+                /** @description PENDING par défaut : la file d’examen, du plus ancien au plus récent */
+                status?: "PENDING" | "APPROVED" | "REJECTED";
+                kind?: "IDENTITY" | "DRIVER_LICENSE" | "AGENCY";
+                limit?: number;
+                /** @description Valeur `nextCursor` de la page précédente */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page de dossiers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationReviewPage"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VerificationReviewController_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dossier et pièces */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationReviewDetail"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VerificationReviewController_approve_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dossier validé */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationRequest"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VerificationReviewController_reject_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Dossier refusé */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

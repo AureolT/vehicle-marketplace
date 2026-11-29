@@ -143,3 +143,70 @@ export const agencyVerificationSchema = z
   .meta({ id: 'AgencyVerification' });
 
 export type SubmitAgencyVerification = z.output<typeof submitAgencyVerificationSchema>;
+
+export const reviewListQuerySchema = z.object({
+  status: z
+    .enum(['PENDING', 'APPROVED', 'REJECTED'])
+    .default('PENDING')
+    .meta({ description: 'PENDING par défaut : la file d’examen, du plus ancien au plus récent' }),
+  kind: z.enum(['IDENTITY', 'DRIVER_LICENSE', 'AGENCY']).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(20).meta({ example: 20 }),
+  cursor: z.uuid().optional().meta({ description: 'Valeur `nextCursor` de la page précédente' }),
+});
+
+const reviewApplicantSchema = z.object({
+  id: z.uuid(),
+  firstName: z.string(),
+  lastName: z.string(),
+  email: z.string(),
+  phone: z.string().nullable(),
+});
+
+export const reviewItemSchema = verificationRequestSchema
+  .extend({
+    reviewedById: z.uuid().nullable().meta({ description: 'Administrateur qui a décidé' }),
+    applicant: reviewApplicantSchema,
+    agency: z.object({ id: z.uuid(), name: z.string(), city: z.string() }).nullable(),
+  })
+  .meta({ id: 'VerificationReviewItem' });
+
+export const reviewPageSchema = z
+  .object({
+    data: z.array(reviewItemSchema),
+    nextCursor: z.uuid().nullable().meta({ description: 'null sur la dernière page' }),
+  })
+  .meta({ id: 'VerificationReviewPage' });
+
+export const reviewDetailSchema = reviewItemSchema
+  .extend({
+    documents: z.array(
+      z.object({
+        role: z.enum(['FRONT', 'BACK', 'SELFIE', 'RCCM', 'IFU']),
+        fileId: z.uuid(),
+        contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
+        size: z.int(),
+        url: z.string().meta({ description: 'Lien de lecture signé, valable 5 minutes' }),
+        urlExpiresAt: z.iso.datetime(),
+      }),
+    ),
+    ownerIdentityStatus: z
+      .enum(['NONE', 'PENDING', 'VERIFIED', 'REJECTED', 'EXPIRED'])
+      .nullable()
+      .meta({
+        description: 'Dossier d’agence : statut de la pièce d’identité du titulaire actuel',
+      }),
+  })
+  .meta({ id: 'VerificationReviewDetail' });
+
+export const rejectVerificationSchema = z
+  .object({
+    reason: rejectionReasonSchema,
+    note: z.string().trim().max(500, '500 caractères maximum').optional().meta({
+      description: 'Message montré à la personne ; obligatoire avec le motif OTHER',
+      example: 'La photo du recto est floue, merci de la reprendre à la lumière du jour.',
+    }),
+  })
+  .meta({ id: 'RejectVerificationRequest' });
+
+export type ReviewListQuery = z.output<typeof reviewListQuerySchema>;
+export type RejectVerification = z.output<typeof rejectVerificationSchema>;

@@ -171,6 +171,9 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
 - **3.1 — Données des véhicules** ✅ : annonce rattachée à un propriétaire ou à une agence, caractéristiques,
   ville et quartier, immatriculation privée, tarifs en francs CFA entiers (réductions semaine et mois, caution
   à part, option chauffeur), cycle de vie de l'annonce ; règles protégées aussi par la base et décrites dans
-  [`documentation/VEHICULES.md`](../documentation/VEHICULES.md). Pas encore d'écran ni de route.
+  [`documentation/VEHICULES.md`](../documentation/VEHICULES.md).
+- **3.2 — Photos des annonces** ✅ : jusqu'à 15 photos par annonce (avant, arrière, côté et intérieur
+  obligatoires), photo principale au choix, publiques seulement une fois l'annonce publiée et servies avec un
+  cache long ; avant publication, visibles des seuls gestionnaires de l'annonce.
 
 Reste en suspens de la phase 0 : finition des fichiers Figma (quota de la formule gratuite).

@@ -115,7 +115,7 @@ publiée → suspendue ou archivée, nouvel examen seulement si l'immatriculatio
 suspension automatique à l'expiration de l'assurance ou de la visite technique, rappel 30 jours avant.
 
 - [x] 3.1 Données des véhicules (caractéristiques, tarifs, propriétaire ou agence, statuts)
-- [ ] 3.2 Photos publiques des annonces
+- [x] 3.2 Photos publiques des annonces
 - [ ] 3.3 API des annonces (propriétaire et agence)
 - [ ] 3.4 Documents du véhicule et leur examen par l'administration
 - [ ] 3.5 Écrans de création et de modification d'une annonce
@@ -267,6 +267,9 @@ suspension automatique à l'expiration de l'assurance ou de la visite technique,
 | 3.1 | feature/backend-vehicle-data | feat(backend): vehicle data model with pricing and listing statuses |
 | 3.1 | feature/backend-vehicle-data | docs: describe vehicles, prices and listing life cycle |
 | 3.1 | develop | Merge pull request #34 (feature/backend-vehicle-data → develop) |
+| 3.2 | feature/backend-vehicle-photos | feat(backend): listing photos, public once the listing is published |
+| 3.2 | feature/backend-vehicle-photos | docs: describe listing photo rules and visibility |
+| 3.2 | develop | Merge pull request #35 (feature/backend-vehicle-photos → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

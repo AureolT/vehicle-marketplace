@@ -32,7 +32,8 @@ L'e-mail n'est pas envoyé pendant l'action qui le déclenche : il est placé da
   échoue, il n'y a ni notification ni e-mail ; l'e-mail n'est planifié qu'une fois l'action validée.
 - L'e-mail contient le titre, le message et le lien complet vers le site (`FRONTEND_URL`).
 
-La même file servira aux autres envois différés (rappels de réservation, versements, SMS).
+La même file servira aux autres envois différés (rappels de réservation, versements, SMS). Les contrôles
+périodiques passent eux aussi par BullMQ (tâche planifiée `vehicle-expiries`, voir [`VEHICULES.md`](VEHICULES.md)).
 
 ## Notifications existantes
 
@@ -42,3 +43,6 @@ La même file servira aux autres envois différés (rappels de réservation, ver
 | Pièce refusée | La personne | « Pièce d'identité refusée », « Permis de conduire refusé » (avec le motif et le message de l'administrateur) |
 | Dossier d'agence validé ou refusé | Le titulaire qui l'a envoyé | « Agence vérifiée », « Dossier de l'agence refusé » |
 | Documents d'un véhicule validés ou refusés | La personne qui les a envoyés | « Annonce publiée », « Annonce à compléter » (avec le motif) |
+| Renouvellement des documents validé ou refusé | La personne qui les a envoyés | « Documents mis à jour », « Annonce de nouveau en ligne », « Documents à corriger » |
+| Assurance ou visite technique expirant dans 30 jours | Propriétaire, ou titulaire et gérants de l'agence | « L'assurance de votre … expire bientôt » (une fois par document) |
+| Annonce suspendue à l'échéance d'un document | Propriétaire, ou titulaire et gérants de l'agence | « Annonce suspendue » |

@@ -65,6 +65,33 @@ stateDiagram-v2
   Tant qu'une annonce n'est pas archivée, **une même plaque ne peut pas être proposée deux fois** (par
   pays).
 
+## Routes de l'API
+
+Détail dans Swagger (groupe « Véhicules »). Toutes exigent une session.
+
+| Route | Qui | Rôle |
+|---|---|---|
+| `POST /api/v1/vehicles` | Propriétaire, ou titulaire / gérant de l'agence (`agencyId`) | Créer un brouillon |
+| `GET /api/v1/vehicles/mine` | Propriétaire | Ses véhicules personnels |
+| `GET /api/v1/agencies/{id}/vehicles` | Titulaire ou gérant | Véhicules de l'agence |
+| `GET /api/v1/vehicles/{id}` | Gestionnaires de l'annonce | Annonce complète, immatriculation comprise |
+| `PATCH /api/v1/vehicles/{id}` | Gestionnaires | Modifier (seuls les champs envoyés changent) |
+| `POST /api/v1/vehicles/{id}/submit` | Gestionnaires | Envoyer un brouillon pour vérification |
+| `POST /api/v1/vehicles/{id}/archive` | Gestionnaires | Archiver, définitivement |
+
+Conditions pour envoyer une annonce en vérification (403 avec un `code` que le site sait reconnaître) :
+
+| Condition | Code si elle manque |
+|---|---|
+| Véhicule personnel : pièce d'identité du propriétaire vérifiée | `IDENTITY_NOT_VERIFIED` |
+| Véhicule d'agence : agence vérifiée | `AGENCY_NOT_VERIFIED` |
+| Photos de l'avant, de l'arrière, d'un côté et de l'intérieur | `VEHICLE_INCOMPLETE` |
+
+Un véhicule personnel ne se crée qu'avec le rôle propriétaire (403, `code: OWNER_ROLE_REQUIRED`). Un
+brouillon se prépare sans vérification préalable : on peut tout saisir, puis faire vérifier son identité
+avant l'envoi. Création, envoi, archivage et modification de l'immatriculation d'une annonce publiée sont
+inscrits au journal d'audit.
+
 ## Photos
 
 | Règle | Détail |
@@ -92,4 +119,4 @@ chauffeur est proposé, date de publication pour une annonce publiée ou suspend
 seulement si elle est suspendue. Si le compte qui a créé le véhicule d'une agence est supprimé, le véhicule
 reste à l'agence.
 
-Les documents du véhicule, les routes des annonces et les écrans arrivent avec les tâches 3.3 à 3.6.
+Les documents du véhicule et les écrans arrivent avec les tâches 3.4 à 3.6.

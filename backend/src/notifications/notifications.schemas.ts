@@ -1,0 +1,36 @@
+import { z } from 'zod';
+
+export const notificationListQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(20).meta({ example: 20 }),
+  cursor: z.uuid().optional().meta({ description: 'Valeur `nextCursor` de la page précédente' }),
+});
+
+export const notificationSchema = z
+  .object({
+    id: z.uuid(),
+    type: z.enum(['VERIFICATION_APPROVED', 'VERIFICATION_REJECTED']).meta({
+      description:
+        'VERIFICATION_APPROVED : pièce ou agence validée ; VERIFICATION_REJECTED : refusée',
+    }),
+    title: z.string().meta({ example: 'Pièce d’identité vérifiée' }),
+    body: z.string(),
+    link: z
+      .string()
+      .nullable()
+      .meta({ description: 'Page du site concernée', example: '/compte/verification' }),
+    readAt: z.iso.datetime().nullable().meta({ description: 'null tant qu’elle n’est pas lue' }),
+    createdAt: z.iso.datetime(),
+  })
+  .meta({ id: 'Notification' });
+
+export const notificationPageSchema = z
+  .object({
+    data: z.array(notificationSchema),
+    nextCursor: z.uuid().nullable().meta({ description: 'null sur la dernière page' }),
+    unreadCount: z.int().meta({ description: 'Nombre total de notifications non lues' }),
+  })
+  .meta({ id: 'NotificationPage' });
+
+export const notificationIdParamSchema = z.uuid('identifiant invalide');
+
+export type NotificationListQuery = z.output<typeof notificationListQuerySchema>;

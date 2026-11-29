@@ -4,6 +4,7 @@ import { APP_FILTER } from '@nestjs/core';
 import { AdminModule } from './admin/admin.module.js';
 import { AgenciesModule } from './agencies/agencies.module.js';
 import { FilesModule } from './files/files.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { VerificationModule } from './verification/verification.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { HttpExceptionFilter } from './common/http/http-exception.filter.js';
@@ -31,6 +32,7 @@ import { UsersModule } from './users/users.module.js';
     AdminModule,
     AgenciesModule,
     FilesModule,
+    NotificationsModule,
     VerificationModule,
     HealthModule,
   ],

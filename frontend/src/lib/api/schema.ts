@@ -1035,6 +1035,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vehicles/{id}/unavailabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les indisponibilités d’une annonce
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et au gérant de l’agence (404 pour toute autre personne, 403 si l’agence est suspendue). Périodes qui touchent la période consultée (par défaut : aujourd’hui et les 90 jours suivants, 6 mois au plus).
+         */
+        get: operations["VehicleCalendarController_list_v1"];
+        put?: never;
+        /**
+         * Bloquer une période
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et au gérant de l’agence (404 pour toute autre personne, 403 si l’agence est suspendue). Jours entiers, bornes comprises, à partir d’aujourd’hui (heure du Bénin), 366 jours au plus. 409 si la période chevauche une indisponibilité déjà prévue ou si l’annonce est archivée.
+         */
+        post: operations["VehicleCalendarController_add_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vehicles/{id}/unavailabilities/{periodId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Débloquer une période
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et au gérant de l’agence (404 pour toute autre personne, 403 si l’agence est suspendue).
+         */
+        delete: operations["VehicleCalendarController_remove_v1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vehicles/{id}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulter les disponibilités d’une annonce publiée
+         * @description Public, sans session. Dates bloquées (sans leur motif), premier jour possible compte tenu du préavis, durées minimale et maximale. 404 si l’annonce n’est pas publiée.
+         */
+        get: operations["VehicleCalendarController_availability_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/verification/me": {
         parameters: {
             query?: never;
@@ -1792,6 +1856,21 @@ export interface components {
              */
             driverOption: "WITHOUT_DRIVER" | "WITH_DRIVER" | "BOTH";
             /**
+             * @description Durée minimale d’une location, en jours (1 par défaut)
+             * @example 1
+             */
+            minRentalDays?: number;
+            /**
+             * @description Durée maximale d’une location, en jours (30 par défaut)
+             * @example 30
+             */
+            maxRentalDays?: number;
+            /**
+             * @description Préavis : nombre de jours entre la demande et le début de la location (1 par défaut)
+             * @example 1
+             */
+            noticeDays?: number;
+            /**
              * @description Supplément chauffeur par jour, obligatoire dès que le chauffeur est proposé
              * @example 10000
              */
@@ -1850,6 +1929,9 @@ export interface components {
              */
             driverOption: "WITHOUT_DRIVER" | "WITH_DRIVER" | "BOTH";
             driverDailyPrice: number | null;
+            minRentalDays: number;
+            maxRentalDays: number;
+            noticeDays: number;
             photoCount: number;
             /** Format: date-time */
             publishedAt: string | null;
@@ -1928,6 +2010,21 @@ export interface components {
              * @enum {string}
              */
             driverOption?: "WITHOUT_DRIVER" | "WITH_DRIVER" | "BOTH";
+            /**
+             * @description Durée minimale d’une location, en jours (1 par défaut)
+             * @example 1
+             */
+            minRentalDays?: number;
+            /**
+             * @description Durée maximale d’une location, en jours (30 par défaut)
+             * @example 30
+             */
+            maxRentalDays?: number;
+            /**
+             * @description Préavis : nombre de jours entre la demande et le début de la location (1 par défaut)
+             * @example 1
+             */
+            noticeDays?: number;
             /**
              * @description Supplément chauffeur par jour, obligatoire dès que le chauffeur est proposé
              * @example 10000
@@ -2013,6 +2110,58 @@ export interface components {
         ReorderVehiclePhotosRequest: {
             /** @description Toutes les photos de l’annonce, dans le nouvel ordre */
             photoIds: string[];
+        };
+        VehicleUnavailabilityList: components["schemas"]["VehicleUnavailability"][];
+        VehicleUnavailability: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            note: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateUnavailabilityRequest: {
+            /**
+             * Format: date
+             * @description Premier jour indisponible
+             * @example 2026-12-24
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description Dernier jour indisponible (compris)
+             * @example 2026-12-24
+             */
+            endsOn: string;
+            /**
+             * @description Note pour soi (jamais affichée aux locataires)
+             * @example Révision
+             */
+            note?: string;
+        };
+        VehicleAvailability: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /**
+             * Format: date
+             * @description Premier jour où une location peut commencer (préavis compris)
+             */
+            earliestStart: string;
+            minRentalDays: number;
+            maxRentalDays: number;
+            noticeDays: number;
+            /** @description Périodes indisponibles dans la période consultée, sans leur motif */
+            unavailable: {
+                /** Format: date */
+                startsOn: string;
+                /** Format: date */
+                endsOn: string;
+            }[];
         };
         MyVerification: {
             identity: components["schemas"]["PersonVerificationStatus"];
@@ -5406,6 +5555,247 @@ export interface operations {
                     "image/jpeg": components["schemas"]["ErrorResponse"];
                     "image/png": components["schemas"]["ErrorResponse"];
                     "image/webp": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VehicleCalendarController_list_v1: {
+        parameters: {
+            query?: {
+                /** @description Début de la période consultée ; aujourd’hui par défaut */
+                from?: string;
+                /** @description Fin de la période consultée ; 6 mois au plus après le début */
+                to?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du véhicule */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Indisponibilités */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleUnavailabilityList"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VehicleCalendarController_add_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du véhicule */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUnavailabilityRequest"];
+            };
+        };
+        responses: {
+            /** @description Période bloquée */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleUnavailability"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VehicleCalendarController_remove_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du véhicule */
+                id: string;
+                /** @description Identifiant de la période */
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Période débloquée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VehicleCalendarController_availability_v1: {
+        parameters: {
+            query?: {
+                /** @description Début de la période consultée ; aujourd’hui par défaut */
+                from?: string;
+                /** @description Fin de la période consultée ; 6 mois au plus après le début */
+                to?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du véhicule */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disponibilités */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleAvailability"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

@@ -111,6 +111,31 @@ const vehicleFields = {
     .optional()
     .meta({ description: 'Plafond par jour ; vide : kilométrage illimité' }),
   driverOption: driverOptionSchema,
+  minRentalDays: z
+    .number()
+    .int()
+    .min(1, '1 jour minimum')
+    .max(90, '90 jours maximum')
+    .optional()
+    .meta({ description: 'Durée minimale d’une location, en jours (1 par défaut)', example: 1 }),
+  maxRentalDays: z
+    .number()
+    .int()
+    .min(1, '1 jour minimum')
+    .max(90, '90 jours maximum')
+    .optional()
+    .meta({ description: 'Durée maximale d’une location, en jours (30 par défaut)', example: 30 }),
+  noticeDays: z
+    .number()
+    .int()
+    .min(0, '0 jour minimum')
+    .max(30, '30 jours maximum')
+    .optional()
+    .meta({
+      description:
+        'Préavis : nombre de jours entre la demande et le début de la location (1 par défaut)',
+      example: 1,
+    }),
   driverDailyPrice: amount(
     1000,
     1_000_000,
@@ -165,6 +190,9 @@ export const vehicleSchema = z
     dailyMileageLimitKm: z.int().nullable(),
     driverOption: driverOptionSchema,
     driverDailyPrice: z.int().nullable(),
+    minRentalDays: z.int(),
+    maxRentalDays: z.int(),
+    noticeDays: z.int(),
     photoCount: z.int(),
     publishedAt: z.iso.datetime().nullable(),
     suspendedAt: z.iso.datetime().nullable(),

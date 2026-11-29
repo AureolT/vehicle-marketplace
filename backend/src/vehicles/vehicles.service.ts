@@ -51,6 +51,12 @@ function driverPriceProblem({ driverOption, driverDailyPrice }: PriceFields): st
   return null;
 }
 
+function rentalDaysProblem(minRentalDays: number, maxRentalDays: number): string | null {
+  return minRentalDays > maxRentalDays
+    ? 'maxRentalDays: la durée maximale doit être au moins égale à la durée minimale'
+    : null;
+}
+
 @Injectable()
 export class VehiclesService {
   constructor(
@@ -80,7 +86,9 @@ export class VehiclesService {
       dailyMileageLimitKm: fields.dailyMileageLimitKm ?? null,
       driverDailyPrice: fields.driverDailyPrice ?? null,
     };
-    const problem = driverPriceProblem(data);
+    const problem =
+      driverPriceProblem(data) ??
+      rentalDaysProblem(data.minRentalDays ?? 1, data.maxRentalDays ?? 30);
     if (problem) throw new BadRequestException(problem);
     await this.cities.requireActive(data.cityId, 'BJ');
 
@@ -147,11 +155,16 @@ export class VehiclesService {
     const changed = (Object.keys(input) as (keyof UpdateVehicle)[]).filter(
       (field) => input[field] !== undefined && input[field] !== current[field],
     );
-    const problem = driverPriceProblem({
-      driverOption: input.driverOption ?? current.driverOption,
-      driverDailyPrice:
-        input.driverDailyPrice === undefined ? current.driverDailyPrice : input.driverDailyPrice,
-    });
+    const problem =
+      driverPriceProblem({
+        driverOption: input.driverOption ?? current.driverOption,
+        driverDailyPrice:
+          input.driverDailyPrice === undefined ? current.driverDailyPrice : input.driverDailyPrice,
+      }) ??
+      rentalDaysProblem(
+        input.minRentalDays ?? current.minRentalDays,
+        input.maxRentalDays ?? current.maxRentalDays,
+      );
     if (problem) throw new BadRequestException(problem);
     if (input.cityId && input.cityId !== current.cityId) {
       await this.cities.requireActive(input.cityId, current.countryCode);

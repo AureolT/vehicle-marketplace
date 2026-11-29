@@ -5,6 +5,8 @@ import { FilesModule } from '../files/files.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { VerificationModule } from '../verification/verification.module.js';
 import { VehicleAccess } from './vehicle-access.service.js';
+import { VehicleCalendarController } from './vehicle-calendar.controller.js';
+import { VehicleCalendarService } from './vehicle-calendar.service.js';
 import { VehicleExpiryScheduler } from './vehicle-expiry.scheduler.js';
 import { VehicleExpiryService } from './vehicle-expiry.service.js';
 import { VehiclePhotosController } from './vehicle-photos.controller.js';
@@ -14,9 +16,10 @@ import { VehiclesService } from './vehicles.service.js';
 
 @Module({
   imports: [AgenciesModule, CitiesModule, FilesModule, NotificationsModule, VerificationModule],
-  controllers: [VehiclesController, VehiclePhotosController],
+  controllers: [VehiclesController, VehiclePhotosController, VehicleCalendarController],
   providers: [
     VehicleAccess,
+    VehicleCalendarService,
     VehiclePhotosService,
     VehiclesService,
     VehicleExpiryService,

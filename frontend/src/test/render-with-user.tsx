@@ -36,6 +36,7 @@ export async function renderWithUser(
     'GET /api/v1/auth/me': { status: 200, body: { ...testUser, ...user } },
     'GET /api/v1/agencies/mine': { status: 200, body: [] },
     'GET /api/v1/verification/me': { status: 200, body: { identity: NONE, driverLicense: NONE } },
+    'GET /api/v1/agencies/*/vehicles': { status: 200, body: [] },
     'GET /api/v1/agencies/*/verification': {
       status: 200,
       body: {

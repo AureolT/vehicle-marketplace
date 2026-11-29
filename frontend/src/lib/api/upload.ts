@@ -30,3 +30,31 @@ export async function uploadFile(
     }),
   );
 }
+
+export type VehiclePhotoUpload = components['schemas']['VehiclePhoto'];
+
+export async function uploadVehiclePhoto(
+  vehicleId: string,
+  file: File,
+  view: components['schemas']['UploadVehiclePhotoFields']['view'],
+): Promise<CallResult<VehiclePhotoUpload>> {
+  const content = await compressImage(file);
+  if (content.size > MAX_UPLOAD_BYTES) {
+    return {
+      ok: false,
+      error: { statusCode: 413, message: 'Photo trop volumineuse (8 Mo maximum).' },
+    };
+  }
+  return call(
+    api.POST('/api/v1/vehicles/{id}/photos', {
+      params: { path: { id: vehicleId } },
+      body: { view },
+      bodySerializer: () => {
+        const form = new FormData();
+        form.append('view', view);
+        form.append('file', content, content.name);
+        return form;
+      },
+    }),
+  );
+}

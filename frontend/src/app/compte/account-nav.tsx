@@ -9,12 +9,18 @@ import { cx } from '@/lib/cx';
 // Les droits restent vérifiés par l'API sur chaque route.
 export function AccountNav() {
   const pathname = usePathname();
-  const { user, agencies } = useCurrentUser();
+  const { user, agencies, unreadNotifications } = useCurrentUser();
   const [onlyAgency] = agencies;
 
-  const links = [
+  const links: { href: string; label: string; active: boolean; count?: number }[] = [
     { href: '/compte', label: 'Mon compte', active: pathname === '/compte' },
     { href: '/compte/profil', label: 'Profil', active: pathname.startsWith('/compte/profil') },
+    {
+      href: '/compte/notifications',
+      label: 'Notifications',
+      active: pathname.startsWith('/compte/notifications'),
+      count: unreadNotifications,
+    },
     ...(agencies.length === 1 && onlyAgency
       ? [
           {
@@ -46,18 +52,24 @@ export function AccountNav() {
 
   return (
     <nav aria-label="Espace compte" className="-mx-1 flex gap-1 overflow-x-auto">
-      {links.map(({ href, label, active }) => (
+      {links.map(({ href, label, active, count }) => (
         <Link
           key={href}
           href={href}
           aria-current={active ? 'page' : undefined}
           className={cx(
-            'max-w-56 shrink-0 truncate rounded-md px-3 py-2 text-small font-medium',
+            'flex max-w-56 shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-small font-medium',
             'focus-visible:outline-2 focus-visible:outline-focus',
             active ? 'bg-brand-subtle text-brand' : 'text-secondary hover:bg-subtle',
           )}
         >
-          {label}
+          <span className="truncate">{label}</span>
+          {count ? (
+            <span className="rounded-full bg-accent px-1.5 text-caption text-on-accent">
+              {count > 99 ? '99+' : count}
+              <span className="sr-only"> non lue{count > 1 ? 's' : ''}</span>
+            </span>
+          ) : null}
         </Link>
       ))}
     </nav>

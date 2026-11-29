@@ -44,6 +44,10 @@ export async function renderWithUser(
         latestRequest: null,
       },
     },
+    'GET /api/v1/notifications': {
+      status: 200,
+      body: { data: [], nextCursor: null, unreadCount: 0 },
+    },
     ...replies,
   });
   render(

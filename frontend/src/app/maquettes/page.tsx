@@ -87,13 +87,13 @@ const existing: { href: string; title: string }[] = [
   { href: '/design-system', title: 'Design system' },
 ];
 
-const assumptions = [
-  'Le locataire paie après l’accord du propriétaire (délai de 12 h), comme dans le parcours de location.',
-  'La caution est payée avec la location, conservée par Dohoun et restituée après l’état des lieux de retour (mode encore à décider).',
-  'Politique d’annulation : gratuite jusqu’à 48 h avant le départ, puis 50 % du prix retenu.',
-  'Commission affichée à 10 % (taux encore à définir) ; aucuns frais côté locataire.',
+const rules = [
+  'Le locataire paie après l’accord du propriétaire, dans les 12 h.',
+  'La caution est payée avec la location, conservée par Dohoun et restituée après l’état des lieux de retour.',
+  'Annulation gratuite jusqu’à 48 h avant le départ, puis 50 % du prix de la location retenu.',
+  'Commission de 10 % au lancement ; aucun frais côté locataire.',
   'Le propriétaire a 24 h pour répondre à une demande.',
-  'Avis publiés en même temps des deux côtés, ou au bout de 14 jours.',
+  'Avis publiés en même temps des deux côtés, ou 14 jours après la fin de la location.',
 ];
 
 export default function MockupsIndex() {
@@ -150,14 +150,15 @@ export default function MockupsIndex() {
         </ul>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-lg bg-accent-subtle p-5">
-        <h2 className="text-h3">Hypothèses à valider</h2>
+      <section className="flex flex-col gap-3 rounded-lg bg-brand-subtle p-5">
+        <h2 className="text-h3">Règles métier validées</h2>
         <p className="text-small text-secondary">
-          Choix faits pour dessiner les écrans, à confirmer avant de coder les phases concernées.
+          Validées le 30 novembre 2026, détaillées dans documentation/RESERVATIONS.md et
+          PAIEMENTS.md.
         </p>
         <ul className="flex list-disc flex-col gap-1 pl-5 text-small">
-          {assumptions.map((assumption) => (
-            <li key={assumption}>{assumption}</li>
+          {rules.map((rule) => (
+            <li key={rule}>{rule}</li>
           ))}
         </ul>
       </section>

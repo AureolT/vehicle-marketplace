@@ -47,7 +47,7 @@ export default function ReviewMockup() {
     <AccountFrame space="renter" active="Mes réservations">
       <PageHeading
         title="Comment s’est passée votre location ?"
-        intro="Votre avis aide les autres locataires. Il sera publié en même temps que celui du propriétaire, ou au bout de 14 jours."
+        intro="Votre avis aide les autres locataires. Il sera publié en même temps que celui du propriétaire, ou 14 jours après la fin de la location."
       />
       <Panel>
         <div className="flex items-center gap-4">

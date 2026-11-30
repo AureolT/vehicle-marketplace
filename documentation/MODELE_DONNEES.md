@@ -228,6 +228,69 @@ erDiagram
 
 Règles et tarifs : [`VEHICULES.md`](VEHICULES.md).
 
+## Réservations (phase 5)
+
+```mermaid
+erDiagram
+    vehicles ||--o{ bookings : "est réservé"
+    users ||--o{ bookings : "loue (locataire)"
+    users |o--o{ bookings : "bénéficiaire (particulier)"
+    agencies |o--o{ bookings : "bénéficiaire (agence)"
+    bookings ||--o{ booking_events : "historique"
+    bookings |o--o| vehicle_unavailabilities : "dates bloquées"
+    bookings {
+        uuid id PK
+        varchar reference UK "DH-XXXXXXXX, lisible"
+        uuid vehicle_id FK
+        uuid renter_id FK
+        uuid owner_user_id FK "particulier, ou"
+        uuid agency_id FK "agence"
+        enum status "PENDING | DECLINED | EXPIRED | ACCEPTED | CONFIRMED | IN_PROGRESS | COMPLETED | CANCELLED"
+        date starts_on
+        date ends_on "compris"
+        smallint days
+        boolean with_driver
+        varchar message "au propriétaire, 500 caractères"
+        int daily_price "prix figé à la demande, FCFA entiers"
+        int base_amount "durée × prix par jour"
+        smallint discount_percent
+        int discount_amount
+        int driver_daily_price
+        int driver_amount
+        int total_amount "prix de la location"
+        int deposit_amount "caution, à part"
+        smallint commission_rate_bps "1000 = 10 %"
+        timestamptz respond_by "24 h ou début du départ"
+        timestamptz pay_by "12 h après l'accord ou début du départ"
+        enum decline_reason
+        enum cancelled_by "RENTER | OWNER"
+        enum cancel_reason
+        int renter_refund_amount "calculés à l'annulation"
+        int retained_amount
+        int retained_commission_amount
+    }
+    booking_events {
+        uuid id PK
+        uuid booking_id FK
+        uuid actor_id FK "vide = système (expiration, refus automatique)"
+        enum from_status
+        enum to_status
+    }
+```
+
+Garanties en base (migration `20261201120000_bookings`) :
+
+- **Dates bloquées** : une réservation `ACCEPTED`, `CONFIRMED` ou `IN_PROGRESS` ne peut pas en chevaucher une
+  autre (`bookings_no_overlap`). Elle inscrit aussi sa période dans `vehicle_unavailabilities` (`booking_id`),
+  dont la contrainte d'exclusion la protège contre les indisponibilités du propriétaire ; la recherche et le
+  calendrier public lisent cette table et excluent donc les dates réservées. Une demande `PENDING` ne bloque rien.
+- **Une demande active par locataire** sur un même véhicule et des dates qui se chevauchent
+  (`bookings_one_request_per_renter`).
+- **Prix figé cohérent** : chaque ligne doit se recalculer exactement (durée, prix de base, réduction,
+  chauffeur, total) ; un seul bénéficiaire ; champs obligatoires selon le statut (accord, refus avec motif,
+  expiration, annulation avec ses montants, motif obligatoire quand le propriétaire annule).
+- **Conservation** : un utilisateur, un véhicule ou une agence qui a des réservations ne peut pas être supprimé.
+
 ## Règles
 
 - **Identifiants** : UUID v7, générés par l'application (uniques et triés dans le temps).
@@ -238,7 +301,8 @@ Règles et tarifs : [`VEHICULES.md`](VEHICULES.md).
   téléphone au format E.164, e-mail normalisé en minuscules, code pays sur deux lettres,
   tentatives positives, expiration postérieure à la création.
 - **Suppression** : supprimer un utilisateur supprime ses rôles et ses sessions. Le journal d'audit
-  est conservé (il ne référence l'acteur que par son identifiant).
+  est conservé (il ne référence l'acteur que par son identifiant). Les réservations sont des pièces
+  financières : elles empêchent la suppression du locataire, du bénéficiaire et du véhicule.
 
 ## Migrations
 

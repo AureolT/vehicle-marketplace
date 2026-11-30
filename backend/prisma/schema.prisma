@@ -73,6 +73,11 @@ model User {
   vehicles              Vehicle[]               @relation("VehicleOwner")
   vehiclesCreated       Vehicle[]               @relation("VehicleCreator")
   unavailabilitiesSet   VehicleUnavailability[]
+  bookingsAsRenter      Booking[]               @relation("BookingRenter")
+  bookingsAsOwner       Booking[]               @relation("BookingOwner")
+  bookingsAnswered      Booking[]               @relation("BookingResponder")
+  bookingsCancelled     Booking[]               @relation("BookingCanceller")
+  bookingEvents         BookingEvent[]
 
   @@map("users")
 }
@@ -104,6 +109,7 @@ model Agency {
   invitations   AgencyInvitation[]
   verifications VerificationRequest[]
   vehicles      Vehicle[]
+  bookings      Booking[]
 
   @@map("agencies")
 }
@@ -421,6 +427,7 @@ model Vehicle {
   photos           VehiclePhoto[]
   unavailabilities VehicleUnavailability[]
   verifications    VerificationRequest[]
+  bookings         Booking[]
 
   @@index([ownerUserId])
   @@index([agencyId])
@@ -477,11 +484,118 @@ model VehicleUnavailability {
   endsOn      DateTime @map("ends_on") @db.Date
   note        String?  @db.VarChar(200)
   createdById String?  @map("created_by_id") @db.Uuid
+  bookingId   String?  @unique @map("booking_id") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  vehicle   Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
-  createdBy User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  createdBy User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   @@index([vehicleId, startsOn])
   @@map("vehicle_unavailabilities")
+}
+
+enum BookingStatus {
+  PENDING
+  DECLINED
+  EXPIRED
+  ACCEPTED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum BookingParty {
+  RENTER
+  OWNER
+}
+
+enum BookingDeclineReason {
+  VEHICLE_UNAVAILABLE
+  RENTER_PROFILE
+  OTHER
+}
+
+enum BookingCancelReason {
+  PLANS_CHANGED
+  FOUND_OTHER_VEHICLE
+  OWNER_PROBLEM
+  VEHICLE_UNAVAILABLE
+  BREAKDOWN_OR_ACCIDENT
+  OTHER
+}
+
+model Booking {
+  id                       String                @id @default(uuid(7)) @db.Uuid
+  reference                String                @unique @db.VarChar(12)
+  vehicleId                String                @map("vehicle_id") @db.Uuid
+  renterId                 String                @map("renter_id") @db.Uuid
+  ownerUserId              String?               @map("owner_user_id") @db.Uuid
+  agencyId                 String?               @map("agency_id") @db.Uuid
+  status                   BookingStatus         @default(PENDING)
+  startsOn                 DateTime              @map("starts_on") @db.Date
+  endsOn                   DateTime              @map("ends_on") @db.Date
+  days                     Int                   @db.SmallInt
+  withDriver               Boolean               @map("with_driver")
+  message                  String?               @db.VarChar(500)
+  currency                 String                @default("XOF") @db.Char(3)
+  dailyPrice               Int                   @map("daily_price")
+  baseAmount               Int                   @map("base_amount")
+  discountPercent          Int                   @default(0) @map("discount_percent") @db.SmallInt
+  discountAmount           Int                   @default(0) @map("discount_amount")
+  driverDailyPrice         Int?                  @map("driver_daily_price")
+  driverAmount             Int                   @default(0) @map("driver_amount")
+  totalAmount              Int                   @map("total_amount")
+  depositAmount            Int                   @map("deposit_amount")
+  commissionRateBps        Int                   @map("commission_rate_bps") @db.SmallInt
+  respondBy                DateTime              @map("respond_by") @db.Timestamptz(3)
+  respondedAt              DateTime?             @map("responded_at") @db.Timestamptz(3)
+  respondedById            String?               @map("responded_by_id") @db.Uuid
+  payBy                    DateTime?             @map("pay_by") @db.Timestamptz(3)
+  declineReason            BookingDeclineReason? @map("decline_reason")
+  declineComment           String?               @map("decline_comment") @db.VarChar(300)
+  expiredAt                DateTime?             @map("expired_at") @db.Timestamptz(3)
+  cancelledAt              DateTime?             @map("cancelled_at") @db.Timestamptz(3)
+  cancelledBy              BookingParty?         @map("cancelled_by")
+  cancelledById            String?               @map("cancelled_by_id") @db.Uuid
+  cancelReason             BookingCancelReason?  @map("cancel_reason")
+  cancelComment            String?               @map("cancel_comment") @db.VarChar(300)
+  renterRefundAmount       Int?                  @map("renter_refund_amount")
+  retainedAmount           Int?                  @map("retained_amount")
+  retainedCommissionAmount Int?                  @map("retained_commission_amount")
+  createdAt                DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  vehicle         Vehicle                @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  renter          User                   @relation("BookingRenter", fields: [renterId], references: [id], onDelete: Restrict)
+  ownerUser       User?                  @relation("BookingOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  agency          Agency?                @relation(fields: [agencyId], references: [id], onDelete: Restrict)
+  respondedBy     User?                  @relation("BookingResponder", fields: [respondedById], references: [id], onDelete: SetNull)
+  cancelledByUser User?                  @relation("BookingCanceller", fields: [cancelledById], references: [id], onDelete: SetNull)
+  blockedPeriod   VehicleUnavailability?
+  events          BookingEvent[]
+
+  @@index([renterId, createdAt])
+  @@index([vehicleId, startsOn])
+  @@index([ownerUserId, status])
+  @@index([agencyId, status])
+  @@index([status, respondBy])
+  @@index([status, payBy])
+  @@map("bookings")
+}
+
+model BookingEvent {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  bookingId  String         @map("booking_id") @db.Uuid
+  actorId    String?        @map("actor_id") @db.Uuid
+  fromStatus BookingStatus? @map("from_status")
+  toStatus   BookingStatus  @map("to_status")
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  actor   User?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId, createdAt])
+  @@map("booking_events")
 }

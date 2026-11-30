@@ -1,0 +1,31 @@
+import type { Prisma } from '../generated/prisma/client.js';
+import { CALENDAR_POLICY } from '../vehicles/rental-calendar.js';
+
+export const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' });
+
+export const deadlineFormat = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: CALENDAR_POLICY.timeZone,
+});
+
+export const period = (booking: { startsOn: Date; endsOn: Date }) =>
+  `du ${dateFormat.format(booking.startsOn)} au ${dateFormat.format(booking.endsOn)}`;
+
+export const shortName = (person: { firstName: string; lastName: string }) =>
+  `${person.firstName} ${person.lastName.charAt(0).toUpperCase()}.`;
+
+// Personnes prévenues côté loueur : le propriétaire particulier, ou le titulaire et les gérants de l'agence.
+export async function bookingManagers(
+  tx: Prisma.TransactionClient,
+  booking: { ownerUserId: string | null; agencyId: string | null },
+): Promise<string[]> {
+  if (booking.ownerUserId) return [booking.ownerUserId];
+  const members = await tx.agencyMember.findMany({
+    where: { agencyId: booking.agencyId!, role: { in: ['OWNER', 'MANAGER'] } },
+    select: { userId: true },
+  });
+  return [...new Set(members.map((member) => member.userId))];
+}

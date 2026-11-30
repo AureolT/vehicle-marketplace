@@ -95,7 +95,8 @@ Détails : [`frontend/README.md`](frontend/README.md).
 
 `pnpm test:browser` compile l'API et une version du site réservée aux tests (`frontend/.next-e2e`),
 les démarre sur les ports **4100** et **3100** (le site de développement sur 3000 et 4000 n'est pas touché),
-vide la base `vehicle_marketplace_test` et Redis (base 1), puis rejoue les parcours dans Chromium.
+vide la base de test de `backend/.env.test` (nom finissant par `_test`) et sa base Redis
+(1 ou 3), puis rejoue les parcours dans Chromium.
 Les SMS et e-mails sont écrits dans `e2e/.outbox/` (fournisseurs `outbox`, acceptés seulement avec
 `NODE_ENV=test`). Prérequis : Docker démarré, `backend/.env.test` présent, et une fois
 `pnpm --filter e2e exec playwright install chromium`.

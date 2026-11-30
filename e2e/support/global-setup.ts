@@ -43,7 +43,9 @@ export default async function globalSetup(): Promise<void> {
   const redis = new Redis(env.REDIS_URL, { lazyConnect: true });
   await redis.connect();
   try {
-    if (redis.options.db !== 1) throw new Error('Redis de test attendu sur la base 1.');
+    if (![1, 3].includes(redis.options.db ?? 0)) {
+      throw new Error('Redis de test attendu sur la base 1 ou 3.');
+    }
     await redis.flushdb();
   } finally {
     redis.disconnect();

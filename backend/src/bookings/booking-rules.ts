@@ -34,6 +34,15 @@ export function responseDeadline(now: Date, departure: Date): Date {
   return deadline < departure ? deadline : departure;
 }
 
+export function paymentDeadline(now: Date, departure: Date): Date {
+  const deadline = new Date(now.getTime() + BOOKING_POLICY.paymentHours * HOUR_MS);
+  return deadline < departure ? deadline : departure;
+}
+
+// Commission en francs CFA entiers, arrondie à l'unité inférieure (taux en points de base : 1000 = 10 %).
+export const commissionOf = (amount: number, rateBps: number) =>
+  Math.floor((amount * rateBps) / 10_000);
+
 export function newBookingReference(): string {
   let code = '';
   for (let i = 0; i < 8; i++) code += REFERENCE_ALPHABET[randomInt(REFERENCE_ALPHABET.length)];

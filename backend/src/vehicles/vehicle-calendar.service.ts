@@ -18,6 +18,7 @@ export const toUnavailabilityDto = (period: VehicleUnavailability) => ({
   startsOn: toDateOnly(period.startsOn),
   endsOn: toDateOnly(period.endsOn),
   note: period.note,
+  bookingId: period.bookingId,
   createdAt: period.createdAt,
 });
 
@@ -70,9 +71,18 @@ export class VehicleCalendarService {
   async remove(user: AuthenticatedUser, vehicleId: string, periodId: string): Promise<void> {
     await this.access.requireManager(vehicleId, user.id, { mutation: true });
     const { count } = await this.prisma.vehicleUnavailability.deleteMany({
+      where: { id: periodId, vehicleId, bookingId: null },
+    });
+    if (count > 0) return;
+    const reserved = await this.prisma.vehicleUnavailability.count({
       where: { id: periodId, vehicleId },
     });
-    if (count === 0) throw new NotFoundException('Période introuvable.');
+    if (reserved > 0) {
+      throw new ConflictException(
+        'Ces dates sont réservées : annulez la réservation pour les libérer.',
+      );
+    }
+    throw new NotFoundException('Période introuvable.');
   }
 
   // Vue publique d'une annonce publiée : seules les dates bloquées sont montrées, jamais leur motif.

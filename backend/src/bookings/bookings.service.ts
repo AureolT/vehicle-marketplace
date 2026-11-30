@@ -58,8 +58,8 @@ const ONE_REQUEST_PER_RENTER = 'bookings_one_request_per_renter';
 const REFERENCE_ATTEMPTS = 3;
 
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
-const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' });
-const deadlineFormat = new Intl.DateTimeFormat('fr-FR', {
+export const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' });
+export const deadlineFormat = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
   month: 'long',
   hour: 'numeric',
@@ -143,7 +143,7 @@ export const toRenterBookingDto = (booking: BookingRow) => {
   };
 };
 
-function violates(error: unknown, constraint: string): boolean {
+export function violates(error: unknown, constraint: string): boolean {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     return (
       JSON.stringify(error.meta ?? {}).includes(constraint) || error.message.includes(constraint)

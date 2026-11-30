@@ -1071,7 +1071,7 @@ export interface paths {
         post?: never;
         /**
          * Débloquer une période
-         * @description Réservé au propriétaire du véhicule, ou au titulaire et au gérant de l’agence (404 pour toute autre personne, 403 si l’agence est suspendue).
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et au gérant de l’agence (404 pour toute autre personne, 403 si l’agence est suspendue). 409 si la période appartient à une réservation : il faut annuler la réservation.
          */
         delete: operations["VehicleCalendarController_remove_v1"];
         options?: never;
@@ -1407,6 +1407,90 @@ export interface paths {
         get: operations["BookingsController_findMine_v1"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les demandes reçues
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et aux gérants de l’agence (404 pour toute autre personne, y compris un chauffeur). Véhicules du compte et de ses agences ; avec `agencyId`, une seule agence (404 si le compte n’en est ni titulaire ni gérant). 20 par page.
+         */
+        get: operations["ReceivedBookingsController_list_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/received/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulter une demande reçue
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et aux gérants de l’agence (404 pour toute autre personne, y compris un chauffeur). Locataire (vérifications, ancienneté, locations terminées), prix, commission et montant versé au départ.
+         */
+        get: operations["ReceivedBookingsController_detail_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/received/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accepter une demande
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et aux gérants de l’agence (404 pour toute autre personne, y compris un chauffeur). 403 si l’agence est suspendue.
+         *
+         *     Bloque les dates, ouvre au locataire un délai de paiement de 12 h (jamais au-delà du départ) et refuse automatiquement les autres demandes en attente qui chevauchent ces dates (motif « Véhicule indisponible »). Locataires prévenus dans l’application et par e-mail.
+         *
+         *     409 : demande expirée, retirée ou déjà traitée ; annonce plus en ligne ; dates déjà prises (`BOOKING_DATES_UNAVAILABLE`).
+         */
+        post: operations["ReceivedBookingsController_accept_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/received/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refuser une demande
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et aux gérants de l’agence (404 pour toute autre personne, y compris un chauffeur). 403 si l’agence est suspendue. Motif obligatoire, commentaire facultatif (jamais montré au locataire pour RENTER_PROFILE). 409 : demande expirée, retirée ou déjà traitée.
+         */
+        post: operations["ReceivedBookingsController_decline_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1900,10 +1984,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance ; BOOKING_REQUESTED : nouvelle demande de réservation à traiter
+             * @description VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance ; BOOKING_REQUESTED : nouvelle demande de réservation à traiter ; BOOKING_ACCEPTED : demande acceptée, paiement attendu ; BOOKING_DECLINED : demande refusée
              * @enum {string}
              */
-            type: "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VEHICLE_DOCUMENT_EXPIRING" | "VEHICLE_SUSPENDED" | "BOOKING_REQUESTED";
+            type: "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VEHICLE_DOCUMENT_EXPIRING" | "VEHICLE_SUSPENDED" | "BOOKING_REQUESTED" | "BOOKING_ACCEPTED" | "BOOKING_DECLINED";
             /** @example Pièce d’identité vérifiée */
             title: string;
             body: string;
@@ -2252,6 +2336,11 @@ export interface components {
             /** Format: date */
             endsOn: string;
             note: string | null;
+            /**
+             * Format: uuid
+             * @description Réservation acceptée qui bloque ces dates ; null pour une période saisie à la main
+             */
+            bookingId: string | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -2866,6 +2955,122 @@ export interface components {
              */
             nextCursor: string | null;
         };
+        ReceivedBookingPage: {
+            data: components["schemas"]["ReceivedBookingSummary"][];
+            page: number;
+            pageSize: number;
+            total: number;
+        };
+        ReceivedBookingSummary: {
+            /** Format: uuid */
+            id: string;
+            /** @example DH-7K3M9QX2 */
+            reference: string;
+            status: components["schemas"]["BookingStatus"];
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                make: string;
+                model: string;
+                year: number;
+            };
+            agency: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            days: number;
+            withDriver: boolean;
+            /** @description Prix de la location, figé à la demande */
+            totalAmount: number;
+            /** Format: date-time */
+            respondBy: string;
+            /** Format: date-time */
+            payBy: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            renter: {
+                firstName: string;
+                lastName: string;
+            };
+        };
+        /** @description Demande vue par le propriétaire ou l’agence. Le téléphone du locataire n’est montré qu’après le paiement. */
+        ReceivedBooking: {
+            /** Format: uuid */
+            id: string;
+            /** @example DH-7K3M9QX2 */
+            reference: string;
+            status: components["schemas"]["BookingStatus"];
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                make: string;
+                model: string;
+                year: number;
+            };
+            agency: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            days: number;
+            withDriver: boolean;
+            /** @description Prix de la location, figé à la demande */
+            totalAmount: number;
+            /** Format: date-time */
+            respondBy: string;
+            /** Format: date-time */
+            payBy: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            renter: {
+                firstName: string;
+                lastName: string;
+                /** Format: date-time */
+                memberSince: string;
+                phoneVerified: boolean;
+                identityVerified: boolean;
+                driverLicenseVerified: boolean;
+                completedRentals: number;
+            };
+            message: string | null;
+            price: {
+                currency: string;
+                dailyPrice: number;
+                baseAmount: number;
+                discountPercent: number;
+                discountAmount: number;
+                driverDailyPrice: number | null;
+                driverAmount: number;
+                totalAmount: number;
+                /** @description Caution, conservée par la plateforme */
+                depositAmount: number;
+                /** @description Taux de commission (1000 = 10 %) */
+                commissionRateBps: number;
+                commissionAmount: number;
+                /** @description Versé au départ de la location : prix de la location moins la commission */
+                payoutAmount: number;
+            };
+            /** Format: date-time */
+            respondedAt: string | null;
+            declineReason: components["schemas"]["BookingDeclineReason"] | null;
+            declineComment: string | null;
+            /** @description Pour une demande en attente : true si les dates sont toujours libres ; null sinon */
+            available: boolean | null;
+        };
+        /**
+         * @description VEHICLE_UNAVAILABLE : véhicule indisponible ; RENTER_PROFILE : profil du locataire non adapté (le commentaire n’est pas montré au locataire) ; OTHER : autre motif
+         * @enum {string}
+         */
+        BookingDeclineReason: "VEHICLE_UNAVAILABLE" | "RENTER_PROFILE" | "OTHER";
         /**
          * @example {
          *       "status": "ok",
@@ -6106,6 +6311,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     VehicleCalendarController_availability_v1: {
@@ -7059,6 +7273,253 @@ export interface operations {
             };
             /** @description Ressource introuvable */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReceivedBookingsController_list_v1: {
+        parameters: {
+            query?: {
+                /** @description Filtrer par statut. PENDING : triées par échéance de réponse, la plus proche d’abord */
+                status?: components["schemas"]["BookingStatus"];
+                /** @description Seulement les véhicules de cette agence */
+                agencyId?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page de demandes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivedBookingPage"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReceivedBookingsController_detail_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la demande */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Demande */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivedBooking"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReceivedBookingsController_accept_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la demande */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Demande acceptée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivedBooking"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReceivedBookingsController_decline_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la demande */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: components["schemas"]["BookingDeclineReason"];
+                    /** @example Le véhicule part en révision ces jours-là. */
+                    comment?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Demande refusée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivedBooking"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

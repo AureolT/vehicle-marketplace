@@ -1,0 +1,3 @@
+-- AlterEnum
+ALTER TYPE "NotificationType" ADD VALUE 'BOOKING_ACCEPTED';
+ALTER TYPE "NotificationType" ADD VALUE 'BOOKING_DECLINED';

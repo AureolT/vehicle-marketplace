@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-30 (tâche 5.2 — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-11-30 (tâche 5.3 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -241,6 +241,12 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   en attente au plus. Le propriétaire, ou le titulaire et les gérants de l’agence, sont prévenus dans
   l’application et par e-mail, avec 24 h pour répondre. Le locataire retrouve ses réservations ; la fiche
   publique indique si les dates sont libres. 13 tests de bout en bout. Écrans en tâche 5.7.
+- **5.3 — Réponse du propriétaire ou de l’agence (API)** ✅ : le propriétaire, ou le titulaire et les gérants de
+  l’agence, voient leurs demandes (les plus urgentes d’abord), le profil vérifié du locataire, la commission et
+  le montant qui leur sera versé. Accepter bloque les dates, laisse 12 h au locataire pour payer et refuse
+  automatiquement les autres demandes sur ces dates ; deux acceptations simultanées ne peuvent pas réussir
+  toutes les deux. Refuser exige un motif. Le locataire est prévenu dans l’application et par e-mail.
+  9 tests de bout en bout. Écrans en tâche 5.8.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

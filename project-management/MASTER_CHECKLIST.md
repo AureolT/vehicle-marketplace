@@ -360,6 +360,8 @@ dans le navigateur à l'envoi pour économiser les données.
 | 4.6 | feature/frontend-public-pages | test(e2e): guest finds a listing and prices their dates |
 | 4.6 | feature/frontend-public-pages | docs: public search and listing screens |
 | 4.6 | develop | Merge pull request #49 (feature/frontend-public-pages → develop) |
+| 4.6 | feature/frontend-remove-public-mockups | chore(frontend): remove home, search and vehicle mockups now built as real pages |
+| 4.6 | develop | Merge pull request #50 (feature/frontend-remove-public-mockups → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

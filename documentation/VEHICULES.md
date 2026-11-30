@@ -67,7 +67,7 @@ La location se fait **à la journée**. Les dates sont des jours du pays (heure 
 **Indisponibilités** : le propriétaire, ou le titulaire et le gérant de l'agence, bloquent des périodes (jours
 entiers, bornes comprises, à partir d'aujourd'hui, 366 jours au plus), avec une note privée facultative. Deux
 périodes d'un même véhicule ne peuvent pas se chevaucher : la base le garantit (contrainte d'exclusion sur
-les intervalles de dates, extension PostgreSQL `btree_gist`). Les réservations (phase 5) bloqueront les dates
+les intervalles de dates, extension PostgreSQL `btree_gist`). Les réservations acceptées (phase 5) bloqueront les dates
 de la même façon.
 
 | Route | Qui | Rôle |

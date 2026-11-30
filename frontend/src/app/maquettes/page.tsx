@@ -10,11 +10,8 @@ type Screen = { href: string; title: string; phase: string };
 const groups: { title: string; description: string; screens: Screen[] }[] = [
   {
     title: 'Trouver un véhicule',
-    description: 'Visiteur ou locataire, sur mobile d’abord.',
+    description: 'Accueil, recherche et fiche sont devenus de vraies pages (voir plus bas).',
     screens: [
-      { href: '/maquettes/accueil', title: 'Accueil et recherche', phase: '4' },
-      { href: '/maquettes/recherche', title: 'Résultats et filtres', phase: '4' },
-      { href: '/maquettes/vehicule', title: 'Fiche véhicule', phase: '4' },
       {
         href: '/maquettes/proprietaire-public',
         title: 'Profil public du propriétaire',
@@ -94,7 +91,8 @@ const groups: { title: string; description: string; screens: Screen[] }[] = [
 ];
 
 const existing: { href: string; title: string }[] = [
-  { href: '/', title: 'Page d’accueil actuelle' },
+  { href: '/', title: 'Accueil et recherche' },
+  { href: '/recherche?ville=cotonou', title: 'Résultats et fiches d’annonce' },
   { href: '/inscription', title: 'Inscription' },
   { href: '/connexion', title: 'Connexion' },
   { href: '/mot-de-passe-oublie', title: 'Mot de passe oublié' },

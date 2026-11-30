@@ -15,6 +15,7 @@ import { type AuthenticatedRequest, CurrentUser } from '../auth/auth.decorators.
 import type { AuthenticatedUser } from '../auth/session.service.js';
 import { ApiErrorResponses } from '../common/http/api-error-responses.decorator.js';
 import { idParamSchema } from '../vehicles/vehicle-photos.schemas.js';
+import { type OwnerCancel, ownerCancelSchema } from './bookings.schemas.js';
 import {
   type DeclineBooking,
   declineBookingSchema,
@@ -103,5 +104,23 @@ export class ReceivedBookingsController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.received.decline(user, id, body, contextOf(request));
+  }
+
+  @Post(':id/cancel')
+  @HttpCode(HttpStatus.OK)
+  @BookingIdParam()
+  @ApiOperation({
+    summary: 'Annuler une réservation acceptée ou payée',
+    description: `${MANAGERS} 403 si l’agence est suspendue. Motif obligatoire, commentaire interne facultatif. Le locataire est remboursé en totalité et prévenu, les dates sont libérées ; aucune pénalité, mais l’annulation est tracée. 409 : demande encore en attente (à refuser), réservation plus active ou départ passé.`,
+  })
+  @ApiOkResponse({ description: 'Réservation annulée', standardSchema: receivedBookingSchema })
+  @ApiErrorResponses(400, 401, 403, 404, 409)
+  cancel(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Body({ schema: ownerCancelSchema }) body: OwnerCancel,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.received.cancel(user, id, body, contextOf(request));
   }
 }

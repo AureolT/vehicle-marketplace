@@ -6,6 +6,7 @@ export const BOOKING_POLICY = {
   paymentHours: 12,
   maxPendingPerRenter: 5,
   messageMaxLength: 500,
+  freeCancellationHours: 48,
 } as const;
 
 const HOUR_MS = 3600 * 1000;
@@ -42,6 +43,43 @@ export function paymentDeadline(now: Date, departure: Date): Date {
 // Commission en francs CFA entiers, arrondie à l'unité inférieure (taux en points de base : 1000 = 10 %).
 export const commissionOf = (amount: number, rateBps: number) =>
   Math.floor((amount * rateBps) / 10_000);
+
+export interface CancellationAmounts {
+  late: boolean;
+  renterRefundAmount: number;
+  retainedAmount: number;
+  retainedCommissionAmount: number;
+}
+
+// Politique d'annulation (PAIEMENTS.md). Rien n'est payé avant la confirmation. Une fois payée : tout est
+// rendu si le propriétaire annule ou si le locataire annule au moins 48 h avant le départ ; sinon 50 % du
+// prix de la location sont retenus (arrondis en faveur du locataire), la caution est toujours rendue, et
+// le bénéficiaire reçoit la part retenue moins la commission habituelle.
+export function cancellationAmounts(
+  booking: {
+    status: 'PENDING' | 'ACCEPTED' | 'CONFIRMED';
+    totalAmount: number;
+    depositAmount: number;
+    commissionRateBps: number;
+  },
+  by: 'RENTER' | 'OWNER',
+  departure: Date,
+  now: Date,
+): CancellationAmounts {
+  const late =
+    by === 'RENTER' &&
+    departure.getTime() - now.getTime() < BOOKING_POLICY.freeCancellationHours * HOUR_MS;
+  if (booking.status !== 'CONFIRMED') {
+    return { late, renterRefundAmount: 0, retainedAmount: 0, retainedCommissionAmount: 0 };
+  }
+  const retainedAmount = late ? Math.floor(booking.totalAmount / 2) : 0;
+  return {
+    late,
+    renterRefundAmount: booking.totalAmount + booking.depositAmount - retainedAmount,
+    retainedAmount,
+    retainedCommissionAmount: commissionOf(retainedAmount, booking.commissionRateBps),
+  };
+}
 
 export function newBookingReference(): string {
   let code = '';

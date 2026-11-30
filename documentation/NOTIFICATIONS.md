@@ -52,3 +52,5 @@ file `booking-expirations`, voir [`RESERVATIONS.md`](RESERVATIONS.md)).
 | Demande refusée, à la main ou parce qu'une autre demande a été acceptée sur ces dates | Le locataire | « Demande refusée » (motif ; commentaire du propriétaire sauf pour « profil du locataire non adapté ») |
 | Demande sans réponse dans le délai | Le locataire, et le propriétaire ou le titulaire et les gérants | « Demande expirée » |
 | Réservation acceptée non payée dans le délai | Le locataire, et le propriétaire ou le titulaire et les gérants | « Réservation expirée » (dates libérées) |
+| Annulation par le locataire | Le propriétaire, ou le titulaire et les gérants ; le locataire (confirmation) | « Demande retirée » ou « Réservation annulée » (part versée en cas d’annulation tardive) ; « Annulation confirmée » (montant remboursé) |
+| Annulation par le propriétaire ou l’agence | Le locataire ; les autres gérants | « Réservation annulée par le loueur » (motif, remboursement total) ; « Réservation annulée » |

@@ -63,7 +63,7 @@ Les 50 % retenus sur une annulation tardive sont **versés au bénéficiaire (pr
 la commission habituelle de 10 %**, comme pour une location effectuée (décision du 30 novembre 2026).
 Exemple : prix de la location 157 500 FCFA → 78 750 FCFA retenus → 7 875 FCFA de commission → 70 875 FCFA
 versés au bénéficiaire. Comme les autres versements, il est idempotent et tracé dans le journal d'audit ;
-son déclencheur est fixé avec le module réservations.
+les montants sont calculés et enregistrés à l’annulation (tâche 5.5), le versement part avec le module Paiements.
 
 ## Après le départ
 

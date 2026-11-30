@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import {
   ApiCookieAuth,
   ApiCreatedResponse,
@@ -21,7 +31,10 @@ import {
   type BookingListQuery,
   bookingPageSchema,
   bookingSchema,
+  cancellationPreviewSchema,
   createBookingSchema,
+  type RenterCancel,
+  renterCancelSchema,
   type CreateBooking,
 } from './bookings.schemas.js';
 import { BookingsService } from './bookings.service.js';
@@ -97,5 +110,40 @@ export class BookingsController {
     @Param('id', { schema: idParamSchema }) id: string,
   ) {
     return this.bookings.findMine(user.id, id);
+  }
+
+  @Get('mine/:id/cancellation')
+  @ApiParam({ name: 'id', description: 'Identifiant de la réservation', format: 'uuid' })
+  @ApiOperation({
+    summary: 'Voir ce que donnerait une annulation',
+    description:
+      'Réservée au locataire. Montants si l’annulation avait lieu maintenant : tout est rendu jusqu’à 48 h avant le départ (minuit, heure du Bénin, le premier jour) ; ensuite 50 % du prix de la location sont retenus, la caution est toujours rendue. Avant le paiement, rien n’est à rembourser.',
+  })
+  @ApiOkResponse({ description: 'Aperçu', standardSchema: cancellationPreviewSchema })
+  @ApiErrorResponses(400, 401, 404)
+  cancellationPreview(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', { schema: idParamSchema }) id: string,
+  ) {
+    return this.bookings.cancellationPreview(user.id, id);
+  }
+
+  @Post('mine/:id/cancel')
+  @HttpCode(HttpStatus.OK)
+  @ApiParam({ name: 'id', description: 'Identifiant de la réservation', format: 'uuid' })
+  @ApiOperation({
+    summary: 'Annuler ma réservation',
+    description:
+      'Réservée au locataire. Retire une demande en attente, ou annule une réservation acceptée ou payée, avant le départ. Les dates sont libérées, le loueur est prévenu ; les montants suivent la politique d’annulation (voir l’aperçu). Raison facultative. 409 si la réservation n’est plus active ou si le départ est passé.',
+  })
+  @ApiOkResponse({ description: 'Réservation annulée', standardSchema: bookingSchema })
+  @ApiErrorResponses(400, 401, 404, 409)
+  cancel(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Body({ schema: renterCancelSchema }) body: RenterCancel,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.bookings.cancel(user, id, body, contextOf(request));
   }
 }

@@ -2,7 +2,7 @@
 
 Règles métier validées le 30 novembre 2026, à appliquer en phase 5 (réservations) et en phase 8 (avis).
 Côté API : demande (tâche 5.2), réponse du propriétaire ou de l'agence (tâche 5.3) et expirations
-automatiques (tâche 5.4) ; annulation et écrans suivent. Les écrans sont dessinés sur `/maquettes` (en développement).
+automatiques (tâche 5.4), annulation (tâche 5.5) ; les écrans suivent. Les écrans sont dessinés sur `/maquettes` (en développement).
 Les montants, la caution et l'annulation sont décrits dans [`PAIEMENTS.md`](PAIEMENTS.md).
 
 ## Déroulé d'une réservation
@@ -73,6 +73,9 @@ Décisions du 30 novembre 2026 pour la phase 5 :
 | `GET /api/v1/bookings/received/{id}` | Propriétaire, titulaire ou gérant | Locataire (vérifications, ancienneté, locations terminées), prix, commission, montant versé au départ |
 | `POST /api/v1/bookings/received/{id}/accept` | Propriétaire, titulaire ou gérant | Accepter |
 | `POST /api/v1/bookings/received/{id}/decline` | Propriétaire, titulaire ou gérant | Refuser avec un motif |
+| `GET /api/v1/bookings/mine/{id}/cancellation` | Locataire de la réservation | Ce que donnerait une annulation maintenant |
+| `POST /api/v1/bookings/mine/{id}/cancel` | Locataire de la réservation | Retirer une demande ou annuler, raison facultative |
+| `POST /api/v1/bookings/received/{id}/cancel` | Propriétaire, titulaire ou gérant | Annuler une réservation acceptée ou payée, motif obligatoire |
 
 Envoi d'une demande (`POST /bookings`) :
 
@@ -127,6 +130,26 @@ Réponse du propriétaire ou de l'agence :
   comptent plus dans sa limite de 5 ni dans la règle « une demande par véhicule et par dates ».
 - En phase 6, le paiement ne sera accepté que si `payBy` n'est pas dépassé, avec le même changement d'état
   conditionnel : un paiement et une expiration simultanés ne peuvent pas aboutir tous les deux.
+
+## Annulation
+
+| Qui | Statuts | Montants enregistrés |
+| --- | --- | --- |
+| Locataire | `PENDING` (retrait), `ACCEPTED`, `CONFIRMED` | Rien avant le paiement ; une fois payée : tout est rendu jusqu'à 48 h avant le départ, ensuite 50 % du prix retenus (au franc inférieur, en faveur du locataire), caution toujours rendue |
+| Propriétaire, titulaire ou gérant | `ACCEPTED`, `CONFIRMED` (une demande en attente se refuse) | Remboursement total ; motif obligatoire ; aucune pénalité, annulation tracée |
+
+- **Avant le départ seulement** (minuit, heure du Bénin, le premier jour) ; ensuite 409 : un problème relève d'un
+  litige (phase 9). Une réservation refusée, expirée, déjà annulée, en cours ou terminée renvoie 409.
+- `GET /bookings/mine/{id}/cancellation` montre au locataire ce que donnerait l'annulation maintenant (montants,
+  date limite sans frais, raison si elle est impossible).
+- La réservation est verrouillée le temps de l'annulation : un double envoi ne produit qu'une annulation. Un accord
+  et un retrait simultanés finissent toujours en réservation annulée, dates libres.
+- Les montants (`renter_refund_amount`, `retained_amount`, `retained_commission_amount`) sont calculés et
+  enregistrés à l'annulation ; le remboursement et le versement de la part retenue sont exécutés par le module
+  Paiements (phase 6), une seule fois par réservation.
+- Les dates sont libérées ; l'autre partie est prévenue (et les autres gérants quand l'agence annule), le
+  locataire reçoit une confirmation avec le montant remboursé. Le commentaire reste interne.
+- Journal d'audit `booking.cancelled` : auteur, statut d'origine, motif, montants.
 
 ## Avis
 

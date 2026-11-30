@@ -29,6 +29,7 @@ import {
 import { PricingError, quote } from '../vehicles/pricing.js';
 import { rentalDays, rentalWindowProblem, toDateOnly } from '../vehicles/rental-calendar.js';
 import { VerificationService } from '../verification/verification.service.js';
+import { BookingCancellationService, toCancellationDto } from './booking-cancellation.service.js';
 import { BookingExpiryScheduler } from './booking-expiry.scheduler.js';
 import { BookingExpiryService } from './booking-expiry.service.js';
 import { bookingManagers, deadlineFormat, period, shortName } from './booking-messages.js';
@@ -42,6 +43,7 @@ import type {
   BookingEligibilityQuery,
   BookingListQuery,
   CreateBooking,
+  RenterCancel,
 } from './bookings.schemas.js';
 
 type Requirement = 'PHONE' | 'IDENTITY' | 'DRIVER_LICENSE';
@@ -129,6 +131,7 @@ export const toRenterBookingDto = (booking: BookingRow) => {
     payBy: booking.payBy,
     declineReason: booking.declineReason,
     declineComment: booking.declineReason === 'RENTER_PROFILE' ? null : booking.declineComment,
+    cancellation: toCancellationDto(booking),
     createdAt: booking.createdAt,
   };
 };
@@ -159,6 +162,7 @@ export class BookingsService {
     private readonly audit: AuditService,
     private readonly expiries: BookingExpiryService,
     private readonly expiryScheduler: BookingExpiryScheduler,
+    private readonly cancellations: BookingCancellationService,
     config: ConfigService<Env, true>,
   ) {
     this.commissionRateBps = config.get('BOOKING_COMMISSION_RATE_BPS', { infer: true });
@@ -297,12 +301,34 @@ export class BookingsService {
   }
 
   async findMine(userId: string, bookingId: string) {
+    return toRenterBookingDto(await this.mine(userId, bookingId));
+  }
+
+  async cancellationPreview(userId: string, bookingId: string) {
+    return this.cancellations.preview(await this.mine(userId, bookingId), 'RENTER');
+  }
+
+  async cancel(
+    user: AuthenticatedUser,
+    bookingId: string,
+    input: RenterCancel,
+    context: RequestContext,
+  ) {
+    await this.mine(user.id, bookingId);
+    await this.cancellations.cancel(
+      { bookingId, by: 'RENTER', actorId: user.id, reason: input.reason, comment: input.comment },
+      context,
+    );
+    return this.findMine(user.id, bookingId);
+  }
+
+  private async mine(userId: string, bookingId: string) {
     const booking = await this.prisma.booking.findFirst({
       where: { id: bookingId, renterId: userId },
       include: bookingInclude,
     });
     if (!booking) throw new NotFoundException('Réservation introuvable.');
-    return toRenterBookingDto(booking);
+    return booking;
   }
 
   private async managesVehicle(

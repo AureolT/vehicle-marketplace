@@ -333,6 +333,7 @@ enum NotificationType {
   BOOKING_ACCEPTED
   BOOKING_DECLINED
   BOOKING_EXPIRED
+  BOOKING_CANCELLED
 }
 
 model Notification {

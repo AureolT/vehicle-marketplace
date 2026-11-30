@@ -59,7 +59,11 @@ Politique d'annulation :
 | Annulation par le locataire **moins de 48 h avant le départ**      | Caution et 50 % du prix de la location |
 | Annulation par le propriétaire ou l'agence, ou véhicule non fourni | Totalité (prix et caution)             |
 
-La répartition des 50 % retenus (part du bénéficiaire, commission) est à préciser en phase Réservations.
+Les 50 % retenus sur une annulation tardive sont **versés au bénéficiaire (propriétaire ou agence), moins
+la commission habituelle de 10 %**, comme pour une location effectuée (décision du 30 novembre 2026).
+Exemple : prix de la location 157 500 FCFA → 78 750 FCFA retenus → 7 875 FCFA de commission → 70 875 FCFA
+versés au bénéficiaire. Comme les autres versements, il est idempotent et tracé dans le journal d'audit ;
+son déclencheur est fixé avec le module réservations.
 
 ## Après le départ
 

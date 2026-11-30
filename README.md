@@ -132,4 +132,6 @@ et [`project-management/MASTER_CHECKLIST.md`](project-management/MASTER_CHECKLIS
 
 ## Statut
 
-🚧 Phase 0 — Initialisation en cours.
+Phases 0 à 4 terminées sur `develop` : comptes et agences, vérification d'identité, annonces de véhicules,
+calendrier et recherche publique. Prochaine étape : les réservations (phase 5). Détail dans la
+[`ROADMAP`](project-management/ROADMAP.md).

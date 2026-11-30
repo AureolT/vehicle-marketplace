@@ -100,7 +100,7 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
 - Journal d'audit des actions sensibles (inscription, connexions, mots de passe, rôles, agences, codes, dossiers de vérification et consultation des pièces),
   sans mot de passe ni code. Numéros et adresses masqués dans les journaux des fournisseurs « console ».
 
-## Fichiers, vérifications et annonces (phases 2 et 3)
+## Fichiers, vérifications et annonces (phases 2 à 4)
 
 - Pièces d'identité, documents d'agence et de véhicule : stockage privé, type vérifié sur le contenu, liens
   de lecture signés de 5 minutes, réservés au propriétaire du fichier et à l'administration ; chaque
@@ -114,6 +114,10 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
   base.
 - Une assurance ou une visite technique expirée suspend l'annonce automatiquement, même si un renouvellement
   est en attente.
+- Recherche et fiches publiques : seulement les annonces publiées d'un propriétaire actif ou d'une agence
+  vérifiée ; ni immatriculation, ni nom complet, ni adresse exacte, ni notes du calendrier (détail dans
+  [`RECHERCHE.md`](RECHERCHE.md#ce-qui-nest-jamais-public)). Paramètres bornés par le schéma (90 jours de
+  dates au plus, 50 pages de 20 résultats).
 
 ## Secrets et configuration
 
@@ -131,5 +135,8 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
 - HTTPS de bout en bout, cookies `Secure`, `TRUST_PROXY=1` derrière le serveur frontal.
 - Sauvegardes chiffrées de la base, rotation des secrets, comptes de service à privilèges minimaux.
 - Surveillance des pics d'envoi de SMS et alertes.
+- Limite de débit sur la recherche et les fiches publiques, au serveur frontal (par adresse du visiteur) :
+  les pages sont rendues par le serveur Next.js, que l'API voit comme un seul client ; une limite dans l'API
+  bloquerait tout le monde à la fois. Mise en cache des réponses publiques à étudier en même temps.
 - Rattachement de Google depuis un compte connecté (prévu plus tard).
 - Revue des données personnelles (durée de conservation, droit d'accès et d'effacement).

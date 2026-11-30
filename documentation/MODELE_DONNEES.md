@@ -162,7 +162,7 @@ il est refusé (précision obligatoire pour « autre »), un seul dossier en att
 ou par agence. Un fichier utilisé dans un dossier ne peut pas être supprimé. Règles :
 [`VERIFICATION.md`](VERIFICATION.md).
 
-## Véhicules (phase 3)
+## Véhicules (phases 3 et 4)
 
 ```mermaid
 erDiagram
@@ -170,6 +170,17 @@ erDiagram
     agencies ||--o{ vehicles : "possède (agence)"
     cities ||--o{ vehicles : "situe"
     vehicles ||--o{ vehicle_unavailabilities : "bloque"
+    vehicles ||--o{ vehicle_photos : "illustre"
+    vehicle_photos {
+        uuid id PK
+        uuid vehicle_id FK
+        enum view "FRONT | BACK | SIDE | INTERIOR | OTHER"
+        smallint position UK "ordre par véhicule, la première est la photo principale"
+        varchar storage_key UK "grand format"
+        varchar thumbnail_storage_key UK "miniature 480 px, facultative"
+        int size
+        int thumbnail_size
+    }
     vehicle_unavailabilities {
         uuid id PK
         uuid vehicle_id FK

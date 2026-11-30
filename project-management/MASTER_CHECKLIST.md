@@ -158,7 +158,7 @@ attente au plus ; départ = 00 h 00 heure du Bénin le premier jour ; annulation
 remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
 
 - [x] 5.0 Cas d'utilisation CU-RES-01 (demande), CU-RES-02 (réponse), CU-RES-03 (annulation et expiration), statuts
-- [ ] 5.1 Modèle de données des réservations (prix figé, historique, contrainte anti-chevauchement)
+- [x] 5.1 Modèle de données des réservations (prix figé, historique, dates bloquées garanties par la base)
 - [ ] 5.2 Devis et demande de réservation (conditions de vérification, recherche et calendrier à jour)
 - [ ] 5.3 Réponse du propriétaire ou de l'agence (accepter, refuser, boîte des demandes)
 - [ ] 5.4 Expirations automatiques (24 h, 12 h), idempotentes
@@ -393,6 +393,9 @@ remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
 | 4.7 | develop | Merge pull request #52 (feature/devops-phase4-closure → develop) |
 | 5.0 | feature/backend-bookings-use-cases | docs: booking use cases for phase 5 |
 | 5.0 | develop | Merge pull request #54 (feature/backend-bookings-use-cases → develop) |
+| 5.1 | feature/backend-bookings-model | feat(backend): booking data model with date locking guaranteed by the database |
+| 5.1 | feature/backend-bookings-model | test: keep the test reset on Redis db 1 only |
+| 5.1 | develop | Merge pull request #55 (feature/backend-bookings-model → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -440,5 +443,7 @@ remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
 | 2026-11-30 | 4.6 | Fichiers disparus du disque le même matin (`prisma/build/index.js`, `chrome-headless-shell.exe`) : outils introuvables | Dépendances réinstallées depuis le lockfile, Chromium réinstallé ; cause probable : antivirus (à vérifier dans l’historique de protection de Windows) |
 | 2026-11-30 | 4.6 | Garde-fous des tests limités à la base `vehicle_marketplace_test` et à Redis 1 : seconde copie de travail impossible à tester | Base de test dont le nom finit par `_test`, Redis 1 ou 3 ; chaque copie a ses propres bases |
 | 2026-11-30 | 4.7 | Docker Desktop arrêté deux fois dans la journée (API sans base ni Redis) | Redémarré, données intactes ; à surveiller |
+| 2026-11-30 | 5.1 | Fichiers `.js` de nouveau effacés de `node_modules` (`@aws-sdk`, `@smithy`, modifiés à 06:15) : fausses erreurs de types sur `s3-file-storage.ts`, tests e2e impossibles à lancer | `pnpm install --force --frozen-lockfile` (le simple `pnpm install` ne voit rien) ; cause toujours à identifier (antivirus ?) |
+| 2026-11-30 | 5.1 | Seconde copie de travail `vehicle-marketplace-vehicules` supprimée, avec ses bases PostgreSQL et Redis 2 et 3 | Retour à une seule session ; les tests ne réinitialisent plus que Redis 1 |
 
 Figma figé en l'état (fondations et planche d'identité) ; le design system évolue dans le code (`/design-system`). Reportés : composants Button/TextField dans Figma, finition du FigJam, logotype vectoriel. Maquettes des écrans des phases 4 à 9 sur `/maquettes` (PR #40) ; six règles métier qui en découlent validées (PR #44). Reste à décider avant la phase 5 : répartition des 50 % retenus en cas d'annulation tardive.

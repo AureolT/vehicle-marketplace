@@ -211,10 +211,13 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
 - **4.4 — Recherche publique (API)** ✅ : recherche sans compte par ville, dates, catégorie, boîte, places,
   chauffeur et budget ; seuls les véhicules libres et ouverts aux dates demandées, avec le prix total ; fiche
   publique de l'annonce (propriétaire en prénom et initiale avec son badge, jamais de plaque) ; décrit dans
-  [`documentation/RECHERCHE.md`](../documentation/RECHERCHE.md). Les écrans viendront en 4.6.
+  [`documentation/RECHERCHE.md`](../documentation/RECHERCHE.md).
 - **4.5 — Écran du calendrier** ✅ : sur la page de chaque annonce, grille du mois pour bloquer des jours en deux
   clics (note privée facultative) et les débloquer, et réglage des durées de location et du préavis ; la
   maquette correspondante est retirée.
+- **4.6 — Écrans publics** ✅ : sans compte, accueil avec recherche par ville et dates, page de résultats
+  (filtres, tri, prix total des dates, propriétaire vérifié), fiche de l'annonce avec photos, conditions, dates
+  déjà prises et calcul du prix ; la demande de réservation arrive en phase 5. Testé jusque dans le navigateur.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

@@ -143,7 +143,7 @@ dans le navigateur à l'envoi pour économiser les données.
 - [x] 4.3 Miniatures des photos
 - [x] 4.4 API de recherche publique et de fiche d'annonce
 - [x] 4.5 Écran du calendrier pour le propriétaire et l'agence
-- [ ] 4.6 Écrans publics : accueil, recherche, résultats, fiche d'annonce
+- [x] 4.6 Écrans publics : accueil, recherche, résultats, fiche d'annonce
 - [ ] 4.7 Tests, performances sur mobile, documentation et clôture
 
 ## Journal des commits
@@ -350,6 +350,12 @@ dans le navigateur à l'envoi pour économiser les données.
 | 4.5 | feature/frontend-vehicle-calendar | test(frontend): vehicle calendar card; remove the calendar mockup |
 | 4.5 | feature/frontend-vehicle-calendar | docs: describe the vehicle calendar screen |
 | 4.5 | develop | Merge pull request #47 (feature/frontend-vehicle-calendar → develop) |
+| 4.6 | feature/frontend-public-pages | feat(frontend): public home, search and listing pages |
+| 4.6 | feature/frontend-public-pages | test(frontend): public home, search address and listing card |
+| 4.6 | feature/frontend-public-pages | test: accept each worktree's test database in reset guards |
+| 4.6 | feature/frontend-public-pages | test(e2e): guest finds a listing and prices their dates |
+| 4.6 | feature/frontend-public-pages | docs: public search and listing screens |
+| 4.6 | develop | Merge pull request #49 (feature/frontend-public-pages → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

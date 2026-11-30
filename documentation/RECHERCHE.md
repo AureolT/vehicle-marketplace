@@ -37,8 +37,9 @@ l'impose ou si `driver=with`), la caution restant à part. La recherche s'appuie
 
 Toutes les informations publiques de l'annonce : photos (grand format et miniature), caractéristiques, ville et
 quartier, tarifs et réductions, caution, kilométrage, chauffeur, durées de location et préavis. Avec
-`startsOn`, `endsOn` (et `withDriver=true` pour une annonce « au choix »), le prix total des dates ; si le
-préavis ou les durées de l'annonce ne les permettent pas, la réponse l'explique (400).
+`startsOn`, `endsOn` (et `withDriver=true` pour une annonce « au choix »), le prix total des dates et
+`available` (aucune indisponibilité ni réservation acceptée sur la période) ; si le préavis ou les durées de
+l'annonce ne les permettent pas, la réponse l'explique (400).
 
 ## Ce qui n'est jamais public
 

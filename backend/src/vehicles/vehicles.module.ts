@@ -33,6 +33,6 @@ import { VehiclesService } from './vehicles.service.js';
     VehicleExpiryService,
     VehicleExpiryScheduler,
   ],
-  exports: [VehicleAccess, VehiclePhotosService],
+  exports: [ListingsService, VehicleAccess, VehiclePhotosService],
 })
 export class VehiclesModule {}

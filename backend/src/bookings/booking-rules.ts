@@ -1,0 +1,41 @@
+import { randomInt } from 'node:crypto';
+import { CALENDAR_POLICY } from '../vehicles/rental-calendar.js';
+
+export const BOOKING_POLICY = {
+  responseHours: 24,
+  paymentHours: 12,
+  maxPendingPerRenter: 5,
+  messageMaxLength: 500,
+} as const;
+
+const HOUR_MS = 3600 * 1000;
+const REFERENCE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+function zoneOffsetMs(at: Date, timeZone: string): number {
+  const name =
+    new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' })
+      .formatToParts(at)
+      .find((part) => part.type === 'timeZoneName')?.value ?? 'GMT';
+  const match = /GMT([+-])(\d{2}):(\d{2})/.exec(name);
+  if (!match) return 0;
+  const minutes = Number(match[2]) * 60 + Number(match[3]);
+  return (match[1] === '-' ? -minutes : minutes) * 60 * 1000;
+}
+
+// Départ = début du premier jour de location, à minuit heure locale. Les dates de location sont stockées
+// à minuit UTC (colonnes « date ») : au Bénin (UTC+1), le départ du 12 décembre est le 11 à 23 h UTC.
+export function departureOf(startsOn: Date, timeZone: string = CALENDAR_POLICY.timeZone): Date {
+  return new Date(startsOn.getTime() - zoneOffsetMs(startsOn, timeZone));
+}
+
+// Le délai de réponse ne dépasse jamais le départ.
+export function responseDeadline(now: Date, departure: Date): Date {
+  const deadline = new Date(now.getTime() + BOOKING_POLICY.responseHours * HOUR_MS);
+  return deadline < departure ? deadline : departure;
+}
+
+export function newBookingReference(): string {
+  let code = '';
+  for (let i = 0; i < 8; i++) code += REFERENCE_ALPHABET[randomInt(REFERENCE_ALPHABET.length)];
+  return `DH-${code}`;
+}

@@ -1,4 +1,4 @@
-import { type Browser, test as base } from '@playwright/test';
+import { type Browser, type BrowserContextOptions, test as base } from '@playwright/test';
 
 // Chaque personne simulée se connecte depuis sa propre adresse : les limites par connexion (inscriptions,
 // codes) restent actives sans que les comptes créés par toute la série ne les épuisent. L'API des tests
@@ -15,8 +15,9 @@ export const test = base.extend({
   },
 });
 
-export async function newVisitorPage(browser: Browser) {
+export async function newVisitorPage(browser: Browser, options: BrowserContextOptions = {}) {
   const context = await browser.newContext({
+    ...options,
     extraHTTPHeaders: { 'X-Forwarded-For': nextAddress() },
   });
   return context.newPage();

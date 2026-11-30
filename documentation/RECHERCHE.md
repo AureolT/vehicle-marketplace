@@ -71,3 +71,14 @@ Paramètres de `/recherche` : `ville`, `debut` et `fin` (AAAA-MM-JJ), `chauffeur
 - « Demander à réserver » reste désactivé jusqu'au module réservations (phase 5).
 - Une annonce introuvable ou non visible affiche la page 404 ; sur la recherche, une API indisponible
   affiche « La recherche est momentanément indisponible » sans casser la page.
+
+## Sur mobile
+
+Le parcours du visiteur est rejoué sur un téléphone simulé (Pixel 7, `e2e/tests/vehicle.spec.ts`) :
+
+- aucune page publique ne défile en largeur ;
+- première visite sans cache : environ **180 Ko** transférés hors photos (dont 150 Ko de scripts
+  compressés), avec un plafond de 300 Ko vérifié par le test (`e2e/support/mobile.ts`) ;
+- accueil et recherche ne chargent que des **miniatures** (480 px), en chargement différé ; la fiche charge
+  une seule photo en grand format, la principale, en priorité, et des miniatures pour les autres ;
+- photos servies avec un cache d'un an : une photo déjà vue n'est plus téléchargée.

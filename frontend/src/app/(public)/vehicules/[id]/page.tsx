@@ -59,6 +59,7 @@ function Gallery({ listing }: { listing: ListingDetail }) {
       <img
         src={main.url}
         alt={`${title} — ${photoViewLabels[main.view]}`}
+        fetchPriority="high"
         className="aspect-[16/9] w-full rounded-lg bg-subtle object-cover"
       />
       {others.length > 0 && (

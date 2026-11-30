@@ -237,3 +237,8 @@ et des composants du code, contrôlés sur `/design-system` et par captures d'é
   commission de 10 % sans frais pour le locataire, avis publiés des deux côtés en même temps ou 14 jours
   après la fin de la location.
 - Reste à décider avant la phase 5 : qui reçoit les 50 % retenus en cas d'annulation tardive.
+- **Maquettes restantes** (PR #48), 38 écrans au total : attente de confirmation Mobile Money et paiement
+  non abouti, demande refusée, annulation avec calcul du remboursement, état des lieux de retour (comparaison
+  avant/après, retenue sur la caution acceptée ou contestée), tableau de bord du propriétaire particulier,
+  équipe de l'agence, avis signalés, versements en échec, réglages (commission, délais, villes), états vides
+  et erreurs, aide et conditions d'utilisation (texte de travail à faire relire par un juriste).

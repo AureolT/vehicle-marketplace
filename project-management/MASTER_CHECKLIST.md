@@ -37,6 +37,7 @@ Dernière mise à jour : tâche 1.7
 - [x] 0.6 Définir les personas et les parcours principaux
 - [x] Maquettes des écrans des phases 4 à 9 dans le code (`/maquettes`, développement uniquement)
 - [x] Règles métier validées depuis les maquettes : `documentation/RESERVATIONS.md` et `PAIEMENTS.md` (PR #44)
+- [x] Maquettes restantes (PR #48) : attente et échec du paiement, demande refusée, annulation, états des lieux de retour, propriétaire particulier, équipe d'agence, avis signalés, versements en échec, réglages, états vides, aide, conditions
 - [ ] **À décider avant la phase 5** : en cas d'annulation par le locataire moins de 48 h avant le départ, qui reçoit les 50 % retenus (bénéficiaire, avec ou sans commission) ?
 
 ### Clôture de la phase 0
@@ -327,6 +328,9 @@ dans le navigateur à l'envoi pour économiser les données.
 | Design | develop | Merge pull request #40 (feature/frontend-mockups → develop) |
 | Design | feature/design-booking-rules | docs: validated booking, deposit, cancellation, commission and review rules |
 | Design | develop | Merge pull request #44 (feature/design-booking-rules → develop) |
+| Design | feature/frontend-mockups-more | feat(frontend): mockups for payment states, cancellation, return inspection, team, admin and help pages |
+| Design | feature/frontend-mockups-more | style(frontend): format mockup price lines |
+| Design | develop | Merge pull request #48 (feature/frontend-mockups-more → develop) |
 | 4.2 | feature/backend-vehicle-calendar | feat(backend): unavailability periods and rental settings in the database |
 | 4.2 | feature/backend-vehicle-calendar | feat(backend): vehicle calendar, rental settings and public availability |
 | 4.2 | feature/backend-vehicle-calendar | test(backend): vehicle calendar and rental settings |

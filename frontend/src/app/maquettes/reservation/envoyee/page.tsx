@@ -41,7 +41,7 @@ export default function RequestSentMockup() {
           Suivre ma réservation
         </Link>
         <Link
-          href="/maquettes/recherche"
+          href="/recherche?ville=cotonou"
           className={buttonClasses({ variant: 'secondary', fullWidth: true })}
         >
           Continuer à chercher

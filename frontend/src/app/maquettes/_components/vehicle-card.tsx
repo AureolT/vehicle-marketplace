@@ -8,7 +8,7 @@ export function VehicleCard({ vehicle, index }: { vehicle: MockVehicle; index: n
   return (
     <li>
       <Link
-        href="/maquettes/vehicule"
+        href="/recherche?ville=cotonou"
         className="group flex h-full flex-col overflow-hidden rounded-lg border border-default bg-surface focus-visible:outline-2 focus-visible:outline-focus"
       >
         <PhotoPlaceholder

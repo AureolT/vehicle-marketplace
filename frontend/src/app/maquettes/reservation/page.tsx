@@ -52,7 +52,7 @@ export default function BookingRequestMockup() {
       <Stepper steps={bookingSteps} current={0} />
       <PageHeading
         title="Demande de réservation"
-        back={{ href: '/maquettes/vehicule', label: 'Retour au véhicule' }}
+        back={{ href: '/recherche?ville=cotonou', label: 'Retour à la recherche' }}
       />
 
       <Panel>

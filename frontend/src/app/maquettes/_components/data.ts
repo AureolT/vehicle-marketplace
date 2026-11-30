@@ -165,8 +165,6 @@ export const bookingPrice = (() => {
   return { base, discount, total, commission, net: total - commission };
 })();
 
-export const cities = ['Cotonou', 'Abomey-Calavi', 'Porto-Novo', 'Ouidah', 'Parakou', 'Bohicon'];
-
 export const reviews = [
   {
     author: 'Aïcha B.',

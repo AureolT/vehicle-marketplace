@@ -46,7 +46,7 @@ export default function RequestDeclinedMockup() {
             </h2>
             <p className="text-small text-secondary">Véhicules proches à Cotonou</p>
           </div>
-          <Link href="/maquettes/recherche" className="text-small font-medium text-brand">
+          <Link href="/recherche?ville=cotonou" className="text-small font-medium text-brand">
             Voir tous les résultats
           </Link>
         </div>
@@ -58,7 +58,7 @@ export default function RequestDeclinedMockup() {
       </section>
 
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 sm:flex-row">
-        <Link href="/maquettes/recherche" className={buttonClasses({ fullWidth: true })}>
+        <Link href="/recherche?ville=cotonou" className={buttonClasses({ fullWidth: true })}>
           Chercher un autre véhicule
         </Link>
         <Link

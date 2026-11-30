@@ -38,7 +38,7 @@ Dernière mise à jour : tâche 1.7
 - [x] Maquettes des écrans des phases 4 à 9 dans le code (`/maquettes`, développement uniquement)
 - [x] Règles métier validées depuis les maquettes : `documentation/RESERVATIONS.md` et `PAIEMENTS.md` (PR #44)
 - [x] Maquettes restantes (PR #48) : attente et échec du paiement, demande refusée, annulation, états des lieux de retour, propriétaire particulier, équipe d'agence, avis signalés, versements en échec, réglages, états vides, aide, conditions
-- [ ] **À décider avant la phase 5** : en cas d'annulation par le locataire moins de 48 h avant le départ, qui reçoit les 50 % retenus (bénéficiaire, avec ou sans commission) ?
+- [x] Décidé avant la phase 5 : en cas d'annulation par le locataire moins de 48 h avant le départ, les 50 % retenus vont au propriétaire ou à l'agence, moins la commission de 10 % (PR #53)
 
 ### Clôture de la phase 0
 - [x] 0.8 Tous les critères de validation remplis
@@ -333,6 +333,8 @@ dans le navigateur à l'envoi pour économiser les données.
 | Design | develop | Merge pull request #48 (feature/frontend-mockups-more → develop) |
 | Design | feature/frontend-mockups-links | fix(frontend): point mockup links to the real public pages |
 | Design | develop | Merge pull request #51 (feature/frontend-mockups-links → develop) |
+| Design | feature/backend-late-cancellation-split | docs: late cancellation share goes to the owner minus commission |
+| Design | develop | Merge pull request #53 (feature/backend-late-cancellation-split → develop) |
 | 4.2 | feature/backend-vehicle-calendar | feat(backend): unavailability periods and rental settings in the database |
 | 4.2 | feature/backend-vehicle-calendar | feat(backend): vehicle calendar, rental settings and public availability |
 | 4.2 | feature/backend-vehicle-calendar | test(backend): vehicle calendar and rental settings |

@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-30 (tâche 5.1 — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-11-30 (tâche 5.2 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -235,6 +235,12 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   tout chevauchement avec une autre réservation ou une indisponibilité du propriétaire, et la recherche
   exclura ces dates sans code supplémentaire. Un locataire ne peut pas envoyer deux demandes pour les mêmes
   dates sur un même véhicule. Les réservations sont conservées (pièces financières). 12 tests en base.
+- **5.2 — Demande de réservation (API)** ✅ : un locataire envoie une demande sur des dates libres. Il doit
+  avoir un numéro, une pièce d’identité et (s’il conduit) un permis vérifiés ; l’API lui dit ce qui manque.
+  Le prix est recalculé et figé par le serveur, la demande refusée si le prix a changé entre-temps. 5 demandes
+  en attente au plus. Le propriétaire, ou le titulaire et les gérants de l’agence, sont prévenus dans
+  l’application et par e-mail, avec 24 h pour répondre. Le locataire retrouve ses réservations ; la fiche
+  publique indique si les dates sont libres. 13 tests de bout en bout. Écrans en tâche 5.7.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

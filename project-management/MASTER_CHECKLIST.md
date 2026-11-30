@@ -159,7 +159,7 @@ remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
 
 - [x] 5.0 Cas d'utilisation CU-RES-01 (demande), CU-RES-02 (réponse), CU-RES-03 (annulation et expiration), statuts
 - [x] 5.1 Modèle de données des réservations (prix figé, historique, dates bloquées garanties par la base)
-- [ ] 5.2 Devis et demande de réservation (conditions de vérification, recherche et calendrier à jour)
+- [x] 5.2 Demande de réservation côté API (conditions de vérification, prix figé, disponibilité sur la fiche)
 - [ ] 5.3 Réponse du propriétaire ou de l'agence (accepter, refuser, boîte des demandes)
 - [ ] 5.4 Expirations automatiques (24 h, 12 h), idempotentes
 - [ ] 5.5 Annulation par le locataire ou le propriétaire et calcul des montants
@@ -396,6 +396,8 @@ remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
 | 5.1 | feature/backend-bookings-model | feat(backend): booking data model with date locking guaranteed by the database |
 | 5.1 | feature/backend-bookings-model | test: keep the test reset on Redis db 1 only |
 | 5.1 | develop | Merge pull request #55 (feature/backend-bookings-model → develop) |
+| 5.2 | feature/backend-bookings-request | feat(backend): booking requests with frozen price and renter checks |
+| 5.2 | develop | Merge pull request #56 (feature/backend-bookings-request → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

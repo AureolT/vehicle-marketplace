@@ -24,11 +24,15 @@ const groups: { title: string; description: string; screens: Screen[] }[] = [
   },
   {
     title: 'Réserver et payer',
-    description: 'Demande, accord du propriétaire, paiement, confirmation.',
+    description:
+      'Demande, accord du propriétaire, paiement, confirmation, et les cas qui coincent.',
     screens: [
       { href: '/maquettes/reservation', title: 'Demande de réservation', phase: '5' },
       { href: '/maquettes/reservation/envoyee', title: 'Demande envoyée', phase: '5' },
+      { href: '/maquettes/reservation/refusee', title: 'Demande refusée', phase: '5' },
       { href: '/maquettes/paiement', title: 'Paiement Mobile Money ou carte', phase: '6' },
+      { href: '/maquettes/paiement/attente', title: 'Confirmation sur le téléphone', phase: '6' },
+      { href: '/maquettes/paiement/echec', title: 'Paiement non abouti', phase: '6' },
       { href: '/maquettes/paiement/confirme', title: 'Réservation confirmée', phase: '6' },
     ],
   },
@@ -38,8 +42,10 @@ const groups: { title: string; description: string; screens: Screen[] }[] = [
     screens: [
       { href: '/maquettes/locations', title: 'Mes réservations', phase: '5' },
       { href: '/maquettes/locations/detail', title: 'Détail d’une réservation', phase: '5' },
+      { href: '/maquettes/locations/annulation', title: 'Annuler une réservation', phase: '5' },
       { href: '/maquettes/contrat', title: 'Contrat de location', phase: '7' },
-      { href: '/maquettes/etat-des-lieux', title: 'Signature de l’état des lieux', phase: '7' },
+      { href: '/maquettes/etat-des-lieux', title: 'État des lieux de départ', phase: '7' },
+      { href: '/maquettes/etat-des-lieux/retour', title: 'État des lieux de retour', phase: '7' },
       { href: '/maquettes/avis', title: 'Laisser un avis', phase: '8' },
       { href: '/maquettes/litige/nouveau', title: 'Signaler un problème', phase: '9' },
       { href: '/maquettes/litige', title: 'Suivi d’un litige', phase: '9' },
@@ -47,14 +53,20 @@ const groups: { title: string; description: string; screens: Screen[] }[] = [
   },
   {
     title: 'Espace propriétaire et agence',
-    description: 'Vue du titulaire ; le gérant voit tout sauf les versements.',
+    description: 'Propriétaire particulier, puis agence vue par sa titulaire.',
     screens: [
-      { href: '/maquettes/espace/tableau-de-bord', title: 'Tableau de bord', phase: '5' },
+      { href: '/maquettes/proprietaire', title: 'Tableau de bord du particulier', phase: '5' },
+      {
+        href: '/maquettes/espace/tableau-de-bord',
+        title: 'Tableau de bord de l’agence',
+        phase: '5',
+      },
       { href: '/maquettes/espace/demandes', title: 'Demandes reçues', phase: '5' },
       { href: '/maquettes/espace/demande', title: 'Accepter ou refuser une demande', phase: '5' },
-      { href: '/maquettes/espace/calendrier', title: 'Calendrier des disponibilités', phase: '4' },
       { href: '/maquettes/espace/etat-des-lieux', title: 'Saisie de l’état des lieux', phase: '7' },
+      { href: '/maquettes/espace/retour', title: 'Saisie du retour et retenue', phase: '7' },
       { href: '/maquettes/espace/versements', title: 'Versements (titulaire)', phase: '6' },
+      { href: '/maquettes/espace/equipe', title: 'Équipe et invitations', phase: '5' },
       { href: '/maquettes/espace/chauffeur', title: 'Missions du chauffeur', phase: '5' },
     ],
   },
@@ -64,7 +76,19 @@ const groups: { title: string; description: string; screens: Screen[] }[] = [
     screens: [
       { href: '/maquettes/admin', title: 'Tableau de bord', phase: '9' },
       { href: '/maquettes/admin/litiges', title: 'Traitement d’un litige', phase: '9' },
+      { href: '/maquettes/admin/avis', title: 'Avis signalés', phase: '9' },
+      { href: '/maquettes/admin/versements', title: 'Versements en échec', phase: '9' },
+      { href: '/maquettes/admin/reglages', title: 'Réglages', phase: '9' },
       { href: '/maquettes/admin/audit', title: 'Journal d’audit', phase: '9' },
+    ],
+  },
+  {
+    title: 'Pages communes',
+    description: 'États vides, erreurs et pages d’information.',
+    screens: [
+      { href: '/maquettes/etats', title: 'États vides et erreurs', phase: '4' },
+      { href: '/maquettes/aide', title: 'Aide', phase: '10' },
+      { href: '/maquettes/conditions', title: 'Conditions d’utilisation', phase: '10' },
     ],
   },
 ];

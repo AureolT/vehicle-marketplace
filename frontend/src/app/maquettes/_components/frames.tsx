@@ -27,8 +27,16 @@ function Footer({ width }: { width: string }) {
               Créer une agence
             </Link>
           </li>
-          <li>Aide</li>
-          <li>Conditions</li>
+          <li>
+            <Link href="/maquettes/aide" className="hover:text-brand">
+              Aide
+            </Link>
+          </li>
+          <li>
+            <Link href="/maquettes/conditions" className="hover:text-brand">
+              Conditions
+            </Link>
+          </li>
         </ul>
       </div>
     </footer>
@@ -94,17 +102,17 @@ const tabs: Record<Space, { label: string; href: string }[]> = {
     { label: 'Notifications', href: '/compte/notifications' },
   ],
   owner: [
-    { label: 'Tableau de bord', href: '/maquettes/espace/tableau-de-bord' },
+    { label: 'Tableau de bord', href: '/maquettes/proprietaire' },
     { label: 'Demandes', href: '/maquettes/espace/demandes' },
-    { label: 'Calendrier', href: '/maquettes/espace/calendrier' },
     { label: 'Mes véhicules', href: '/compte/vehicules' },
     { label: 'Versements', href: '/maquettes/espace/versements' },
+    { label: 'Profil', href: '/compte/profil' },
   ],
   agency: [
     { label: 'Tableau de bord', href: '/maquettes/espace/tableau-de-bord' },
     { label: 'Demandes', href: '/maquettes/espace/demandes' },
-    { label: 'Calendrier', href: '/maquettes/espace/calendrier' },
     { label: 'Véhicules', href: '/compte/vehicules' },
+    { label: 'Équipe', href: '/maquettes/espace/equipe' },
     { label: 'Versements', href: '/maquettes/espace/versements' },
   ],
   driver: [{ label: 'Mes missions', href: '/maquettes/espace/chauffeur' }],
@@ -112,6 +120,9 @@ const tabs: Record<Space, { label: string; href: string }[]> = {
     { label: 'Tableau de bord', href: '/maquettes/admin' },
     { label: 'Vérifications', href: '/compte/administration/verifications' },
     { label: 'Litiges', href: '/maquettes/admin/litiges' },
+    { label: 'Avis signalés', href: '/maquettes/admin/avis' },
+    { label: 'Versements', href: '/maquettes/admin/versements' },
+    { label: 'Réglages', href: '/maquettes/admin/reglages' },
     { label: 'Journal d’audit', href: '/maquettes/admin/audit' },
   ],
 };

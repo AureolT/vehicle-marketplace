@@ -62,13 +62,13 @@ export default function StatesMockup() {
           title="Aucun véhicule libre à Ouidah du 24 au 26 décembre"
           text="Les fêtes sont très demandées. Essayez d’autres dates ou une ville proche."
         >
-          <Link href="/maquettes/recherche" className={chip}>
+          <Link href="/recherche?ville=abomey-calavi" className={chip}>
             Abomey-Calavi (6)
           </Link>
-          <Link href="/maquettes/recherche" className={chip}>
+          <Link href="/recherche?ville=cotonou" className={chip}>
             Cotonou (24)
           </Link>
-          <Link href="/maquettes/recherche" className={chip}>
+          <Link href="/recherche?ville=ouidah" className={chip}>
             Retirer les filtres
           </Link>
         </EmptyState>
@@ -79,7 +79,7 @@ export default function StatesMockup() {
           title="Aucune réservation pour l’instant"
           text="Trouvez un véhicule vérifié, avec ou sans chauffeur, et réservez en quelques minutes."
         >
-          <Link href="/maquettes/accueil" className={buttonClasses({ size: 'sm' })}>
+          <Link href="/" className={buttonClasses({ size: 'sm' })}>
             Chercher un véhicule
           </Link>
         </EmptyState>
@@ -91,7 +91,7 @@ export default function StatesMockup() {
           title="Ces dates viennent d’être réservées"
           text="Un autre locataire a confirmé avant vous. Choisissez d’autres dates ou un véhicule semblable."
         >
-          <Link href="/maquettes/vehicule" className={buttonClasses({ size: 'sm' })}>
+          <Link href="/recherche?ville=cotonou" className={buttonClasses({ size: 'sm' })}>
             Changer les dates
           </Link>
           <Link
@@ -134,10 +134,7 @@ export default function StatesMockup() {
           title="Cette invitation n’est plus valable"
           text="Elle a expiré ou a été annulée. Demandez à l’agence de vous en envoyer une nouvelle."
         >
-          <Link
-            href="/maquettes/accueil"
-            className={buttonClasses({ variant: 'secondary', size: 'sm' })}
-          >
+          <Link href="/" className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
             Aller à l’accueil
           </Link>
         </EmptyState>
@@ -169,7 +166,7 @@ export default function StatesMockup() {
           title="Cette page n’existe pas ou plus"
           text="L’annonce a peut-être été retirée par son propriétaire."
         >
-          <Link href="/maquettes/recherche" className={buttonClasses({ size: 'sm' })}>
+          <Link href="/recherche?ville=cotonou" className={buttonClasses({ size: 'sm' })}>
             Voir les véhicules disponibles
           </Link>
         </EmptyState>

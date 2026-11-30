@@ -162,7 +162,7 @@ remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
 - [x] 5.2 Demande de réservation côté API (conditions de vérification, prix figé, disponibilité sur la fiche)
 - [x] 5.3 Réponse du propriétaire ou de l'agence côté API (accepter, refuser, demandes reçues)
 - [x] 5.4 Expirations automatiques (24 h, 12 h), idempotentes, file BullMQ et balayage
-- [ ] 5.5 Annulation par le locataire ou le propriétaire et calcul des montants
+- [x] 5.5 Annulation par le locataire ou le propriétaire et calcul des montants (API)
 - [ ] 5.6 Rôle Chauffeur : invitation, affectation, missions
 - [ ] 5.7 Écrans du locataire : réserver, mes réservations, annuler
 - [ ] 5.8 Écrans du propriétaire et de l'agence : demandes, réponse, calendrier, missions
@@ -402,6 +402,8 @@ remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
 | 5.3 | develop | Merge pull request #57 (feature/backend-bookings-response → develop) |
 | 5.4 | feature/backend-bookings-expiry | feat(backend): expire unanswered and unpaid bookings on time |
 | 5.4 | develop | Merge pull request #58 (feature/backend-bookings-expiry → develop) |
+| 5.5 | feature/backend-bookings-cancel | feat(backend): booking cancellation by renter or owner with the refund policy |
+| 5.5 | develop | Merge pull request #59 (feature/backend-bookings-cancel → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

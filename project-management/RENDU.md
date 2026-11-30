@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-30 (tâche 5.4 — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-11-30 (tâche 5.5 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -251,6 +251,11 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   acceptée mais non payée au bout de 12 h, et ses dates redeviennent libres. Chaque échéance part à l’heure
   exacte depuis une file de traitement, et un contrôle toutes les 15 minutes rattrape un éventuel oubli ; une
   échéance traitée deux fois ne change rien. Locataire et loueur sont prévenus. 8 tests de bout en bout.
+- **5.5 — Annulation (API)** ✅ : le locataire retire sa demande ou annule sa réservation, avec un aperçu de ce
+  qu’il récupère ; le loueur annule une réservation acceptée ou payée avec un motif. Les montants suivent la
+  politique validée : tout est rendu jusqu’à 48 h avant le départ ou si le loueur annule, sinon 50 % du prix
+  retenus (157 500 FCFA → 178 750 rendus, 70 875 versés au loueur). Ils sont enregistrés pour le module
+  Paiements. Plus d’annulation après le départ. 10 tests de bout en bout.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

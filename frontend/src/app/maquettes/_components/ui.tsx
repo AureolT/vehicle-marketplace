@@ -132,7 +132,12 @@ export function PriceLines({
   total,
   totalLabel = 'Total à payer',
 }: {
-  lines: { label: string; amount: number; hint?: string; tone?: 'success' | 'danger' | 'neutral' }[];
+  lines: {
+    label: string;
+    amount: number;
+    hint?: string;
+    tone?: 'success' | 'danger' | 'neutral';
+  }[];
   total: number;
   totalLabel?: string;
 }) {

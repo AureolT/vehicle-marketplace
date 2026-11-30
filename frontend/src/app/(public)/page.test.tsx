@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import HomePage from './page';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/api/server', () => ({
+  loadCities: vi.fn(async () => []),
+  serverApi: { GET: vi.fn(async () => ({ data: undefined })) },
+}));
+
+const { default: HomePage } = await import('./page');
 
 describe("Page d'accueil", () => {
   it('affiche le titre principal', () => {
@@ -12,11 +18,24 @@ describe("Page d'accueil", () => {
 
   it('présente les trois engagements de confiance', () => {
     render(<HomePage />);
-    const list = screen.getByRole('list');
-    const items = within(list).getAllByRole('listitem');
-    expect(items).toHaveLength(3);
-    expect(within(list).getByRole('heading', { name: 'Identités vérifiées' })).toBeInTheDocument();
-    expect(within(list).getByRole('heading', { name: 'Véhicules contrôlés' })).toBeInTheDocument();
-    expect(within(list).getByRole('heading', { name: 'Paiement sécurisé' })).toBeInTheDocument();
+    const section = screen.getByRole('region', { name: 'Nos engagements' });
+    expect(within(section).getAllByRole('listitem')).toHaveLength(3);
+    expect(
+      within(section).getByRole('heading', { name: 'Identités vérifiées' }),
+    ).toBeInTheDocument();
+    expect(
+      within(section).getByRole('heading', { name: 'Véhicules contrôlés' }),
+    ).toBeInTheDocument();
+    expect(within(section).getByRole('heading', { name: 'Paiement sécurisé' })).toBeInTheDocument();
+  });
+
+  it('explique les quatre étapes et invite les propriétaires', () => {
+    render(<HomePage />);
+    const steps = screen.getByRole('region', { name: 'Comment ça marche' });
+    expect(within(steps).getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.getByRole('link', { name: 'Mettre mon véhicule en location' })).toHaveAttribute(
+      'href',
+      '/compte/profil#proprietaire',
+    );
   });
 });

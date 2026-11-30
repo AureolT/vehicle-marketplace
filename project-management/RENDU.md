@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-28 (tâche 1.7 — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-11-30 (tâche 5.0 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -222,6 +222,14 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   légères (environ 180 Ko à la première visite, hors photos, plafond de 300 Ko vérifié par les tests),
   miniatures dans les listes et une seule grande photo sur la fiche ; documentation relue.
 - **Phase 4 terminée sur `develop`.** À venir : versions v0.1.0 à v0.4.0, en attente de l’accord pour `main`.
+
+### Phase 5 — Réservations (en cours)
+
+- **5.0 — Cas d'utilisation** ✅ : demande de réservation, réponse du propriétaire ou de l'agence, annulation
+  et expiration, avec leurs erreurs et 33 critères d'acceptation qui serviront de tests
+  ([`cas-utilisation/`](../documentation/cas-utilisation/)). Statuts d'une réservation et décisions de la
+  phase dans [`RESERVATIONS.md`](../documentation/RESERVATIONS.md) : dates bloquées à l'acceptation, prix figé
+  à la demande, paiement branché en phase 6. Rien n'est encore codé.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

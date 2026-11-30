@@ -147,6 +147,27 @@ dans le navigateur à l'envoi pour économiser les données.
 - [x] 4.6 Écrans publics : accueil, recherche, résultats, fiche d'annonce
 - [x] 4.7 Tests, performances sur mobile, documentation et clôture (version v0.4.0 à publier avec l’accord pour `main`)
 
+## PHASE 5 — RÉSERVATIONS
+
+Décisions (30 novembre 2026, détail dans `documentation/RESERVATIONS.md` et les cas d'utilisation CU-RES-01 à
+03) : demande sans paiement, réponse sous 24 h, dates bloquées à l'acceptation seulement (demandes qui
+chevauchent refusées automatiquement), paiement sous 12 h après l'accord ; la phase s'arrête au statut
+« acceptée », le paiement est branché en phase 6 ; prix figé à la demande et calculé par le serveur ;
+identité, numéro et permis (si le locataire conduit) vérifiés avant d'envoyer une demande ; 5 demandes en
+attente au plus ; départ = 00 h 00 heure du Bénin le premier jour ; annulation par le propriétaire avec motif,
+remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
+
+- [x] 5.0 Cas d'utilisation CU-RES-01 (demande), CU-RES-02 (réponse), CU-RES-03 (annulation et expiration), statuts
+- [ ] 5.1 Modèle de données des réservations (prix figé, historique, contrainte anti-chevauchement)
+- [ ] 5.2 Devis et demande de réservation (conditions de vérification, recherche et calendrier à jour)
+- [ ] 5.3 Réponse du propriétaire ou de l'agence (accepter, refuser, boîte des demandes)
+- [ ] 5.4 Expirations automatiques (24 h, 12 h), idempotentes
+- [ ] 5.5 Annulation par le locataire ou le propriétaire et calcul des montants
+- [ ] 5.6 Rôle Chauffeur : invitation, affectation, missions
+- [ ] 5.7 Écrans du locataire : réserver, mes réservations, annuler
+- [ ] 5.8 Écrans du propriétaire et de l'agence : demandes, réponse, calendrier, missions
+- [ ] 5.9 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.5.0)
+
 ## Journal des commits
 | Tâche | Branche | Message |
 |-------|---------|---------|
@@ -370,6 +391,8 @@ dans le navigateur à l'envoi pour économiser les données.
 | 4.7 | feature/devops-phase4-closure | perf(frontend): load the main listing photo first |
 | 4.7 | feature/devops-phase4-closure | docs: review documentation at the end of phase 4 |
 | 4.7 | develop | Merge pull request #52 (feature/devops-phase4-closure → develop) |
+| 5.0 | feature/backend-bookings-use-cases | docs: booking use cases for phase 5 |
+| 5.0 | develop | Merge pull request #54 (feature/backend-bookings-use-cases → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

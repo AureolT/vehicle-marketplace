@@ -59,7 +59,7 @@ export function PublicFrame({
         <div
           className={cx('mx-auto flex items-center justify-between gap-4 px-5 py-4 sm:px-8', width)}
         >
-          <Link href="/maquettes/accueil" className={focus}>
+          <Link href="/" className={focus}>
             <Logo className="text-h2" />
           </Link>
           {signedIn ? (
@@ -156,7 +156,7 @@ export function AccountFrame({
     <>
       <header className="border-b border-default bg-surface">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <Link href="/maquettes/accueil" className={focus}>
+          <Link href="/" className={focus}>
             <Logo className="text-h2" />
           </Link>
           <span className="flex items-center gap-2 text-small">

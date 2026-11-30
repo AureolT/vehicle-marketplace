@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, newVisitorPage, test } from '../support/fixtures.ts';
 import { grantAdmin } from '../support/database.ts';
 import { newPerson, type Person, signUpAndConfirm, verifyPhone } from '../support/journeys.ts';
+import { expectNoSideScroll, firstVisit, PAGE_BUDGET_KB, phone } from '../support/mobile.ts';
 import { image, inYears, openDossier, sendPassport } from '../support/verification.ts';
 
 async function becomeVerifiedOwner(page: Page, adminPage: Page, person: Person) {
@@ -116,19 +117,22 @@ test('une annonce créée par un propriétaire vérifié, publiée après l’ex
   expect(response.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
   await visitor.dispose();
 
-  // Un visiteur sans compte trouve l'annonce dans la recherche et calcule le prix de ses dates.
-  const guest = await newVisitorPage(browser);
+  // Un visiteur sans compte, sur téléphone, trouve l'annonce dans la recherche et calcule le prix de ses dates.
+  const guest = await newVisitorPage(browser, phone);
   await guest.goto('/');
+  await expectNoSideScroll(guest);
   await guest
     .getByRole('search', { name: 'Rechercher un véhicule' })
     .getByLabel('Ville')
     .selectOption('cotonou');
   await guest.getByRole('button', { name: 'Rechercher' }).first().click();
   await expect(guest).toHaveURL(/\/recherche\?ville=cotonou/);
+  const searchUrl = guest.url();
   const card = guest.getByRole('link', { name: /Toyota RAV4/ });
   await expect(card).toContainText(
     `Identité vérifiée · ${koffi.firstName} ${koffi.lastName.charAt(0)}.`,
   );
+  await expectNoSideScroll(guest);
   await card.click();
   await expect(guest.getByRole('heading', { name: 'Toyota RAV4 2019', level: 1 })).toBeVisible();
   await expect(guest.getByText(plate)).toHaveCount(0);
@@ -144,6 +148,19 @@ test('une annonce créée par un propriétaire vérifié, publiée après l’ex
   await expect(box.getByText('Prix de la location')).toBeVisible();
   await expect(box).toContainText(/157\s500 FCFA/);
   await expect(box.getByRole('button', { name: 'Demander à réserver' })).toBeDisabled();
+  await expectNoSideScroll(guest);
+
+  // Listes en miniatures seulement ; la fiche charge une seule photo en grand format.
+  for (const [url, fullPhotos] of [
+    ['/', 0],
+    [searchUrl, 0],
+    [guest.url(), 1],
+  ] as const) {
+    const visit = await firstVisit(browser, url);
+    expect(visit.pageKb, `poids de ${url}`).toBeLessThan(PAGE_BUDGET_KB);
+    expect(visit.thumbnails, `miniatures de ${url}`).toBeGreaterThan(0);
+    expect(visit.fullPhotos, `photos en grand format de ${url}`).toBe(fullPhotos);
+  }
 });
 
 test('un locataire sans rôle propriétaire est invité à le devenir avant d’ajouter un véhicule', async ({

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { bookingStatusSchema } from './bookings.schemas.js';
+import { bookingStatusSchema, cancellationSchema } from './bookings.schemas.js';
 
 export const RECEIVED_BOOKINGS_PAGE_SIZE = 20;
 
@@ -93,6 +93,16 @@ export const receivedBookingSchema = z
     respondedAt: z.iso.datetime().nullable(),
     declineReason: declineReasonSchema.nullable(),
     declineComment: z.string().nullable(),
+    cancellation: cancellationSchema
+      .extend({
+        retainedCommissionAmount: z.int(),
+        payoutAmount: z.int().meta({
+          description:
+            'Part retenue versée au bénéficiaire, commission déduite (annulation tardive)',
+        }),
+      })
+      .nullable()
+      .meta({ description: 'null si non annulée' }),
     available: z.boolean().nullable().meta({
       description:
         'Pour une demande en attente : true si les dates sont toujours libres ; null sinon',

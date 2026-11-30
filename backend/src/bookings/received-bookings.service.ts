@@ -10,7 +10,9 @@ import { ListingsService, toPublisher, VISIBLE } from '../vehicles/listings.serv
 import { toDateOnly } from '../vehicles/rental-calendar.js';
 import { VerificationService } from '../verification/verification.service.js';
 import { commissionOf, departureOf, paymentDeadline } from './booking-rules.js';
+import type { OwnerCancel } from './bookings.schemas.js';
 import { violates } from './bookings.service.js';
+import { BookingCancellationService, toCancellationDto } from './booking-cancellation.service.js';
 import { BookingExpiryScheduler } from './booking-expiry.scheduler.js';
 import { deadlineFormat, period } from './booking-messages.js';
 import {
@@ -65,6 +67,7 @@ export class ReceivedBookingsService {
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
     private readonly expiryScheduler: BookingExpiryScheduler,
+    private readonly cancellations: BookingCancellationService,
   ) {}
 
   async list(userId: string, query: ReceivedBookingQuery) {
@@ -136,6 +139,11 @@ export class ReceivedBookingsService {
       respondedAt: booking.respondedAt,
       declineReason: booking.declineReason,
       declineComment: booking.declineComment,
+      cancellation: toCancellationDto(booking) && {
+        ...toCancellationDto(booking)!,
+        retainedCommissionAmount: booking.retainedCommissionAmount ?? 0,
+        payoutAmount: (booking.retainedAmount ?? 0) - (booking.retainedCommissionAmount ?? 0),
+      },
       available,
     };
   }
@@ -156,10 +164,17 @@ export class ReceivedBookingsService {
           );
         }
         const payBy = paymentDeadline(now, departureOf(current.startsOn));
-        await tx.booking.update({
-          where: { id: bookingId },
+        // Conditionnel : un retrait du locataire ou une expiration enregistrés entre-temps l'emportent.
+        const { count } = await tx.booking.updateMany({
+          where: { id: bookingId, status: 'PENDING', respondBy: { gt: now } },
           data: { status: 'ACCEPTED', respondedAt: now, respondedById: user.id, payBy },
         });
+        if (count === 0) {
+          this.assertAnswerable(
+            await tx.booking.findUniqueOrThrow({ where: { id: bookingId } }),
+            now,
+          );
+        }
         await tx.vehicleUnavailability.create({
           data: {
             vehicleId: current.vehicleId,
@@ -320,6 +335,20 @@ export class ReceivedBookingsService {
       ...context,
       metadata: { reason: input.reason },
     });
+    return this.detail(user.id, bookingId);
+  }
+
+  async cancel(
+    user: AuthenticatedUser,
+    bookingId: string,
+    input: OwnerCancel,
+    context: RequestContext,
+  ) {
+    await this.findManaged(user.id, bookingId, { mutation: true });
+    await this.cancellations.cancel(
+      { bookingId, by: 'OWNER', actorId: user.id, reason: input.reason, comment: input.comment },
+      context,
+    );
     return this.detail(user.id, bookingId);
   }
 

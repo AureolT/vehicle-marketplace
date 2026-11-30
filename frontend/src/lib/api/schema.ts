@@ -1413,6 +1413,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/mine/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Voir ce que donnerait une annulation
+         * @description Réservée au locataire. Montants si l’annulation avait lieu maintenant : tout est rendu jusqu’à 48 h avant le départ (minuit, heure du Bénin, le premier jour) ; ensuite 50 % du prix de la location sont retenus, la caution est toujours rendue. Avant le paiement, rien n’est à rembourser.
+         */
+        get: operations["BookingsController_cancellationPreview_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/mine/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Annuler ma réservation
+         * @description Réservée au locataire. Retire une demande en attente, ou annule une réservation acceptée ou payée, avant le départ. Les dates sont libérées, le loueur est prévenu ; les montants suivent la politique d’annulation (voir l’aperçu). Raison facultative. 409 si la réservation n’est plus active ou si le départ est passé.
+         */
+        post: operations["BookingsController_cancel_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bookings/received": {
         parameters: {
             query?: never;
@@ -1491,6 +1531,26 @@ export interface paths {
          * @description Réservé au propriétaire du véhicule, ou au titulaire et aux gérants de l’agence (404 pour toute autre personne, y compris un chauffeur). 403 si l’agence est suspendue. Motif obligatoire, commentaire facultatif (jamais montré au locataire pour RENTER_PROFILE). 409 : demande expirée, retirée ou déjà traitée.
          */
         post: operations["ReceivedBookingsController_decline_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/received/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Annuler une réservation acceptée ou payée
+         * @description Réservé au propriétaire du véhicule, ou au titulaire et aux gérants de l’agence (404 pour toute autre personne, y compris un chauffeur). 403 si l’agence est suspendue. Motif obligatoire, commentaire interne facultatif. Le locataire est remboursé en totalité et prévenu, les dates sont libérées ; aucune pénalité, mais l’annulation est tracée. 409 : demande encore en attente (à refuser), réservation plus active ou départ passé.
+         */
+        post: operations["ReceivedBookingsController_cancel_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1984,10 +2044,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance ; BOOKING_REQUESTED : nouvelle demande de réservation à traiter ; BOOKING_ACCEPTED : demande acceptée, paiement attendu ; BOOKING_DECLINED : demande refusée ; BOOKING_EXPIRED : demande sans réponse ou réservation non payée dans le délai
+             * @description VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance ; BOOKING_REQUESTED : nouvelle demande de réservation à traiter ; BOOKING_ACCEPTED : demande acceptée, paiement attendu ; BOOKING_DECLINED : demande refusée ; BOOKING_EXPIRED : demande sans réponse ou réservation non payée dans le délai ; BOOKING_CANCELLED : réservation annulée par le locataire ou le loueur
              * @enum {string}
              */
-            type: "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VEHICLE_DOCUMENT_EXPIRING" | "VEHICLE_SUSPENDED" | "BOOKING_REQUESTED" | "BOOKING_ACCEPTED" | "BOOKING_DECLINED" | "BOOKING_EXPIRED";
+            type: "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VEHICLE_DOCUMENT_EXPIRING" | "VEHICLE_SUSPENDED" | "BOOKING_REQUESTED" | "BOOKING_ACCEPTED" | "BOOKING_DECLINED" | "BOOKING_EXPIRED" | "BOOKING_CANCELLED";
             /** @example Pièce d’identité vérifiée */
             title: string;
             body: string;
@@ -2924,6 +2984,8 @@ export interface components {
             declineReason: "VEHICLE_UNAVAILABLE" | "RENTER_PROFILE" | "OTHER" | null;
             /** @description Commentaire du propriétaire ; jamais montré pour RENTER_PROFILE */
             declineComment: string | null;
+            /** @description null si non annulée */
+            cancellation: components["schemas"]["BookingCancellation"] | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -2947,6 +3009,18 @@ export interface components {
             /** @description Caution, en plus du prix */
             depositAmount: number;
         };
+        BookingCancellation: {
+            /** Format: date-time */
+            cancelledAt: string;
+            /** @enum {string} */
+            cancelledBy: "RENTER" | "OWNER";
+            /** @enum {string|null} */
+            reason: "PLANS_CHANGED" | "FOUND_OTHER_VEHICLE" | "OWNER_PROBLEM" | "VEHICLE_UNAVAILABLE" | "BREAKDOWN_OR_ACCIDENT" | "OTHER" | null;
+            /** @description Remboursé au locataire, caution comprise */
+            renterRefundAmount: number;
+            /** @description Retenu sur le prix (annulation tardive) */
+            retainedAmount: number;
+        };
         BookingPage: {
             data: components["schemas"]["Booking"][];
             /**
@@ -2954,6 +3028,25 @@ export interface components {
              * @description null sur la dernière page
              */
             nextCursor: string | null;
+        };
+        BookingCancellationPreview: {
+            cancellable: boolean;
+            /** @description Pourquoi l’annulation est impossible ; null si elle est possible */
+            problem: string | null;
+            /** @description false tant que la réservation n’est pas payée : rien à rembourser */
+            paid: boolean;
+            /** @description Moins de 48 h avant le départ : 50 % du prix retenus */
+            late: boolean;
+            /**
+             * Format: date-time
+             * @description Annulation sans frais jusqu’à cette date
+             */
+            freeUntil: string;
+            /** @description Remboursé au locataire, caution comprise */
+            renterRefundAmount: number;
+            /** @description Retenu sur le prix de la location */
+            retainedAmount: number;
+            retainedCommissionAmount: number;
         };
         ReceivedBookingPage: {
             data: components["schemas"]["ReceivedBookingSummary"][];
@@ -3063,6 +3156,22 @@ export interface components {
             respondedAt: string | null;
             declineReason: components["schemas"]["BookingDeclineReason"] | null;
             declineComment: string | null;
+            /** @description null si non annulée */
+            cancellation: {
+                /** Format: date-time */
+                cancelledAt: string;
+                /** @enum {string} */
+                cancelledBy: "RENTER" | "OWNER";
+                /** @enum {string|null} */
+                reason: "PLANS_CHANGED" | "FOUND_OTHER_VEHICLE" | "OWNER_PROBLEM" | "VEHICLE_UNAVAILABLE" | "BREAKDOWN_OR_ACCIDENT" | "OTHER" | null;
+                /** @description Remboursé au locataire, caution comprise */
+                renterRefundAmount: number;
+                /** @description Retenu sur le prix (annulation tardive) */
+                retainedAmount: number;
+                retainedCommissionAmount: number;
+                /** @description Part retenue versée au bénéficiaire, commission déduite (annulation tardive) */
+                payoutAmount: number;
+            } | null;
             /** @description Pour une demande en attente : true si les dates sont toujours libres ; null sinon */
             available: boolean | null;
         };
@@ -7282,6 +7391,127 @@ export interface operations {
             };
         };
     };
+    BookingsController_cancellationPreview_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aperçu */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingCancellationPreview"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    BookingsController_cancel_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description PLANS_CHANGED : changement de programme ; FOUND_OTHER_VEHICLE : autre véhicule trouvé ; OWNER_PROBLEM : problème avec le loueur ; OTHER : autre raison
+                     * @enum {string}
+                     */
+                    reason?: "PLANS_CHANGED" | "FOUND_OTHER_VEHICLE" | "OWNER_PROBLEM" | "OTHER";
+                    /** @description Commentaire interne, non montré à l’autre partie */
+                    comment?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Réservation annulée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     ReceivedBookingsController_list_v1: {
         parameters: {
             query?: {
@@ -7474,6 +7704,86 @@ export interface operations {
         };
         responses: {
             /** @description Demande refusée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivedBooking"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReceivedBookingsController_cancel_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la demande */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description Obligatoire. VEHICLE_UNAVAILABLE : véhicule indisponible ; BREAKDOWN_OR_ACCIDENT : panne ou accident ; OTHER : autre motif
+                     * @enum {string}
+                     */
+                    reason: "VEHICLE_UNAVAILABLE" | "BREAKDOWN_OR_ACCIDENT" | "OTHER";
+                    /** @description Commentaire interne, non montré à l’autre partie */
+                    comment?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Réservation annulée */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -73,6 +73,25 @@ export const bookingListQuerySchema = z.object({
   cursor: z.uuid().optional().meta({ description: 'Valeur `nextCursor` de la page précédente' }),
 });
 
+export const cancellationSchema = z
+  .object({
+    cancelledAt: z.iso.datetime(),
+    cancelledBy: z.enum(['RENTER', 'OWNER']),
+    reason: z
+      .enum([
+        'PLANS_CHANGED',
+        'FOUND_OTHER_VEHICLE',
+        'OWNER_PROBLEM',
+        'VEHICLE_UNAVAILABLE',
+        'BREAKDOWN_OR_ACCIDENT',
+        'OTHER',
+      ])
+      .nullable(),
+    renterRefundAmount: z.int().meta({ description: 'Remboursé au locataire, caution comprise' }),
+    retainedAmount: z.int().meta({ description: 'Retenu sur le prix (annulation tardive)' }),
+  })
+  .meta({ id: 'BookingCancellation' });
+
 const priceSchema = z
   .object({
     currency: z.string().meta({ example: 'XOF' }),
@@ -117,9 +136,56 @@ export const bookingSchema = z
     declineComment: z.string().nullable().meta({
       description: 'Commentaire du propriétaire ; jamais montré pour RENTER_PROFILE',
     }),
+    cancellation: cancellationSchema.nullable().meta({ description: 'null si non annulée' }),
     createdAt: z.iso.datetime(),
   })
   .meta({ id: 'Booking', description: 'Réservation vue par le locataire' });
+
+export const renterCancelReasonSchema = z
+  .enum(['PLANS_CHANGED', 'FOUND_OTHER_VEHICLE', 'OWNER_PROBLEM', 'OTHER'])
+  .meta({
+    description:
+      'PLANS_CHANGED : changement de programme ; FOUND_OTHER_VEHICLE : autre véhicule trouvé ; OWNER_PROBLEM : problème avec le loueur ; OTHER : autre raison',
+  });
+
+const cancelComment = z
+  .string()
+  .trim()
+  .max(300, '300 caractères au plus')
+  .optional()
+  .transform((value) => value || undefined)
+  .meta({ description: 'Commentaire interne, non montré à l’autre partie' });
+
+export const renterCancelSchema = z.object({
+  reason: renterCancelReasonSchema.optional(),
+  comment: cancelComment,
+});
+
+export const ownerCancelSchema = z.object({
+  reason: z.enum(['VEHICLE_UNAVAILABLE', 'BREAKDOWN_OR_ACCIDENT', 'OTHER']).meta({
+    description:
+      'Obligatoire. VEHICLE_UNAVAILABLE : véhicule indisponible ; BREAKDOWN_OR_ACCIDENT : panne ou accident ; OTHER : autre motif',
+  }),
+  comment: cancelComment,
+});
+
+export const cancellationPreviewSchema = z
+  .object({
+    cancellable: z.boolean(),
+    problem: z
+      .string()
+      .nullable()
+      .meta({ description: 'Pourquoi l’annulation est impossible ; null si elle est possible' }),
+    paid: z
+      .boolean()
+      .meta({ description: 'false tant que la réservation n’est pas payée : rien à rembourser' }),
+    late: z.boolean().meta({ description: 'Moins de 48 h avant le départ : 50 % du prix retenus' }),
+    freeUntil: z.iso.datetime().meta({ description: 'Annulation sans frais jusqu’à cette date' }),
+    renterRefundAmount: z.int().meta({ description: 'Remboursé au locataire, caution comprise' }),
+    retainedAmount: z.int().meta({ description: 'Retenu sur le prix de la location' }),
+    retainedCommissionAmount: z.int(),
+  })
+  .meta({ id: 'BookingCancellationPreview' });
 
 export const bookingPageSchema = z
   .object({
@@ -131,3 +197,5 @@ export const bookingPageSchema = z
 export type CreateBooking = z.output<typeof createBookingSchema>;
 export type BookingEligibilityQuery = z.output<typeof bookingEligibilityQuerySchema>;
 export type BookingListQuery = z.output<typeof bookingListQuerySchema>;
+export type RenterCancel = z.output<typeof renterCancelSchema>;
+export type OwnerCancel = z.output<typeof ownerCancelSchema>;

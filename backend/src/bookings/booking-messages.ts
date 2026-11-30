@@ -29,3 +29,7 @@ export async function bookingManagers(
   });
   return [...new Set(members.map((member) => member.userId))];
 }
+
+const amountFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+
+export const formatFcfa = (amount: number) => `${amountFormat.format(amount)} FCFA`;

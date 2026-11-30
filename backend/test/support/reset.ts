@@ -3,12 +3,11 @@ import type { Redis } from 'ioredis';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { REDIS } from '../../src/redis/redis.constants.js';
 
-// Bases Redis réservées aux tests (1 : copie principale et CI, 3 : seconde copie de travail).
-const TEST_REDIS_DBS = [1, 3];
+const TEST_REDIS_DB = 1;
 
 function testRedis(app: INestApplication): Redis {
   const redis = app.get<Redis>(REDIS);
-  if (!TEST_REDIS_DBS.includes(redis.options.db ?? 0)) {
+  if ((redis.options.db ?? 0) !== TEST_REDIS_DB) {
     throw new Error(`Réinitialisation refusée sur la base Redis ${redis.options.db}`);
   }
   return redis;

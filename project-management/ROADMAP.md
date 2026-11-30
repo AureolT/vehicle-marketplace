@@ -18,3 +18,11 @@ Une phase n'est terminée que lorsque tous ses critères de validation sont remp
 | 10 | Pré-production | Audit sécurité, performances, déploiement, version bêta | ⚪ À venir |
 
 Légende : ⚪ À venir · 🟡 En cours · 🟢 Terminée
+
+## Après le MVP
+
+- **Courses à l’heure ou à la demi-journée** (idée du 30 novembre 2026) : offre à part, probablement avec
+  chauffeur d’abord. À décider : prix à l’heure ou forfaits, durée minimale, réservation immédiate, délais de
+  réponse et d’annulation, état des lieux simplifié. Impact technique : réservations et indisponibilités en
+  heures (`timestamptz`) au lieu de jours, par une migration ; permettra aussi une heure de remise (départ le
+  jour même).

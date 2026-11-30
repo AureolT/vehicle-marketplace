@@ -331,6 +331,8 @@ dans le navigateur à l'envoi pour économiser les données.
 | Design | feature/frontend-mockups-more | feat(frontend): mockups for payment states, cancellation, return inspection, team, admin and help pages |
 | Design | feature/frontend-mockups-more | style(frontend): format mockup price lines |
 | Design | develop | Merge pull request #48 (feature/frontend-mockups-more → develop) |
+| Design | feature/frontend-mockups-links | fix(frontend): point mockup links to the real public pages |
+| Design | develop | Merge pull request #51 (feature/frontend-mockups-links → develop) |
 | 4.2 | feature/backend-vehicle-calendar | feat(backend): unavailability periods and rental settings in the database |
 | 4.2 | feature/backend-vehicle-calendar | feat(backend): vehicle calendar, rental settings and public availability |
 | 4.2 | feature/backend-vehicle-calendar | test(backend): vehicle calendar and rental settings |

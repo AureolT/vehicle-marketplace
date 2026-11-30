@@ -33,7 +33,8 @@ L'e-mail n'est pas envoyé pendant l'action qui le déclenche : il est placé da
 - L'e-mail contient le titre, le message et le lien complet vers le site (`FRONTEND_URL`).
 
 La même file servira aux autres envois différés (rappels de réservation, versements, SMS). Les contrôles
-périodiques passent eux aussi par BullMQ (tâche planifiée `vehicle-expiries`, voir [`VEHICULES.md`](VEHICULES.md)).
+périodiques passent eux aussi par BullMQ (tâche planifiée `vehicle-expiries`, voir [`VEHICULES.md`](VEHICULES.md) ;
+file `booking-expirations`, voir [`RESERVATIONS.md`](RESERVATIONS.md)).
 
 ## Notifications existantes
 
@@ -49,3 +50,5 @@ périodiques passent eux aussi par BullMQ (tâche planifiée `vehicle-expiries`,
 | Nouvelle demande de réservation | Propriétaire, ou titulaire et gérants de l'agence | « Nouvelle demande de réservation » (locataire en prénom et initiale, dates, heure limite de réponse) |
 | Demande acceptée | Le locataire | « Demande acceptée » (heure limite de paiement) |
 | Demande refusée, à la main ou parce qu'une autre demande a été acceptée sur ces dates | Le locataire | « Demande refusée » (motif ; commentaire du propriétaire sauf pour « profil du locataire non adapté ») |
+| Demande sans réponse dans le délai | Le locataire, et le propriétaire ou le titulaire et les gérants | « Demande expirée » |
+| Réservation acceptée non payée dans le délai | Le locataire, et le propriétaire ou le titulaire et les gérants | « Réservation expirée » (dates libérées) |

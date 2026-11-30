@@ -167,7 +167,7 @@ describe('Réponse à une demande de réservation (e2e)', () => {
     const other = await requestBooking(second.cookie, { from: 14, to: 20 });
 
     const results = await Promise.all([accept(first), accept(other)]);
-    expect(results.map((res) => res.status).sort()).toEqual([200, 409]);
+    expect(results.map((res) => res.status).sort((a, b) => a - b)).toEqual([200, 409]);
     expect(await prisma.booking.count({ where: { status: 'ACCEPTED' } })).toBe(1);
     expect(await prisma.vehicleUnavailability.count({ where: { vehicleId } })).toBe(1);
   });

@@ -1,8 +1,8 @@
 # Réservations et avis
 
 Règles métier validées le 30 novembre 2026, à appliquer en phase 5 (réservations) et en phase 8 (avis).
-Côté API : demande (tâche 5.2) et réponse du propriétaire ou de l'agence (tâche 5.3) ; expirations,
-annulation et écrans suivent. Les écrans sont dessinés sur `/maquettes` (en développement).
+Côté API : demande (tâche 5.2), réponse du propriétaire ou de l'agence (tâche 5.3) et expirations
+automatiques (tâche 5.4) ; annulation et écrans suivent. Les écrans sont dessinés sur `/maquettes` (en développement).
 Les montants, la caution et l'annulation sont décrits dans [`PAIEMENTS.md`](PAIEMENTS.md).
 
 ## Déroulé d'une réservation
@@ -107,6 +107,26 @@ Réponse du propriétaire ou de l'agence :
   au départ ;
 - une période créée par une réservation ne peut pas être débloquée depuis le calendrier (409) : il faut annuler
   la réservation.
+
+## Expirations automatiques
+
+| Échéance | Avant | Après | Effets |
+| --- | --- | --- | --- |
+| Délai de réponse (`respondBy`) dépassé | `PENDING` | `EXPIRED` | Locataire et loueur prévenus (« Demande expirée ») |
+| Délai de paiement (`payBy`) dépassé | `ACCEPTED` | `EXPIRED` | Dates libérées (période retirée du calendrier), locataire et loueur prévenus (« Réservation expirée ») |
+
+- File BullMQ `booking-expirations` : chaque échéance est programmée à l'heure exacte, à l'envoi de la demande
+  puis à l'acceptation (identifiant de tâche par réservation et par échéance). Une file indisponible ne fait
+  échouer ni la demande ni l'accord.
+- Un **balayage toutes les 15 minutes** rattrape les échéances manquées (redémarrage, Redis vidé).
+- **Idempotent** : l'expiration ne s'applique que si la réservation est toujours dans l'état attendu et que
+  l'échéance est passée ; une échéance reçue plusieurs fois ne produit qu'un changement, une entrée
+  d'historique, une notification par personne et une entrée d'audit (`booking.expired`, sans auteur, avec
+  l'étape `response` ou `payment`).
+- Avant d'enregistrer une nouvelle demande, les demandes périmées du locataire sont expirées : elles ne
+  comptent plus dans sa limite de 5 ni dans la règle « une demande par véhicule et par dates ».
+- En phase 6, le paiement ne sera accepté que si `payBy` n'est pas dépassé, avec le même changement d'état
+  conditionnel : un paiement et une expiration simultanés ne peuvent pas aboutir tous les deux.
 
 ## Avis
 

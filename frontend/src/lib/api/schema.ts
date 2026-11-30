@@ -1984,10 +1984,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance ; BOOKING_REQUESTED : nouvelle demande de réservation à traiter ; BOOKING_ACCEPTED : demande acceptée, paiement attendu ; BOOKING_DECLINED : demande refusée
+             * @description VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance ; BOOKING_REQUESTED : nouvelle demande de réservation à traiter ; BOOKING_ACCEPTED : demande acceptée, paiement attendu ; BOOKING_DECLINED : demande refusée ; BOOKING_EXPIRED : demande sans réponse ou réservation non payée dans le délai
              * @enum {string}
              */
-            type: "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VEHICLE_DOCUMENT_EXPIRING" | "VEHICLE_SUSPENDED" | "BOOKING_REQUESTED" | "BOOKING_ACCEPTED" | "BOOKING_DECLINED";
+            type: "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VEHICLE_DOCUMENT_EXPIRING" | "VEHICLE_SUSPENDED" | "BOOKING_REQUESTED" | "BOOKING_ACCEPTED" | "BOOKING_DECLINED" | "BOOKING_EXPIRED";
             /** @example Pièce d’identité vérifiée */
             title: string;
             body: string;

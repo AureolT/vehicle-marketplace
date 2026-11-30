@@ -17,10 +17,11 @@ export const notificationSchema = z
         'BOOKING_REQUESTED',
         'BOOKING_ACCEPTED',
         'BOOKING_DECLINED',
+        'BOOKING_EXPIRED',
       ])
       .meta({
         description:
-          'VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance ; BOOKING_REQUESTED : nouvelle demande de réservation à traiter ; BOOKING_ACCEPTED : demande acceptée, paiement attendu ; BOOKING_DECLINED : demande refusée',
+          'VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance ; BOOKING_REQUESTED : nouvelle demande de réservation à traiter ; BOOKING_ACCEPTED : demande acceptée, paiement attendu ; BOOKING_DECLINED : demande refusée ; BOOKING_EXPIRED : demande sans réponse ou réservation non payée dans le délai',
       }),
     title: z.string().meta({ example: 'Pièce d’identité vérifiée' }),
     body: z.string(),

@@ -10,7 +10,9 @@ import { ListingsService, toPublisher, VISIBLE } from '../vehicles/listings.serv
 import { toDateOnly } from '../vehicles/rental-calendar.js';
 import { VerificationService } from '../verification/verification.service.js';
 import { commissionOf, departureOf, paymentDeadline } from './booking-rules.js';
-import { dateFormat, deadlineFormat, violates } from './bookings.service.js';
+import { violates } from './bookings.service.js';
+import { BookingExpiryScheduler } from './booking-expiry.scheduler.js';
+import { deadlineFormat, period } from './booking-messages.js';
 import {
   type DeclineBooking,
   RECEIVED_BOOKINGS_PAGE_SIZE,
@@ -53,9 +55,6 @@ const toSummary = (booking: ReceivedRow) => ({
   createdAt: booking.createdAt,
 });
 
-const period = (booking: Pick<Booking, 'startsOn' | 'endsOn'>) =>
-  `du ${dateFormat.format(booking.startsOn)} au ${dateFormat.format(booking.endsOn)}`;
-
 @Injectable()
 export class ReceivedBookingsService {
   constructor(
@@ -65,6 +64,7 @@ export class ReceivedBookingsService {
     private readonly listings: ListingsService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly expiryScheduler: BookingExpiryScheduler,
   ) {}
 
   async list(userId: string, query: ReceivedBookingQuery) {
@@ -143,7 +143,7 @@ export class ReceivedBookingsService {
   async accept(user: AuthenticatedUser, bookingId: string, context: RequestContext) {
     const booking = await this.findManaged(user.id, bookingId, { mutation: true });
     const now = new Date();
-    let outcome: { notificationIds: string[]; declinedIds: string[] };
+    let outcome: { notificationIds: string[]; declinedIds: string[]; payBy: Date };
     try {
       outcome = await this.prisma.$transaction(async (tx) => {
         // Un seul accord à la fois par véhicule : les réponses simultanées s'attendent.
@@ -230,6 +230,7 @@ export class ReceivedBookingsService {
         return {
           notificationIds: notifications.map(({ id }) => id),
           declinedIds: overlapping.map(({ id }) => id),
+          payBy,
         };
       });
     } catch (error) {
@@ -242,6 +243,7 @@ export class ReceivedBookingsService {
       throw error;
     }
 
+    await this.expiryScheduler.schedule(bookingId, outcome.payBy);
     await Promise.all(outcome.notificationIds.map((id) => this.notifications.scheduleEmail(id)));
     await this.audit.record({
       action: 'booking.accepted',

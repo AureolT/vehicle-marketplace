@@ -27,13 +27,11 @@ import {
   VISIBLE,
 } from '../vehicles/listings.service.js';
 import { PricingError, quote } from '../vehicles/pricing.js';
-import {
-  CALENDAR_POLICY,
-  rentalDays,
-  rentalWindowProblem,
-  toDateOnly,
-} from '../vehicles/rental-calendar.js';
+import { rentalDays, rentalWindowProblem, toDateOnly } from '../vehicles/rental-calendar.js';
 import { VerificationService } from '../verification/verification.service.js';
+import { BookingExpiryScheduler } from './booking-expiry.scheduler.js';
+import { BookingExpiryService } from './booking-expiry.service.js';
+import { bookingManagers, deadlineFormat, period, shortName } from './booking-messages.js';
 import {
   BOOKING_POLICY,
   departureOf,
@@ -58,14 +56,6 @@ const ONE_REQUEST_PER_RENTER = 'bookings_one_request_per_renter';
 const REFERENCE_ATTEMPTS = 3;
 
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
-export const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' });
-export const deadlineFormat = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'long',
-  hour: 'numeric',
-  minute: '2-digit',
-  timeZone: CALENDAR_POLICY.timeZone,
-});
 
 const vehicleForRequest = {
   id: true,
@@ -167,6 +157,8 @@ export class BookingsService {
     private readonly listings: ListingsService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly expiries: BookingExpiryService,
+    private readonly expiryScheduler: BookingExpiryScheduler,
     config: ConfigService<Env, true>,
   ) {
     this.commissionRateBps = config.get('BOOKING_COMMISSION_RATE_BPS', { infer: true });
@@ -267,7 +259,10 @@ export class BookingsService {
       respondBy: responseDeadline(now, departure),
     } satisfies Omit<Prisma.BookingUncheckedCreateInput, 'reference'>;
 
+    // Les demandes du locataire dont le délai est passé ne comptent plus dans ses limites.
+    await this.expiries.run(now, { renterId: user.id });
     const { booking, notificationIds } = await this.insert(user, vehicle, data);
+    await this.expiryScheduler.schedule(booking.id, booking.respondBy);
     await Promise.all(notificationIds.map((id) => this.notifications.scheduleEmail(id)));
     await this.audit.record({
       action: 'booking.requested',
@@ -349,13 +344,13 @@ export class BookingsService {
             data: { bookingId: booking.id, actorId: renter.id, toStatus: 'PENDING' },
           });
           const notifications = await Promise.all(
-            (await this.recipients(tx, vehicle)).map((userId) =>
+            (await bookingManagers(tx, vehicle)).map((userId) =>
               this.notifications.record(
                 {
                   userId,
                   type: 'BOOKING_REQUESTED',
                   title: 'Nouvelle demande de réservation',
-                  body: `${renter.firstName} ${renter.lastName.charAt(0).toUpperCase()}. souhaite louer votre ${vehicle.make} ${vehicle.model} du ${dateFormat.format(booking.startsOn)} au ${dateFormat.format(booking.endsOn)} (${booking.days} jour${booking.days > 1 ? 's' : ''}). Répondez avant le ${deadlineFormat.format(booking.respondBy)}, sinon la demande expire.`,
+                  body: `${shortName(renter)} souhaite louer votre ${vehicle.make} ${vehicle.model} ${period(booking)} (${booking.days} jour${booking.days > 1 ? 's' : ''}). Répondez avant le ${deadlineFormat.format(booking.respondBy)}, sinon la demande expire.`,
                   link: `/compte/demandes/${booking.id}`,
                 },
                 tx,
@@ -375,17 +370,5 @@ export class BookingsService {
         throw error;
       }
     }
-  }
-
-  private async recipients(
-    tx: Prisma.TransactionClient,
-    vehicle: { ownerUserId: string | null; agencyId: string | null },
-  ): Promise<string[]> {
-    if (vehicle.ownerUserId) return [vehicle.ownerUserId];
-    const members = await tx.agencyMember.findMany({
-      where: { agencyId: vehicle.agencyId!, role: { in: ['OWNER', 'MANAGER'] } },
-      select: { userId: true },
-    });
-    return [...new Set(members.map((member) => member.userId))];
   }
 }

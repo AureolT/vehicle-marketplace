@@ -218,6 +218,10 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
 - **4.6 — Écrans publics** ✅ : sans compte, accueil avec recherche par ville et dates, page de résultats
   (filtres, tri, prix total des dates, propriétaire vérifié), fiche de l'annonce avec photos, conditions, dates
   déjà prises et calcul du prix ; la demande de réservation arrive en phase 5. Testé jusque dans le navigateur.
+- **4.7 — Tests, mobile et clôture** ✅ : parcours du visiteur rejoué sur un téléphone simulé ; pages publiques
+  légères (environ 180 Ko à la première visite, hors photos, plafond de 300 Ko vérifié par les tests),
+  miniatures dans les listes et une seule grande photo sur la fiche ; documentation relue.
+- **Phase 4 terminée sur `develop`.** À venir : versions v0.1.0 à v0.4.0, en attente de l’accord pour `main`.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

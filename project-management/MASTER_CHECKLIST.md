@@ -145,7 +145,7 @@ dans le navigateur à l'envoi pour économiser les données.
 - [x] 4.4 API de recherche publique et de fiche d'annonce
 - [x] 4.5 Écran du calendrier pour le propriétaire et l'agence
 - [x] 4.6 Écrans publics : accueil, recherche, résultats, fiche d'annonce
-- [ ] 4.7 Tests, performances sur mobile, documentation et clôture
+- [x] 4.7 Tests, performances sur mobile, documentation et clôture (version v0.4.0 à publier avec l’accord pour `main`)
 
 ## Journal des commits
 | Tâche | Branche | Message |
@@ -364,6 +364,10 @@ dans le navigateur à l'envoi pour économiser les données.
 | 4.6 | develop | Merge pull request #49 (feature/frontend-public-pages → develop) |
 | 4.6 | feature/frontend-remove-public-mockups | chore(frontend): remove home, search and vehicle mockups now built as real pages |
 | 4.6 | develop | Merge pull request #50 (feature/frontend-remove-public-mockups → develop) |
+| 4.7 | feature/devops-phase4-closure | test(e2e): guest journey on a phone with page weight budget |
+| 4.7 | feature/devops-phase4-closure | perf(frontend): load the main listing photo first |
+| 4.7 | feature/devops-phase4-closure | docs: review documentation at the end of phase 4 |
+| 4.7 | develop | Merge pull request #52 (feature/devops-phase4-closure → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -408,5 +412,8 @@ dans le navigateur à l'envoi pour économiser les données.
 | 2026-11-30 | 3.6 | Deux sessions de travail dans le même dossier : changement de branche pendant une série de contrôles (résultats locaux faussés) | Chaque session dans sa propre copie (worktree `vehicle-marketplace-vehicules`) ; message à l’autre session avant toute série de tests sur la base ; suivi édité après un pull de develop |
 | 2026-11-30 | 3.7 | Parcours dans le navigateur bloqués par la limite de 10 inscriptions par connexion (toute la série depuis une seule adresse) | Chaque personne simulée a sa propre adresse (`e2e/support/fixtures.ts`) ; limite inchangée dans l’application |
 | 2026-11-30 | 4.1 | Poste très chargé (deux sessions) : tests e2e de l’API en 14 min, vérification des types en plusieurs minutes | Contrôles sans base en local, tests sur la base confiés à la CI ; une seule série sur la base à la fois |
+| 2026-11-30 | 4.6 | Fichiers disparus du disque le même matin (`prisma/build/index.js`, `chrome-headless-shell.exe`) : outils introuvables | Dépendances réinstallées depuis le lockfile, Chromium réinstallé ; cause probable : antivirus (à vérifier dans l’historique de protection de Windows) |
+| 2026-11-30 | 4.6 | Garde-fous des tests limités à la base `vehicle_marketplace_test` et à Redis 1 : seconde copie de travail impossible à tester | Base de test dont le nom finit par `_test`, Redis 1 ou 3 ; chaque copie a ses propres bases |
+| 2026-11-30 | 4.7 | Docker Desktop arrêté deux fois dans la journée (API sans base ni Redis) | Redémarré, données intactes ; à surveiller |
 
 Figma figé en l'état (fondations et planche d'identité) ; le design system évolue dans le code (`/design-system`). Reportés : composants Button/TextField dans Figma, finition du FigJam, logotype vectoriel. Maquettes des écrans des phases 4 à 9 sur `/maquettes` (PR #40) ; six règles métier qui en découlent validées (PR #44). Reste à décider avant la phase 5 : répartition des 50 % retenus en cas d'annulation tardive.

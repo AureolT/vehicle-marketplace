@@ -115,6 +115,35 @@ test('une annonce créée par un propriétaire vérifié, publiée après l’ex
   expect(response.status()).toBe(200);
   expect(response.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
   await visitor.dispose();
+
+  // Un visiteur sans compte trouve l'annonce dans la recherche et calcule le prix de ses dates.
+  const guest = await newVisitorPage(browser);
+  await guest.goto('/');
+  await guest
+    .getByRole('search', { name: 'Rechercher un véhicule' })
+    .getByLabel('Ville')
+    .selectOption('cotonou');
+  await guest.getByRole('button', { name: 'Rechercher' }).first().click();
+  await expect(guest).toHaveURL(/\/recherche\?ville=cotonou/);
+  const card = guest.getByRole('link', { name: /Toyota RAV4/ });
+  await expect(card).toContainText(
+    `Identité vérifiée · ${koffi.firstName} ${koffi.lastName.charAt(0)}.`,
+  );
+  await card.click();
+  await expect(guest.getByRole('heading', { name: 'Toyota RAV4 2019', level: 1 })).toBeVisible();
+  await expect(guest.getByText(plate)).toHaveCount(0);
+
+  const start = new Date();
+  start.setUTCDate(start.getUTCDate() + 3);
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + 6);
+  const box = guest.getByRole('complementary', { name: 'Prix et réservation' });
+  await box.getByLabel('Début').fill(start.toISOString().slice(0, 10));
+  await box.getByLabel('Fin').fill(end.toISOString().slice(0, 10));
+  await box.getByRole('button', { name: 'Calculer le prix' }).click();
+  await expect(box.getByText('Prix de la location')).toBeVisible();
+  await expect(box).toContainText(/157\s500 FCFA/);
+  await expect(box.getByRole('button', { name: 'Demander à réserver' })).toBeDisabled();
 });
 
 test('un locataire sans rôle propriétaire est invité à le devenir avant d’ajouter un véhicule', async ({

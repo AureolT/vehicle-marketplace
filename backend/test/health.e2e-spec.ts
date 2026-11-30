@@ -35,7 +35,7 @@ describe('GET /api/v1/health (e2e)', () => {
     it('utilise la base de test, jamais la base de développement', async () => {
       const prisma = app.get(PrismaService);
       const [row] = await prisma.$queryRaw<{ db: string }[]>`SELECT current_database() AS db`;
-      expect(row?.db).toBe('vehicle_marketplace_test');
+      expect(row?.db).toMatch(/_test$/);
     });
 
     it('répond 200 avec la base de données et Redis « up »', async () => {

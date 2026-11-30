@@ -49,3 +49,25 @@ préavis ou les durées de l'annonce ne les permettent pas, la réponse l'expliq
 | Adresse exacte | Ville et quartier |
 | Identifiants des comptes et de l'agence | Rien |
 | Notes des indisponibilités | Seulement les dates bloquées (`GET /vehicles/{id}/availability`) |
+
+## Écrans publics du site
+
+Pages accessibles sans compte, rendues côté serveur (Next.js) pour s'afficher vite sur mobile et être
+référencées. Les paramètres de l'adresse sont en français ; une valeur inconnue est ignorée plutôt que de
+produire une erreur.
+
+| Écran | Adresse | Contenu |
+|---|---|---|
+| Accueil | `/` | Formulaire de recherche (ville, dates, chauffeur), engagements de confiance, étapes, trois dernières annonces de Cotonou, lien « Mettre mon véhicule en location » |
+| Recherche | `/recherche?ville=cotonou&debut=…&fin=…` | Filtres, résultats (miniature, lieu, prix par jour, prix total des dates, propriétaire vérifié), tri, pages |
+| Fiche | `/vehicules/<id>?debut=…&fin=…` | Photos, caractéristiques, conditions, dates déjà prises, encadré « Prix et réservation » |
+
+Paramètres de `/recherche` : `ville`, `debut` et `fin` (AAAA-MM-JJ), `chauffeur` (`avec` ou `sans`),
+`categorie` (répétable), `boite` (`auto` ou `manuelle`), `places`, `budget`, `tri` (`prix`, `prix-desc`,
+`recent`), `page`. Le lien d'un résultat garde les dates choisies jusqu'à la fiche.
+
+- L'encadré de la fiche calcule le prix des dates (réductions, chauffeur si coché, caution à part) avec le
+  calcul de l'API ; si le préavis ou les durées de l'annonce ne permettent pas ces dates, il l'explique.
+- « Demander à réserver » reste désactivé jusqu'au module réservations (phase 5).
+- Une annonce introuvable ou non visible affiche la page 404 ; sur la recherche, une API indisponible
+  affiche « La recherche est momentanément indisponible » sans casser la page.

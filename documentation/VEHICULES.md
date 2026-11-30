@@ -213,6 +213,9 @@ dates que pour l'envoi en vérification. L'annonce **garde son statut pendant l'
 
 ## Écrans du site
 
+Écrans de gestion des annonces ; les écrans publics (accueil, recherche, fiche) sont décrits dans
+[`RECHERCHE.md`](RECHERCHE.md#écrans-publics-du-site).
+
 | Écran | Adresse | Qui |
 |---|---|---|
 | Mes véhicules (onglet visible avec le rôle propriétaire) | `/compte/vehicules` | Propriétaire |

@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -7,91 +7,30 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import type { Prisma, VerificationKind } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { addDays, localToday, toDateOnly } from '../src/vehicles/rental-calendar.js';
-import { cityId } from './support/cities.js';
+import {
+  day,
+  inDays,
+  publishedVehicle as createVehicle,
+  randomPhone,
+  verifiedRenter as createRenter,
+  verifyPerson,
+} from './support/bookings.js';
 import { resetState } from './support/reset.js';
 import { createUser } from './support/users.js';
-
-const inDays = (days: number) => toDateOnly(addDays(localToday(), days));
-const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
-let plateCounter = 0;
-const randomPhone = () => `+22901${String(randomBytes(4).readUInt32BE() % 1e8).padStart(8, '0')}`;
 
 describe('Demande de réservation (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
-  let cotonouId: string;
   let owner: Awaited<ReturnType<typeof createUser>>;
   let renter: Awaited<ReturnType<typeof createUser>>;
   let vehicleId: string;
   const http = () => request(app.getHttpServer());
 
-  const verify = async (userId: string, kind: VerificationKind) => {
-    const file = await prisma.storedFile.create({
-      data: {
-        ownerId: userId,
-        purpose: kind === 'IDENTITY' ? 'IDENTITY_DOCUMENT' : 'DRIVER_LICENSE',
-        contentType: 'image/jpeg',
-        size: 10,
-        sha256: randomBytes(32).toString('hex'),
-        storageKey: `private/${userId}/${randomUUID()}`,
-      },
-    });
-    await prisma.verificationRequest.create({
-      data: {
-        kind,
-        applicantId: userId,
-        documentType: kind === 'IDENTITY' ? 'PASSPORT' : 'INTERNATIONAL_DRIVER_LICENSE',
-        status: 'APPROVED',
-        reviewedAt: new Date(),
-        documents: { create: [{ role: 'FRONT', fileId: file.id }] },
-      },
-    });
-  };
-
-  const verifiedRenter = async ({
-    identity = true,
-    license = true,
-  }: { identity?: boolean; license?: boolean } = {}) => {
-    const user = await createUser(app, {
-      phone: randomPhone(),
-      firstName: 'Rodrigue',
-      lastName: 'Agossou',
-    });
-    if (identity) await verify(user.user.id, 'IDENTITY');
-    if (license) await verify(user.user.id, 'DRIVER_LICENSE');
-    return user;
-  };
-
-  const publishedVehicle = async (data: Partial<Prisma.VehicleUncheckedCreateInput> = {}) =>
-    (
-      await prisma.vehicle.create({
-        data: {
-          ownerUserId: owner.user.id,
-          createdById: owner.user.id,
-          status: 'PUBLISHED',
-          publishedAt: new Date(),
-          category: 'SUV',
-          make: 'Toyota',
-          model: 'RAV4',
-          year: 2020,
-          transmission: 'AUTOMATIC',
-          fuel: 'PETROL',
-          seats: 5,
-          airConditioning: true,
-          color: 'Gris',
-          registrationNumber: `RB ${String(++plateCounter).padStart(4, '0')} BJ`,
-          cityId: cotonouId,
-          district: 'Cadjèhoun',
-          dailyPrice: 25_000,
-          weeklyDiscountPercent: 10,
-          depositAmount: 100_000,
-          driverOption: 'BOTH',
-          driverDailyPrice: 10_000,
-          ...data,
-        },
-      })
-    ).id;
+  const verify = (userId: string, kind: VerificationKind) => verifyPerson(app, userId, kind);
+  const verifiedRenter = (options?: { identity?: boolean; license?: boolean }) =>
+    createRenter(app, options);
+  const publishedVehicle = (data: Partial<Prisma.VehicleUncheckedCreateInput> = {}) =>
+    createVehicle(app, { ownerUserId: owner.user.id, ...data });
 
   // 7 jours à 25 000 FCFA avec 10 % à la semaine : 157 500 FCFA ; avec chauffeur : + 70 000.
   const body = (overrides: Record<string, unknown> = {}) => ({
@@ -111,7 +50,6 @@ describe('Demande de réservation (e2e)', () => {
     app = configureApp(moduleRef.createNestApplication()) as INestApplication<App>;
     await app.init();
     prisma = app.get(PrismaService);
-    cotonouId = await cityId(app);
   });
 
   afterAll(async () => {

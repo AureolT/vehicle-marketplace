@@ -1,8 +1,8 @@
 # Réservations et avis
 
 Règles métier validées le 30 novembre 2026, à appliquer en phase 5 (réservations) et en phase 8 (avis).
-La demande de réservation est codée côté API (tâche 5.2) ; réponse, expirations, annulation et écrans
-suivent. Les écrans sont dessinés sur `/maquettes` (en développement).
+Côté API : demande (tâche 5.2) et réponse du propriétaire ou de l'agence (tâche 5.3) ; expirations,
+annulation et écrans suivent. Les écrans sont dessinés sur `/maquettes` (en développement).
 Les montants, la caution et l'annulation sont décrits dans [`PAIEMENTS.md`](PAIEMENTS.md).
 
 ## Déroulé d'une réservation
@@ -69,6 +69,10 @@ Décisions du 30 novembre 2026 pour la phase 5 :
 | `POST /api/v1/bookings` | Connecté | Envoyer une demande |
 | `GET /api/v1/bookings/mine` | Connecté | Mes réservations de locataire, pagination par curseur |
 | `GET /api/v1/bookings/mine/{id}` | Locataire de la réservation | Détail (404 pour toute autre personne) |
+| `GET /api/v1/bookings/received?status=…&agencyId=…` | Propriétaire, titulaire ou gérant | Demandes reçues ; en attente : la plus proche de son échéance d'abord ; 20 par page |
+| `GET /api/v1/bookings/received/{id}` | Propriétaire, titulaire ou gérant | Locataire (vérifications, ancienneté, locations terminées), prix, commission, montant versé au départ |
+| `POST /api/v1/bookings/received/{id}/accept` | Propriétaire, titulaire ou gérant | Accepter |
+| `POST /api/v1/bookings/received/{id}/decline` | Propriétaire, titulaire ou gérant | Refuser avec un motif |
 
 Envoi d'une demande (`POST /bookings`) :
 
@@ -86,6 +90,23 @@ Envoi d'une demande (`POST /bookings`) :
   demande ;
 - avec un préavis de 0 jour, une location ne peut pas commencer le jour même : le départ (minuit) est déjà
   passé (422).
+
+Réponse du propriétaire ou de l'agence :
+
+- toute autre personne, y compris un chauffeur, reçoit 404 ; une agence suspendue ne peut plus répondre (403)
+  mais voit ses demandes ;
+- **accepter** se fait en une transaction, verrouillée sur le véhicule : les réponses simultanées passent l'une
+  après l'autre. La demande devient `ACCEPTED`, ses dates sont inscrites dans le calendrier du véhicule
+  (`vehicle_unavailabilities.booking_id`), le délai de paiement est fixé (12 h, jamais au-delà du départ) et les
+  autres demandes en attente qui chevauchent ces dates sont refusées avec le motif « Véhicule indisponible »
+  (refus du système, sans auteur). Une annonce qui n'est plus en ligne ne peut pas accepter (409) ;
+- **refuser** exige un motif (`VEHICLE_UNAVAILABLE`, `RENTER_PROFILE`, `OTHER`) et accepte un commentaire de
+  300 caractères, jamais montré au locataire pour `RENTER_PROFILE` ;
+- une demande expirée, retirée ou déjà traitée renvoie 409 avec le motif ;
+- la commission est arrondie au franc inférieur : 157 500 FCFA → 15 750 FCFA de commission, 141 750 FCFA versés
+  au départ ;
+- une période créée par une réservation ne peut pas être débloquée depuis le calendrier (409) : il faut annuler
+  la réservation.
 
 ## Avis
 

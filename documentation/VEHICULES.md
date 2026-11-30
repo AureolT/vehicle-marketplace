@@ -72,9 +72,9 @@ de la même façon.
 
 | Route | Qui | Rôle |
 |---|---|---|
-| `GET /api/v1/vehicles/{id}/unavailabilities` | Gestionnaires | Périodes bloquées (90 jours à partir d'aujourd'hui par défaut, 6 mois au plus) |
+| `GET /api/v1/vehicles/{id}/unavailabilities` | Gestionnaires | Périodes bloquées, y compris celles des réservations acceptées (`bookingId`) ; 90 jours à partir d'aujourd'hui par défaut, 6 mois au plus |
 | `POST /api/v1/vehicles/{id}/unavailabilities` | Gestionnaires | Bloquer une période (409 si elle en chevauche une autre) |
-| `DELETE /api/v1/vehicles/{id}/unavailabilities/{periodId}` | Gestionnaires | Débloquer |
+| `DELETE /api/v1/vehicles/{id}/unavailabilities/{periodId}` | Gestionnaires | Débloquer (409 pour une période créée par une réservation acceptée : il faut annuler la réservation) |
 | `GET /api/v1/vehicles/{id}/availability` | Public, annonce publiée | Dates bloquées (sans leur note), premier jour possible, durées minimale et maximale |
 
 La règle d'une demande sur des dates (préavis, durées) est dans `src/vehicles/rental-calendar.ts` : la

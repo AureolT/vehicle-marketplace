@@ -47,3 +47,5 @@ périodiques passent eux aussi par BullMQ (tâche planifiée `vehicle-expiries`,
 | Assurance ou visite technique expirant dans 30 jours | Propriétaire, ou titulaire et gérants de l'agence | « L'assurance de votre … expire bientôt » (une fois par document) |
 | Annonce suspendue à l'échéance d'un document | Propriétaire, ou titulaire et gérants de l'agence | « Annonce suspendue » |
 | Nouvelle demande de réservation | Propriétaire, ou titulaire et gérants de l'agence | « Nouvelle demande de réservation » (locataire en prénom et initiale, dates, heure limite de réponse) |
+| Demande acceptée | Le locataire | « Demande acceptée » (heure limite de paiement) |
+| Demande refusée, à la main ou parce qu'une autre demande a été acceptée sur ces dates | Le locataire | « Demande refusée » (motif ; commentaire du propriétaire sauf pour « profil du locataire non adapté ») |

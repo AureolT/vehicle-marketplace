@@ -83,9 +83,12 @@ export class VehicleCalendarController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @VehicleIdParam()
   @ApiParam({ name: 'periodId', description: 'Identifiant de la période', format: 'uuid' })
-  @ApiOperation({ summary: 'Débloquer une période', description: MANAGERS })
+  @ApiOperation({
+    summary: 'Débloquer une période',
+    description: `${MANAGERS} 409 si la période appartient à une réservation : il faut annuler la réservation.`,
+  })
   @ApiNoContentResponse({ description: 'Période débloquée' })
-  @ApiErrorResponses(400, 401, 403, 404)
+  @ApiErrorResponses(400, 401, 403, 404, 409)
   async remove(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', { schema: idParamSchema }) id: string,

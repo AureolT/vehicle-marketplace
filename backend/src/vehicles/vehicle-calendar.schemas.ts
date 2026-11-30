@@ -22,6 +22,10 @@ export const unavailabilitySchema = z
     startsOn: z.iso.date(),
     endsOn: z.iso.date(),
     note: z.string().nullable(),
+    bookingId: z.uuid().nullable().meta({
+      description:
+        'Réservation acceptée qui bloque ces dates ; null pour une période saisie à la main',
+    }),
     createdAt: z.iso.datetime(),
   })
   .meta({ id: 'VehicleUnavailability' });

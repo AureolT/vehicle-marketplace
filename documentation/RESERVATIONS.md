@@ -1,7 +1,8 @@
 # Réservations et avis
 
 Règles métier validées le 30 novembre 2026, à appliquer en phase 5 (réservations) et en phase 8 (avis).
-**Rien n'est encore codé.** Les écrans correspondants sont dessinés sur `/maquettes` (en développement).
+La demande de réservation est codée côté API (tâche 5.2) ; réponse, expirations, annulation et écrans
+suivent. Les écrans sont dessinés sur `/maquettes` (en développement).
 Les montants, la caution et l'annulation sont décrits dans [`PAIEMENTS.md`](PAIEMENTS.md).
 
 ## Déroulé d'une réservation
@@ -58,6 +59,33 @@ Décisions du 30 novembre 2026 pour la phase 5 :
 - **Annulation par le propriétaire ou l'agence** : remboursement total du locataire, motif obligatoire, aucune
   pénalité ; tracée pour le suivi par l'administration (phase 9).
 - **Rôle Chauffeur (`DRIVER`)** créé avec ce module : il ne voit que ses missions, jamais les demandes.
+
+## API (détail des réponses et des erreurs dans Swagger, groupe « Réservations »)
+
+| Route | Qui | Rôle |
+| --- | --- | --- |
+| `GET /api/v1/listings/{id}?startsOn=…&endsOn=…` | Public | Prix des dates et `available` (dates libres ou non) : c'est le devis affiché avant la demande |
+| `GET /api/v1/bookings/eligibility?withDriver=…` | Connecté | Ce qui manque pour réserver : numéro, identité, permis (sauf avec chauffeur) |
+| `POST /api/v1/bookings` | Connecté | Envoyer une demande |
+| `GET /api/v1/bookings/mine` | Connecté | Mes réservations de locataire, pagination par curseur |
+| `GET /api/v1/bookings/mine/{id}` | Locataire de la réservation | Détail (404 pour toute autre personne) |
+
+Envoi d'une demande (`POST /bookings`) :
+
+- le corps contient l'annonce, les dates, l'option chauffeur, le message facultatif et `expectedTotalAmount`,
+  le prix affiché au locataire. Ce montant sert seulement à détecter un changement de prix (409
+  `BOOKING_PRICE_CHANGED`) ; le prix enregistré est toujours recalculé par le serveur, et tout autre montant
+  envoyé est ignoré ;
+- conditions manquantes : 403 `BOOKING_REQUIREMENTS_MISSING`, avec la liste dans `message` ;
+- dates déjà bloquées : 409 `BOOKING_DATES_UNAVAILABLE` ; demande déjà envoyée par ce locataire pour ce
+  véhicule sur des dates qui se chevauchent : 409 `BOOKING_ALREADY_REQUESTED` ;
+- 5 demandes en attente au plus par locataire (429). Le compte est verrouillé le temps de l'enregistrement, pour
+  que deux envois simultanés ne dépassent pas la limite ;
+- référence lisible `DH-` suivie de 8 caractères (chiffres et lettres sans I, L, O, U) ;
+- commission : taux du moment (`BOOKING_COMMISSION_RATE_BPS`, 1000 = 10 % par défaut) enregistré avec la
+  demande ;
+- avec un préavis de 0 jour, une location ne peut pas commencer le jour même : le départ (minuit) est déjà
+  passé (422).
 
 ## Avis
 

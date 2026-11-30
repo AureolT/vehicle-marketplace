@@ -22,6 +22,7 @@ const rawEnvSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   GOOGLE_REDIRECT_URI: z.url({ protocol: /^https?$/ }).optional(),
+  BOOKING_COMMISSION_RATE_BPS: z.coerce.number().int().min(0).max(10000).default(1000),
 });
 
 const GOOGLE_KEYS = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI'] as const;

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { toCityDto } from '../cities/cities.service.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import type { Prisma, VehiclePhotoView } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { quote } from './pricing.js';
 import { localToday, rentalDays, rentalWindowProblem } from './rental-calendar.js';
@@ -50,10 +50,28 @@ const listingSelect = {
 type ListingRow = Prisma.VehicleGetPayload<{ select: typeof listingSelect }>;
 
 // Annonce visible du public : publiée, et son propriétaire (compte actif ou agence vérifiée) en règle.
-const VISIBLE: Prisma.VehicleWhereInput = {
+export const VISIBLE: Prisma.VehicleWhereInput = {
   status: 'PUBLISHED',
   OR: [{ agencyId: null, owner: { status: 'ACTIVE' } }, { agency: { status: 'VERIFIED' } }],
 };
+
+export const toPublisher = (row: {
+  agency: { name: string } | null;
+  owner: { firstName: string; lastName: string } | null;
+}) =>
+  row.agency
+    ? { kind: 'AGENCY' as const, displayName: row.agency.name, badge: 'Agence vérifiée' as const }
+    : {
+        kind: 'OWNER' as const,
+        displayName: `${row.owner!.firstName} ${row.owner!.lastName.charAt(0).toUpperCase()}.`,
+        badge: 'Identité vérifiée' as const,
+      };
+
+export const toPublicPhoto = (photo: { id: string; view: VehiclePhotoView }) => ({
+  url: publicPhotoPath(photo.id),
+  thumbnailUrl: `${publicPhotoPath(photo.id)}?taille=miniature`,
+  view: photo.view,
+});
 
 interface Stay {
   start: Date;
@@ -123,8 +141,16 @@ export class ListingsService {
       minRentalDays: row.minRentalDays,
       maxRentalDays: row.maxRentalDays,
       noticeDays: row.noticeDays,
-      photos: row.photos.map((photo) => this.photo(photo)),
+      photos: row.photos.map(toPublicPhoto),
+      available: stay ? await this.isFree(vehicleId, stay) : null,
     };
+  }
+
+  async isFree(vehicleId: string, { start, end }: Stay): Promise<boolean> {
+    const overlapping = await this.prisma.vehicleUnavailability.count({
+      where: { vehicleId, startsOn: { lte: end }, endsOn: { gte: start } },
+    });
+    return overlapping === 0;
   }
 
   private stay(startsOn?: string, endsOn?: string): Stay | null {
@@ -176,18 +202,8 @@ export class ListingsService {
       dailyPrice: row.dailyPrice,
       driverOption: row.driverOption,
       driverDailyPrice: row.driverDailyPrice,
-      coverPhoto: cover ? this.photo(cover) : null,
-      publisher: row.agency
-        ? {
-            kind: 'AGENCY' as const,
-            displayName: row.agency.name,
-            badge: 'Agence vérifiée' as const,
-          }
-        : {
-            kind: 'OWNER' as const,
-            displayName: `${row.owner!.firstName} ${row.owner!.lastName.charAt(0).toUpperCase()}.`,
-            badge: 'Identité vérifiée' as const,
-          },
+      coverPhoto: cover ? toPublicPhoto(cover) : null,
+      publisher: toPublisher(row),
       quote: stay
         ? {
             ...quote(row, rentalDays(stay.start, stay.end), withDriver),
@@ -195,14 +211,6 @@ export class ListingsService {
           }
         : null,
       publishedAt: row.publishedAt!,
-    };
-  }
-
-  private photo(photo: { id: string; view: ListingRow['photos'][number]['view'] }) {
-    return {
-      url: publicPhotoPath(photo.id),
-      thumbnailUrl: `${publicPhotoPath(photo.id)}?taille=miniature`,
-      view: photo.view,
     };
   }
 }

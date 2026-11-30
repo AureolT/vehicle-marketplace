@@ -72,6 +72,7 @@ Le locataire choisit « Avec chauffeur » sur une annonce qui le propose. Le sup
 | --- | --- | --- |
 | 1 | Dates trop proches (préavis), trop courtes ou trop longues | Dates refusées dans le calendrier, message rappelant la règle de l'annonce ; l'API répond 422 |
 | 1 | Dates déjà bloquées (indisponibilité ou réservation acceptée) | Jours non cliquables ; l'API répond 409 |
+| 1 | Départ le jour même (annonce sans préavis) : minuit est déjà passé | Date refusée, API 422 |
 | 1 | Option chauffeur non proposée par l'annonce | Option absente de l'écran ; l'API répond 422 |
 | 6 | Annonce dépubliée, suspendue ou supprimée entre-temps | « Ce véhicule n'est plus disponible », API 404 |
 | 6 | Dates prises entre l'affichage et l'envoi | « Ces dates viennent d'être réservées », API 409, dates conservées |

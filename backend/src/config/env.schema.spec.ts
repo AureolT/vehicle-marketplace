@@ -23,6 +23,7 @@ const rawDefaults = {
   S3_FORCE_PATH_STYLE: true,
   FRONTEND_URL: 'http://localhost:3000',
   TRUST_PROXY: 0,
+  BOOKING_COMMISSION_RATE_BPS: 1000,
 };
 
 describe('validateEnv', () => {
@@ -38,6 +39,7 @@ describe('validateEnv', () => {
       S3_FORCE_PATH_STYLE: true,
       FRONTEND_URL: 'http://localhost:3000',
       TRUST_PROXY: 0,
+      BOOKING_COMMISSION_RATE_BPS: 1000,
     });
   });
 

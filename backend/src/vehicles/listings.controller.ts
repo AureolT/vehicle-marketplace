@@ -36,7 +36,7 @@ export class ListingsController {
   @ApiOperation({
     summary: 'Consulter une annonce',
     description:
-      'Public, sans session. Fiche d’une annonce publiée : photos, caractéristiques, tarifs, propriétaire (prénom et initiale ou nom de l’agence, avec son badge de vérification). Jamais d’immatriculation. Avec des dates : prix total, ou 400 si le préavis ou les durées de l’annonce ne les permettent pas.',
+      'Public, sans session. Fiche d’une annonce publiée : photos, caractéristiques, tarifs, propriétaire (prénom et initiale ou nom de l’agence, avec son badge de vérification). Jamais d’immatriculation. Avec des dates : prix total et disponibilité (`available`), ou 400 si le préavis ou les durées de l’annonce ne les permettent pas.',
   })
   @ApiOkResponse({ description: 'Annonce', standardSchema: listingDetailSchema })
   @ApiErrorResponses(400, 404)

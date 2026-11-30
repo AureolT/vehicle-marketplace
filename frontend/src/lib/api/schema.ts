@@ -1128,7 +1128,7 @@ export interface paths {
         };
         /**
          * Consulter une annonce
-         * @description Public, sans session. Fiche d’une annonce publiée : photos, caractéristiques, tarifs, propriétaire (prénom et initiale ou nom de l’agence, avec son badge de vérification). Jamais d’immatriculation. Avec des dates : prix total, ou 400 si le préavis ou les durées de l’annonce ne les permettent pas.
+         * @description Public, sans session. Fiche d’une annonce publiée : photos, caractéristiques, tarifs, propriétaire (prénom et initiale ou nom de l’agence, avec son badge de vérification). Jamais d’immatriculation. Avec des dates : prix total et disponibilité (`available`), ou 400 si le préavis ou les durées de l’annonce ne les permettent pas.
          */
         get: operations["ListingsController_detail_v1"];
         put?: never;
@@ -1317,6 +1317,96 @@ export interface paths {
          * @description Rôle requis : ADMIN. Motif obligatoire, précision obligatoire avec OTHER ; le message est montré à la personne, qui peut déposer un nouveau dossier. Impossible sur son propre dossier (403). 409 si le dossier a déjà été traité.
          */
         post: operations["VerificationReviewController_reject_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vérifier si je peux réserver
+         * @description Conditions à remplir avant d’envoyer une demande : numéro vérifié, pièce d’identité vérifiée et, si le locataire conduit lui-même, permis vérifié. Sert au récapitulatif de la réservation.
+         */
+        get: operations["BookingsController_eligibility_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer une demande de réservation
+         * @description Aucun paiement à ce stade. Le prix est calculé et figé par le serveur ; le propriétaire ou l’agence a 24 h pour répondre (jamais au-delà du départ, minuit heure du Bénin le premier jour). Le titulaire et les gérants de l’agence, ou le propriétaire, sont prévenus dans l’application et par e-mail.
+         *
+         *     404 : annonce introuvable ou non publiée.
+         *
+         *     403 : propre véhicule (propriétaire ou membre de l’agence), ou conditions manquantes (`code: BOOKING_REQUIREMENTS_MISSING`, `message` liste ce qui manque).
+         *
+         *     422 : préavis, durées de l’annonce, départ déjà passé, ou option chauffeur non proposée.
+         *
+         *     409 : prix changé (`BOOKING_PRICE_CHANGED`), dates déjà bloquées (`BOOKING_DATES_UNAVAILABLE`), demande déjà envoyée pour ce véhicule sur des dates qui se chevauchent (`BOOKING_ALREADY_REQUESTED`).
+         *
+         *     429 : déjà 5 demandes en attente.
+         */
+        post: operations["BookingsController_create_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister mes réservations
+         * @description Réservations du compte connecté en tant que locataire, de la plus récente à la plus ancienne.
+         */
+        get: operations["BookingsController_listMine_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/mine/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulter une de mes réservations
+         * @description Réservée au locataire : 404 pour toute autre personne.
+         */
+        get: operations["BookingsController_findMine_v1"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1810,10 +1900,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance
+             * @description VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance ; BOOKING_REQUESTED : nouvelle demande de réservation à traiter
              * @enum {string}
              */
-            type: "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VEHICLE_DOCUMENT_EXPIRING" | "VEHICLE_SUSPENDED";
+            type: "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VEHICLE_DOCUMENT_EXPIRING" | "VEHICLE_SUSPENDED" | "BOOKING_REQUESTED";
             /** @example Pièce d’identité vérifiée */
             title: string;
             body: string;
@@ -2327,6 +2417,8 @@ export interface components {
                 /** @enum {string} */
                 view: "FRONT" | "BACK" | "SIDE" | "INTERIOR" | "OTHER";
             }[];
+            /** @description Avec des dates : true si le véhicule est libre sur toute la période (aucune indisponibilité ni réservation acceptée) ; null sans dates */
+            available: boolean | null;
         };
         MyVerification: {
             identity: components["schemas"]["PersonVerificationStatus"];
@@ -2679,6 +2771,100 @@ export interface components {
              * @example La photo du recto est floue, merci de la reprendre à la lumière du jour.
              */
             note?: string;
+        };
+        BookingEligibility: {
+            /** @description true si une demande peut être envoyée */
+            eligible: boolean;
+            phoneVerified: boolean;
+            /**
+             * @description Vérification de la pièce d’identité
+             * @enum {string}
+             */
+            identity: "NONE" | "PENDING" | "VERIFIED" | "REJECTED" | "EXPIRED";
+            /**
+             * @description Vérification du permis ; null pour une location avec chauffeur
+             * @enum {string|null}
+             */
+            driverLicense: "NONE" | "PENDING" | "VERIFIED" | "REJECTED" | "EXPIRED" | null;
+            /** @description Conditions à remplir avant d’envoyer une demande */
+            missing: ("PHONE" | "IDENTITY" | "DRIVER_LICENSE")[];
+        };
+        /** @description Réservation vue par le locataire */
+        Booking: {
+            /** Format: uuid */
+            id: string;
+            /** @example DH-7K3M9QX2 */
+            reference: string;
+            status: components["schemas"]["BookingStatus"];
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                make: string;
+                model: string;
+                year: number;
+                /** @example Cotonou */
+                city: string;
+                district: string;
+                coverPhoto: {
+                    url: string;
+                    thumbnailUrl: string;
+                    /** @enum {string} */
+                    view: "FRONT" | "BACK" | "SIDE" | "INTERIOR" | "OTHER";
+                } | null;
+            };
+            publisher: components["schemas"]["ListingPublisher"];
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            days: number;
+            withDriver: boolean;
+            message: string | null;
+            price: components["schemas"]["BookingPrice"];
+            /**
+             * Format: date-time
+             * @description Date limite de réponse du propriétaire
+             */
+            respondBy: string;
+            /**
+             * Format: date-time
+             * @description Date limite de paiement, après l’accord
+             */
+            payBy: string | null;
+            /** @enum {string|null} */
+            declineReason: "VEHICLE_UNAVAILABLE" | "RENTER_PROFILE" | "OTHER" | null;
+            /** @description Commentaire du propriétaire ; jamais montré pour RENTER_PROFILE */
+            declineComment: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /**
+         * @description PENDING : en attente de réponse ; DECLINED : refusée ; EXPIRED : sans réponse ou sans paiement dans le délai ; ACCEPTED : acceptée, en attente de paiement ; CONFIRMED : payée ; IN_PROGRESS : location en cours ; COMPLETED : terminée ; CANCELLED : annulée
+         * @enum {string}
+         */
+        BookingStatus: "PENDING" | "DECLINED" | "EXPIRED" | "ACCEPTED" | "CONFIRMED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+        BookingPrice: {
+            /** @example XOF */
+            currency: string;
+            dailyPrice: number;
+            /** @description Durée × prix par jour */
+            baseAmount: number;
+            discountPercent: number;
+            discountAmount: number;
+            driverDailyPrice: number | null;
+            driverAmount: number;
+            /** @description Prix de la location, figé à la demande */
+            totalAmount: number;
+            /** @description Caution, en plus du prix */
+            depositAmount: number;
+        };
+        BookingPage: {
+            data: components["schemas"]["Booking"][];
+            /**
+             * Format: uuid
+             * @description null sur la dernière page
+             */
+            nextCursor: string | null;
         };
         /**
          * @example {
@@ -6620,6 +6806,259 @@ export interface operations {
             };
             /** @description Conflit avec l’état actuel de la ressource */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    BookingsController_eligibility_v1: {
+        parameters: {
+            query?: {
+                /** @description Location avec chauffeur : le permis n’est alors pas exigé */
+                withDriver?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conditions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingEligibility"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    BookingsController_create_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description Annonce à réserver
+                     */
+                    vehicleId: string;
+                    /**
+                     * Format: date
+                     * @description Premier jour de location
+                     * @example 2026-12-12
+                     */
+                    startsOn: string;
+                    /**
+                     * Format: date
+                     * @description Dernier jour de location (compris)
+                     * @example 2026-12-12
+                     */
+                    endsOn: string;
+                    /**
+                     * @description Location avec chauffeur
+                     * @default false
+                     */
+                    withDriver?: boolean;
+                    /**
+                     * @description Message au propriétaire, texte brut
+                     * @example Bonjour, je viens pour un mariage à Ouidah le 13.
+                     */
+                    message?: string;
+                    /**
+                     * @description Prix de la location affiché au locataire, en FCFA. Sert seulement à vérifier que le prix n’a pas changé (409 `BOOKING_PRICE_CHANGED` sinon) : le prix enregistré est toujours calculé par le serveur.
+                     * @example 157500
+                     */
+                    expectedTotalAmount: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Demande envoyée */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données invalides */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    BookingsController_listMine_v1: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Valeur `nextCursor` de la page précédente */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page de réservations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingPage"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    BookingsController_findMine_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Réservation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

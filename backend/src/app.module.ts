@@ -13,6 +13,7 @@ import { HttpExceptionFilter } from './common/http/http-exception.filter.js';
 import { validateEnv } from './config/env.schema.js';
 import { HealthModule } from './health/health.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BookingsModule } from './bookings/bookings.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -37,6 +38,7 @@ import { UsersModule } from './users/users.module.js';
     FilesModule,
     NotificationsModule,
     VehiclesModule,
+    BookingsModule,
     VerificationModule,
     HealthModule,
   ],

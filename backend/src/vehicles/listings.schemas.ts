@@ -71,7 +71,7 @@ const quoteSchema = z
   })
   .meta({ id: 'ListingQuote' });
 
-const publisherSchema = z
+export const publisherSchema = z
   .object({
     kind: z.enum(['OWNER', 'AGENCY']),
     displayName: z.string().meta({
@@ -82,7 +82,7 @@ const publisherSchema = z
   })
   .meta({ id: 'ListingPublisher' });
 
-const photoSchema = z.object({
+export const photoSchema = z.object({
   url: z.string(),
   thumbnailUrl: z.string(),
   view: z.enum(['FRONT', 'BACK', 'SIDE', 'INTERIOR', 'OTHER']),
@@ -135,6 +135,10 @@ export const listingDetailSchema = listingSummarySchema
     maxRentalDays: z.int(),
     noticeDays: z.int(),
     photos: z.array(photoSchema),
+    available: z.boolean().nullable().meta({
+      description:
+        'Avec des dates : true si le véhicule est libre sur toute la période (aucune indisponibilité ni réservation acceptée) ; null sans dates',
+    }),
   })
   .meta({
     id: 'ListingDetail',

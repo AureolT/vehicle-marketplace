@@ -147,7 +147,12 @@ test('une annonce créée par un propriétaire vérifié, publiée après l’ex
   await box.getByRole('button', { name: 'Calculer le prix' }).click();
   await expect(box.getByText('Prix de la location')).toBeVisible();
   await expect(box).toContainText(/157\s500 FCFA/);
-  await expect(box.getByRole('button', { name: 'Demander à réserver' })).toBeDisabled();
+  await expect(box.getByRole('link', { name: 'Demander à réserver' })).toHaveAttribute(
+    'href',
+    new RegExp(
+      `^/compte/reserver/[0-9a-f-]{36}\\?debut=${start.toISOString().slice(0, 10)}&fin=${end.toISOString().slice(0, 10)}$`,
+    ),
+  );
   await expectNoSideScroll(guest);
 
   // Listes en miniatures seulement ; la fiche charge une seule photo en grand format.

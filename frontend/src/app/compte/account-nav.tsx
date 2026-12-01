@@ -14,6 +14,12 @@ export function AccountNav() {
 
   const links: { href: string; label: string; active: boolean; count?: number }[] = [
     { href: '/compte', label: 'Mon compte', active: pathname === '/compte' },
+    {
+      href: '/compte/reservations',
+      label: 'Mes réservations',
+      active:
+        pathname.startsWith('/compte/reservations') || pathname.startsWith('/compte/reserver'),
+    },
     { href: '/compte/profil', label: 'Profil', active: pathname.startsWith('/compte/profil') },
     ...(user.roles.includes('OWNER')
       ? [

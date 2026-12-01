@@ -30,7 +30,7 @@ describe('Menu selon les rôles', () => {
 
   it('ne montre aucun onglet d’agence à un locataire seul', async () => {
     await renderWithUser(<AccountNav />);
-    expect(tabs()).toEqual(['Mon compte', 'Profil', 'Notifications']);
+    expect(tabs()).toEqual(['Mon compte', 'Mes réservations', 'Profil', 'Notifications']);
   });
 
   it('indique le nombre de notifications non lues', async () => {
@@ -50,7 +50,13 @@ describe('Menu selon les rôles', () => {
     await renderWithUser(<AccountNav />, {
       replies: { 'GET /api/v1/agencies/mine': { status: 200, body: [billCar] } },
     });
-    expect(tabs()).toEqual(['Mon compte', 'Profil', 'Notifications', 'Bill car']);
+    expect(tabs()).toEqual([
+      'Mon compte',
+      'Mes réservations',
+      'Profil',
+      'Notifications',
+      'Bill car',
+    ]);
     expect(screen.getByRole('link', { name: 'Bill car' })).toHaveAttribute('aria-current', 'page');
   });
 
@@ -58,7 +64,13 @@ describe('Menu selon les rôles', () => {
     await renderWithUser(<AccountNav />, {
       replies: { 'GET /api/v1/agencies/mine': { status: 200, body: [billCar, autoPlus] } },
     });
-    expect(tabs()).toEqual(['Mon compte', 'Profil', 'Notifications', 'Mes agences']);
+    expect(tabs()).toEqual([
+      'Mon compte',
+      'Mes réservations',
+      'Profil',
+      'Notifications',
+      'Mes agences',
+    ]);
   });
 
   it('affiche les rôles reçus en badges, et les liens discrets pour en obtenir d’autres', async () => {

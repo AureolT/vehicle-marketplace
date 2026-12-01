@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { FormAlert } from '@/components/ui/form-alert';
 import { api, call } from '@/lib/api/client';
@@ -7,6 +9,8 @@ import type { MyVerification } from '@/lib/verification';
 import { PersonVerificationCard } from './person-verification-card';
 
 export function VerificationOverview() {
+  const suite = useSearchParams().get('suite');
+  const returnTo = suite?.startsWith('/compte/reserver/') ? suite : null;
   const [verification, setVerification] = useState<MyVerification | null>(null);
   const [failed, setFailed] = useState(false);
   const [reloads, setReloads] = useState(0);
@@ -30,6 +34,14 @@ export function VerificationOverview() {
           l’équipe chargée des vérifications.
         </p>
       </div>
+      {returnTo && (
+        <FormAlert tone="info">
+          Votre réservation vous attend.{' '}
+          <Link href={returnTo} className="underline">
+            Revenir à ma réservation
+          </Link>
+        </FormAlert>
+      )}
       {failed && (
         <FormAlert>Impossible de charger vos vérifications. Réessayez plus tard.</FormAlert>
       )}

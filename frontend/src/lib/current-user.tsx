@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import { FormAlert } from '@/components/ui/form-alert';
 import { type Agency, api, call, type UserProfile } from '@/lib/api/client';
@@ -19,6 +19,7 @@ const CurrentUserContext = createContext<CurrentUser | null>(null);
 export function CurrentUserProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [agencies, setAgencies] = useState<Agency[]>([]);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
@@ -35,7 +36,11 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
         setUnreadNotifications(notifications.ok ? notifications.data.unreadCount : 0);
         setUser(me.data);
       } else if ((me.error as { statusCode?: number } | undefined)?.statusCode === 401) {
-        router.replace(`/connexion?suite=${encodeURIComponent(pathname)}`);
+        // L'adresse complète est gardée (dates d'une réservation, filtres…). Un visiteur qui réserve
+        // arrive sur l'inscription : c'est le plus souvent un nouveau client.
+        const target = `${pathname}${searchParams.size > 0 ? `?${searchParams.toString()}` : ''}`;
+        const entry = pathname.startsWith('/compte/reserver/') ? '/inscription' : '/connexion';
+        router.replace(`${entry}?suite=${encodeURIComponent(target)}`);
       } else setFailed(true);
     });
     // Chargé une seule fois pour tout l'espace compte, pas à chaque changement de page.

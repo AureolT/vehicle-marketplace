@@ -6,6 +6,7 @@ import { buttonClasses } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { TextField } from '@/components/ui/text-field';
 import { type ListingDetail, serverApi } from '@/lib/api/server';
+import { reservationHref } from '@/lib/bookings';
 import { dayLabel, todayIso } from '@/lib/calendar';
 import type { RawParams } from '@/lib/listing-search';
 import {
@@ -190,11 +191,25 @@ function BookingBox({
         Caution de {formatFcfa(listing.depositAmount)} en plus, restituée après le retour du
         véhicule.
       </p>
-      <button type="button" disabled className={buttonClasses({ fullWidth: true })}>
-        Demander à réserver
-      </button>
+      {quote && dates && listing.available === false && (
+        <FormAlert>Ce véhicule n’est pas libre sur ces dates. Choisissez-en d’autres.</FormAlert>
+      )}
+      {quote && dates && listing.available !== false ? (
+        <Link
+          href={reservationHref(listing.id, { ...dates, withDriver: quote.withDriver })}
+          className={buttonClasses({ fullWidth: true })}
+        >
+          Demander à réserver
+        </Link>
+      ) : (
+        <button type="button" disabled className={buttonClasses({ fullWidth: true })}>
+          Demander à réserver
+        </button>
+      )}
       <p className="text-center text-caption text-secondary">
-        La réservation en ligne arrive bientôt. Aucun paiement avant l’accord du propriétaire.
+        {quote
+          ? 'Aucun paiement avant l’accord du propriétaire. Annulation gratuite jusqu’à 48 h avant le départ.'
+          : 'Choisissez vos dates pour calculer le prix et réserver.'}
       </p>
     </div>
   );

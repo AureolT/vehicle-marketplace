@@ -46,3 +46,30 @@ describe('Page compte', () => {
     );
   });
 });
+
+describe('Retour après connexion depuis une réservation', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('envoie vers l’inscription en gardant les dates de la réservation', async () => {
+    navigation.pathname = '/compte/reserver/0196a0f8-0000-7000-8000-00000000a001';
+    navigation.search = new URLSearchParams('debut=2026-12-12&fin=2026-12-18&chauffeur=avec');
+    mockApi({
+      'GET /api/v1/auth/me': {
+        status: 401,
+        body: { statusCode: 401, error: 'Unauthorized', message: 'Authentification requise.' },
+      },
+    });
+    renderWithToasts(
+      <CurrentUserProvider>
+        <AccountOverview />
+      </CurrentUserProvider>,
+    );
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(
+        `/inscription?suite=${encodeURIComponent(
+          '/compte/reserver/0196a0f8-0000-7000-8000-00000000a001?debut=2026-12-12&fin=2026-12-18&chauffeur=avec',
+        )}`,
+      ),
+    );
+  });
+});

@@ -17,7 +17,12 @@ test('inscription par e-mail, puis création d’une agence avec vérification d
   await expect(page.getByText(`Bienvenue sur Dohoun, ${koffi.firstName} !`)).toBeVisible();
 
   const nav = page.getByRole('navigation', { name: 'Espace compte' });
-  await expect(nav.getByRole('link')).toHaveText(['Mon compte', 'Profil', 'Notifications']);
+  await expect(nav.getByRole('link')).toHaveText([
+    'Mon compte',
+    'Mes réservations',
+    'Profil',
+    'Notifications',
+  ]);
 
   await page.getByRole('link', { name: /Je représente une agence/ }).click();
   await createSelfManagedAgency(page, koffi, 'Cotonou Auto Location');

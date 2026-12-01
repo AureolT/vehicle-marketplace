@@ -2,7 +2,8 @@
 
 Règles métier validées le 30 novembre 2026, à appliquer en phase 5 (réservations) et en phase 8 (avis).
 Côté API : demande (tâche 5.2), réponse du propriétaire ou de l'agence (tâche 5.3), expirations
-automatiques (tâche 5.4), annulation (tâche 5.5) et chauffeurs d'agence (tâche 5.6) ; les écrans suivent. Les écrans sont dessinés sur `/maquettes` (en développement).
+automatiques (tâche 5.4), annulation (tâche 5.5) et chauffeurs d'agence (tâche 5.6). Écrans du locataire : tâche 5.7 ;
+écrans du propriétaire et de l'agence : tâche 5.8 (maquettes sur `/maquettes`, en développement).
 Les montants, la caution et l'annulation sont décrits dans [`PAIEMENTS.md`](PAIEMENTS.md).
 
 ## Déroulé d'une réservation
@@ -150,6 +151,26 @@ Réponse du propriétaire ou de l'agence :
 - Les dates sont libérées ; l'autre partie est prévenue (et les autres gérants quand l'agence annule), le
   locataire reçoit une confirmation avec le montant remboursé. Le commentaire reste interne.
 - Journal d'audit `booking.cancelled` : auteur, statut d'origine, motif, montants.
+
+## Écrans du locataire (tâche 5.7)
+
+| Écran | Adresse | Contenu |
+| --- | --- | --- |
+| Fiche publique | `/vehicules/<id>?debut=…&fin=…` | « Demander à réserver » actif une fois le prix des dates calculé et les dates libres |
+| Récapitulatif | `/compte/reserver/<id>?debut=…&fin=…[&chauffeur=avec]` | Véhicule, dates, conditions à remplir (numéro vérifié sur place, liens vers la vérification de l'identité et du permis), message au propriétaire, prix et caution, « Envoyer la demande » |
+| Mes réservations | `/compte/reservations` | Liste avec statut et prochaine échéance (« Réponse attendue dans 19 h », « À payer dans 5 h ») |
+| Détail | `/compte/reservations/<id>` | Confirmation d'envoi, étapes (réponse, paiement, contrat), motif d'un refus, remboursement d'une annulation, prix |
+| Annulation | `/compte/reservations/<id>/annuler` | Politique, montants rendus ou retenus (aperçu de l'API), raison facultative |
+
+- **Retour après inscription** : un visiteur non connecté qui ouvre le récapitulatif arrive sur l'inscription
+  (`/inscription?suite=…`), sans la question « Que souhaitez-vous faire ? », puis revient au récapitulatif avec
+  l'adresse complète : véhicule, dates et option chauffeur. Le message en cours de saisie est gardé dans le
+  navigateur (`sessionStorage`) jusqu'à l'envoi.
+- **Vérifications** : le lien vers `/compte/verification?suite=…` affiche « Revenir à ma réservation » ; une pièce
+  en cours d'examen bloque l'envoi, avec une explication.
+- **Prix changé ou dates prises entre-temps** : le récapitulatif se recharge et affiche le nouveau prix ou
+  l'indisponibilité, sans rien envoyer.
+- Onglet « Mes réservations » pour tout compte (chacun est locataire).
 
 ## Chauffeurs d'agence
 

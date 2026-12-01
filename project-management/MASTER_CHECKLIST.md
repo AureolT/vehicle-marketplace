@@ -163,7 +163,7 @@ remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
 - [x] 5.3 Réponse du propriétaire ou de l'agence côté API (accepter, refuser, demandes reçues)
 - [x] 5.4 Expirations automatiques (24 h, 12 h), idempotentes, file BullMQ et balayage
 - [x] 5.5 Annulation par le locataire ou le propriétaire et calcul des montants (API)
-- [ ] 5.6 Rôle Chauffeur : invitation, affectation, missions
+- [x] 5.6 Rôle Chauffeur : invitation, affectation, missions (API, CU-AG-02)
 - [ ] 5.7 Écrans du locataire : réserver, mes réservations, annuler
 - [ ] 5.8 Écrans du propriétaire et de l'agence : demandes, réponse, calendrier, missions
 - [ ] 5.9 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.5.0)
@@ -404,6 +404,10 @@ remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
 | 5.4 | develop | Merge pull request #58 (feature/backend-bookings-expiry → develop) |
 | 5.5 | feature/backend-bookings-cancel | feat(backend): booking cancellation by renter or owner with the refund policy |
 | 5.5 | develop | Merge pull request #59 (feature/backend-bookings-cancel → develop) |
+| 5.6 | feature/backend-agency-drivers | docs: agency driver use case |
+| 5.6 | feature/backend-agency-drivers | feat: agency drivers, assignment to bookings and driver missions |
+| 5.6 | feature/backend-agency-drivers | style(backend): format driver schemas |
+| 5.6 | develop | Merge pull request #60 (feature/backend-agency-drivers → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |
@@ -453,5 +457,7 @@ remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
 | 2026-11-30 | 4.7 | Docker Desktop arrêté deux fois dans la journée (API sans base ni Redis) | Redémarré, données intactes ; à surveiller |
 | 2026-11-30 | 5.1 | Fichiers `.js` de nouveau effacés de `node_modules` (`@aws-sdk`, `@smithy`, modifiés à 06:15) : fausses erreurs de types sur `s3-file-storage.ts`, tests e2e impossibles à lancer | `pnpm install --force --frozen-lockfile` (le simple `pnpm install` ne voit rien) ; cause toujours à identifier (antivirus ?) |
 | 2026-11-30 | 5.1 | Seconde copie de travail `vehicle-marketplace-vehicules` supprimée, avec ses bases PostgreSQL et Redis 2 et 3 | Retour à une seule session ; les tests ne réinitialisent plus que Redis 1 |
+| 2026-12-01 | 5.6 | Docker Desktop de nouveau arrêté (troisième fois) : base injoignable pendant une migration | Relancé, conteneurs sains, données intactes (vérifiées) ; à surveiller, voir les paramètres de démarrage et de mise en veille de Docker Desktop |
+| 2026-12-01 | 5.6 | CI en échec sur le formatage d’un fichier : le contrôle local passait par `tail`, qui masque le code de retour | Fichier formaté ; contrôles locaux désormais lus par leur code de retour |
 
 Figma figé en l'état (fondations et planche d'identité) ; le design system évolue dans le code (`/design-system`). Reportés : composants Button/TextField dans Figma, finition du FigJam, logotype vectoriel. Maquettes des écrans des phases 4 à 9 sur `/maquettes` (PR #40) ; six règles métier qui en découlent validées (PR #44). Reste à décider avant la phase 5 : répartition des 50 % retenus en cas d'annulation tardive.

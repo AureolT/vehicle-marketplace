@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-11-30 (tâche 5.5 — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-12-01 (tâche 5.6 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -256,6 +256,12 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   politique validée : tout est rendu jusqu’à 48 h avant le départ ou si le loueur annule, sinon 50 % du prix
   retenus (157 500 FCFA → 178 750 rendus, 70 875 versés au loueur). Ils sont enregistrés pour le module
   Paiements. Plus d’annulation après le départ. 10 tests de bout en bout.
+- **5.6 — Chauffeurs d’agence (API)** ✅ : le titulaire ou un gérant invite ses chauffeurs, puis affecte l’un
+  d’eux (permis vérifié) à chaque location avec chauffeur ; un chauffeur ne peut pas avoir deux missions en même
+  temps, la base le garantit. Le chauffeur ne voit que ses missions : le véhicule et sa plaque, les dates, le lieu
+  de remise, et le téléphone du locataire seulement une fois la réservation payée ; jamais un prix. Il est
+  prévenu à chaque changement ; s’il quitte l’agence, ses missions sont libérées et l’agence est prévenue.
+  7 tests de bout en bout.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

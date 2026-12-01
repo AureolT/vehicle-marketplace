@@ -117,7 +117,10 @@ export class AgenciesController {
 
   @Get(':id/members')
   @AgencyIdParam()
-  @ApiOperation({ summary: 'Lister les membres d’une agence', description: 'Réservé aux membres.' })
+  @ApiOperation({
+    summary: 'Lister les membres d’une agence',
+    description: 'Réservé au titulaire et aux gérants (un chauffeur reçoit 403).',
+  })
   @ApiOkResponse({ description: 'Membres', standardSchema: agencyMemberListSchema })
   @ApiErrorResponses(400, 401, 404)
   listMembers(
@@ -134,7 +137,7 @@ export class AgenciesController {
   @ApiOperation({
     summary: 'Retirer un membre ou quitter l’agence',
     description:
-      'Retirer un autre membre : titulaire uniquement. Quitter (son propre identifiant) : tout membre sauf le titulaire, qui doit d’abord transférer la titularité (422).',
+      'Retirer un autre membre : titulaire (tout membre sauf lui-même), ou gérant pour un chauffeur (403 pour un gérant). Quitter (son propre identifiant) : tout membre, chauffeur compris, sauf le titulaire, qui doit d’abord transférer la titularité (422). Un chauffeur qui part perd ses missions à venir ; le titulaire et les gérants sont prévenus.',
   })
   @ApiNoContentResponse({ description: 'Membre retiré' })
   @ApiErrorResponses(400, 401, 403, 404, 422)
@@ -152,7 +155,7 @@ export class AgenciesController {
   @ApiOperation({
     summary: 'Inviter une personne par son numéro',
     description:
-      'Rôle d’agence requis : titulaire. La personne est prévenue par SMS et répond une fois connectée avec ce numéro, vérifié. Invitation valable 7 jours ; 20 invitations par jour et par agence.',
+      'Inviter un gérant (MANAGER) : titulaire uniquement. Inviter un chauffeur (DRIVER) : titulaire ou gérant. La personne est prévenue par SMS et répond une fois connectée avec ce numéro, vérifié. Invitation valable 7 jours ; 20 invitations par jour et par agence.',
   })
   @ApiCreatedResponse({ description: 'Invitation envoyée', standardSchema: invitationSchema })
   @ApiErrorResponses(400, 401, 403, 404, 409, 429)
@@ -169,7 +172,7 @@ export class AgenciesController {
   @AgencyIdParam()
   @ApiOperation({
     summary: 'Lister les invitations en attente',
-    description: 'Rôle d’agence requis : titulaire.',
+    description: 'Rôle d’agence requis : titulaire ou gérant.',
   })
   @ApiOkResponse({ description: 'Invitations en attente', standardSchema: invitationListSchema })
   @ApiErrorResponses(400, 401, 403, 404)
@@ -186,7 +189,8 @@ export class AgenciesController {
   @ApiParam({ name: 'invitationId', description: 'Identifiant de l’invitation', format: 'uuid' })
   @ApiOperation({
     summary: 'Annuler une invitation',
-    description: 'Rôle d’agence requis : titulaire.',
+    description:
+      'Invitation d’un gérant : titulaire uniquement. Invitation d’un chauffeur : titulaire ou gérant.',
   })
   @ApiNoContentResponse({ description: 'Invitation annulée' })
   @ApiErrorResponses(400, 401, 403, 404)

@@ -9,6 +9,7 @@ import { AuditService } from '../audit/audit.service.js';
 import type { AuthenticatedUser, RequestContext } from '../auth/session.service.js';
 import type { AgencyRole, Prisma } from '../generated/prisma/client.js';
 import { PHONE_NOT_VERIFIED } from '../common/http/error-codes.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { OtpService } from '../otp/otp.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
@@ -16,7 +17,13 @@ import type {
   OwnershipTransferInput,
   UpdateAgencyInput,
 } from './agencies.schemas.js';
-import { AGENCY_POLICY, AgencyAccess, OWNER_ONLY } from './agency-access.service.js';
+import {
+  AGENCY_POLICY,
+  AgencyAccess,
+  ALL_ROLES,
+  MANAGEMENT_ROLES,
+  OWNER_ONLY,
+} from './agency-access.service.js';
 import { membershipSelect, toAgencyDto, toMemberDtos } from './agency.dto.js';
 import { AgencyInvitationsService } from './agency-invitations.service.js';
 
@@ -32,6 +39,7 @@ export class AgenciesService {
     private readonly invitations: AgencyInvitationsService,
     private readonly otp: OtpService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async create(user: AuthenticatedUser, input: CreateAgencyInput, context: RequestContext) {
@@ -146,26 +154,79 @@ export class AgenciesService {
     context: RequestContext,
   ): Promise<void> {
     const leaving = memberUserId === user.id;
-    await this.access.require(
+    const myRoles = await this.access.require(
       agencyId,
       user.id,
-      leaving ? {} : { roles: OWNER_ONLY, mutation: true },
+      leaving ? { roles: ALL_ROLES } : { roles: MANAGEMENT_ROLES, mutation: true },
     );
-    await this.prisma.$transaction(async (tx) => {
+    const outcome = await this.prisma.$transaction(async (tx) => {
       await this.lockAgency(tx, agencyId);
       const roles = await this.rolesOf(tx, agencyId, memberUserId);
       if (roles.length === 0) throw new NotFoundException('Membre introuvable.');
+      if (!leaving && !myRoles.includes('OWNER') && roles.some((role) => role !== 'DRIVER')) {
+        throw new ForbiddenException('Un gérant ne peut retirer que des chauffeurs.');
+      }
       if (roles.includes('OWNER')) throw new UnprocessableEntityException(OWNER_CANNOT_LEAVE);
       await tx.agencyMember.deleteMany({ where: { agencyId, userId: memberUserId } });
+      return roles.includes('DRIVER')
+        ? this.releaseMissions(tx, agencyId, memberUserId, leaving)
+        : { missionIds: [], notificationIds: [] };
     });
+    await Promise.all(outcome.notificationIds.map((id) => this.notifications.scheduleEmail(id)));
     await this.audit.record({
       action: leaving ? 'agency.member.left' : 'agency.member.removed',
       actorId: user.id,
       targetType: 'agency',
       targetId: agencyId,
       ...context,
-      metadata: { memberUserId },
+      metadata: { memberUserId, releasedMissions: outcome.missionIds },
     });
+  }
+
+  // Un chauffeur qui part perd ses missions à venir : le titulaire et les gérants doivent le remplacer.
+  private async releaseMissions(
+    tx: Prisma.TransactionClient,
+    agencyId: string,
+    driverId: string,
+    leaving: boolean,
+  ) {
+    const missions = await tx.booking.findMany({
+      where: { agencyId, driverId, status: { in: ['ACCEPTED', 'CONFIRMED'] } },
+      orderBy: { startsOn: 'asc' },
+      select: { id: true, reference: true },
+    });
+    if (missions.length === 0) return { missionIds: [], notificationIds: [] };
+    await tx.booking.updateMany({
+      where: { id: { in: missions.map(({ id }) => id) } },
+      data: { driverId: null },
+    });
+    const driver = await tx.user.findUniqueOrThrow({
+      where: { id: driverId },
+      select: { firstName: true, lastName: true },
+    });
+    const managers = await tx.agencyMember.findMany({
+      where: { agencyId, role: { in: MANAGEMENT_ROLES } },
+      select: { userId: true },
+    });
+    const references = missions.map(({ reference }) => reference).join(', ');
+    const notifications = await Promise.all(
+      [...new Set(managers.map(({ userId }) => userId))].map((userId) =>
+        this.notifications.record(
+          {
+            userId,
+            type: 'AGENCY_DRIVER_LEFT',
+            title: 'Chauffeur à remplacer',
+            body: `${driver.firstName} ${driver.lastName} ${leaving ? 'a quitté l’agence' : 'a été retiré de l’agence'} : ${missions.length} mission${missions.length > 1 ? 's' : ''} à venir sans chauffeur (${references}). Affectez un autre chauffeur.`,
+            link: `/compte/demandes/${missions[0]!.id}`,
+          },
+          tx,
+        ),
+      ),
+    );
+    return {
+      missionIds: missions.map(({ id }) => id),
+      notificationIds: notifications.map(({ id }) => id),
+    };
   }
 
   async requestOwnershipTransferCode(

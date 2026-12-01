@@ -33,12 +33,13 @@ const receivedInclude = {
   vehicle: { select: { id: true, make: true, model: true, year: true } },
   agency: { select: { id: true, name: true } },
   ownerUser: { select: { firstName: true, lastName: true } },
+  driver: { select: { id: true, firstName: true, lastName: true } },
   renter: {
     select: { id: true, firstName: true, lastName: true, createdAt: true, phoneVerifiedAt: true },
   },
 } satisfies Prisma.BookingInclude;
 
-type ReceivedRow = Prisma.BookingGetPayload<{ include: typeof receivedInclude }>;
+export type ReceivedRow = Prisma.BookingGetPayload<{ include: typeof receivedInclude }>;
 
 const toSummary = (booking: ReceivedRow) => ({
   id: booking.id,
@@ -51,6 +52,7 @@ const toSummary = (booking: ReceivedRow) => ({
   endsOn: toDateOnly(booking.endsOn),
   days: booking.days,
   withDriver: booking.withDriver,
+  driver: booking.driver,
   totalAmount: booking.totalAmount,
   respondBy: booking.respondBy,
   payBy: booking.payBy,
@@ -366,7 +368,7 @@ export class ReceivedBookingsService {
     return { OR: [{ ownerUserId: userId }, { agencyId: { in: agencyIds } }] };
   }
 
-  private async findManaged(
+  async findManaged(
     userId: string,
     bookingId: string,
     { mutation = false }: { mutation?: boolean } = {},

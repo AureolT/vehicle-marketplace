@@ -39,6 +39,10 @@ const summaryFields = {
   endsOn: z.iso.date(),
   days: z.int(),
   withDriver: z.boolean(),
+  driver: z
+    .object({ id: z.uuid(), firstName: z.string(), lastName: z.string() })
+    .nullable()
+    .meta({ description: 'Chauffeur affecté (location avec chauffeur d’une agence) ; null sinon' }),
   totalAmount: z.int().meta({ description: 'Prix de la location, figé à la demande' }),
   respondBy: z.iso.datetime(),
   payBy: z.iso.datetime().nullable(),

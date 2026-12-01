@@ -11,8 +11,13 @@ export const AGENCY_POLICY = {
 
 export const MANAGEMENT_ROLES: AgencyRole[] = ['OWNER', 'MANAGER'];
 export const OWNER_ONLY: AgencyRole[] = ['OWNER'];
+export const ALL_ROLES: AgencyRole[] = ['OWNER', 'MANAGER', 'DRIVER'];
 
-const ROLE_ORDER: Record<AgencyRole, number> = { OWNER: 0, MANAGER: 1 };
+// Le titulaire nomme les gérants ; le titulaire et les gérants gèrent les chauffeurs.
+export const rolesToInvite = (role: AgencyRole): AgencyRole[] =>
+  role === 'DRIVER' ? MANAGEMENT_ROLES : OWNER_ONLY;
+
+const ROLE_ORDER: Record<AgencyRole, number> = { OWNER: 0, MANAGER: 1, DRIVER: 2 };
 export const sortRoles = (roles: AgencyRole[]) =>
   [...new Set(roles)].sort((a, b) => ROLE_ORDER[a] - ROLE_ORDER[b]);
 

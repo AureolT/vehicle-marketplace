@@ -9,7 +9,7 @@ import { createUser } from './users.js';
 export const inDays = (days: number) => toDateOnly(addDays(localToday(), days));
 export const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 export const randomPhone = () =>
-  `+22901${String(randomBytes(4).readUInt32BE() % 1e8).padStart(8, '0')}`;
+  `+2290197${String(randomBytes(4).readUInt32BE() % 1e6).padStart(6, '0')}`;
 
 let plateCounter = 0;
 

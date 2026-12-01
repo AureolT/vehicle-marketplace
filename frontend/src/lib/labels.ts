@@ -11,6 +11,7 @@ export const roleLabels: Record<Schemas['UserProfile']['roles'][number], string>
 export const agencyRoleLabels: Record<Schemas['Agency']['myRoles'][number], string> = {
   OWNER: 'Titulaire',
   MANAGER: 'Gérant',
+  DRIVER: 'Chauffeur',
 };
 
 export function formatAgencyRoles(roles: Schemas['Agency']['myRoles']): string {

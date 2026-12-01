@@ -1,8 +1,8 @@
 # Réservations et avis
 
 Règles métier validées le 30 novembre 2026, à appliquer en phase 5 (réservations) et en phase 8 (avis).
-Côté API : demande (tâche 5.2), réponse du propriétaire ou de l'agence (tâche 5.3) et expirations
-automatiques (tâche 5.4), annulation (tâche 5.5) ; les écrans suivent. Les écrans sont dessinés sur `/maquettes` (en développement).
+Côté API : demande (tâche 5.2), réponse du propriétaire ou de l'agence (tâche 5.3), expirations
+automatiques (tâche 5.4), annulation (tâche 5.5) et chauffeurs d'agence (tâche 5.6) ; les écrans suivent. Les écrans sont dessinés sur `/maquettes` (en développement).
 Les montants, la caution et l'annulation sont décrits dans [`PAIEMENTS.md`](PAIEMENTS.md).
 
 ## Déroulé d'une réservation
@@ -150,6 +150,29 @@ Réponse du propriétaire ou de l'agence :
 - Les dates sont libérées ; l'autre partie est prévenue (et les autres gérants quand l'agence annule), le
   locataire reçoit une confirmation avec le montant remboursé. Le commentaire reste interne.
 - Journal d'audit `booking.cancelled` : auteur, statut d'origine, motif, montants.
+
+## Chauffeurs d'agence
+
+Parcours, erreurs et critères : [CU-AG-02](cas-utilisation/CU-AG-02-chauffeur.md). Droits : [`AGENCES.md`](AGENCES.md).
+
+- Seule une **location avec chauffeur d'une agence** reçoit un chauffeur (`bookings.driver_id`), une fois la
+  demande acceptée ou payée, avant le départ. Un propriétaire particulier conduit lui-même ou s'organise.
+- Le chauffeur doit être membre `DRIVER` de l'agence (422 sinon) et avoir un **permis vérifié** (422 sinon).
+- Un chauffeur n'a **jamais deux missions actives qui se chevauchent** : contrainte d'exclusion en base
+  (`bookings_driver_no_overlap`), 409 `DRIVER_UNAVAILABLE`, même pour deux affectations simultanées.
+- **Ce que voit le chauffeur** (`GET /bookings/missions`) : véhicule avec son immatriculation, dates, ville et
+  quartier de remise, prénom et initiale du locataire ; nom complet et téléphone seulement une fois la
+  réservation payée. Jamais de prix, de caution ni de commission, ni les demandes.
+- Il est prévenu (application et e-mail, sans SMS) quand il est affecté, changé ou retiré, et quand la
+  réservation est annulée ou expire.
+
+| Route | Qui | Rôle |
+| --- | --- | --- |
+| `GET /api/v1/bookings/received/{id}/drivers` | Titulaire ou gérant | Chauffeurs de l'agence : permis vérifié, libre sur les dates, déjà affecté |
+| `PUT /api/v1/bookings/received/{id}/driver` | Titulaire ou gérant | Affecter ou changer le chauffeur |
+| `DELETE /api/v1/bookings/received/{id}/driver` | Titulaire ou gérant | Retirer le chauffeur |
+| `GET /api/v1/bookings/missions?period=upcoming\|past` | Chauffeur | Mes missions, 20 par page |
+| `GET /api/v1/bookings/missions/{id}` | Chauffeur affecté | Détail d'une mission (404 sinon) |
 
 ## Avis
 

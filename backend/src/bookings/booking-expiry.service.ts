@@ -4,7 +4,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { toPublisher } from '../vehicles/listings.service.js';
-import { bookingManagers, period, shortName } from './booking-messages.js';
+import { bookingManagers, notifyMissionRemoved, period, shortName } from './booking-messages.js';
 
 export const BOOKING_EXPIRY_POLICY = {
   sweepEveryMinutes: 15,
@@ -127,7 +127,13 @@ export class BookingExpiryService {
           ),
         ),
       ]);
-      return { stage, notificationIds: notifications.map(({ id }) => id) };
+      return {
+        stage,
+        notificationIds: [
+          ...notifications.map(({ id }) => id),
+          ...(await notifyMissionRemoved(this.notifications, tx, booking, 'a expiré')),
+        ],
+      };
     });
     if (!outcome) return false;
 

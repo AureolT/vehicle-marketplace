@@ -87,13 +87,13 @@ erDiagram
     agency_members {
         uuid agency_id PK
         uuid user_id PK
-        enum role PK "OWNER | MANAGER (une ligne par rôle)"
+        enum role PK "OWNER | MANAGER | DRIVER (une ligne par rôle)"
     }
     agency_invitations {
         uuid id PK
         uuid agency_id FK
         varchar phone "mobile invité"
-        enum role "MANAGER (jamais OWNER)"
+        enum role "MANAGER | DRIVER (jamais OWNER)"
         timestamptz expires_at "7 jours"
         timestamptz accepted_at
         timestamptz declined_at
@@ -260,6 +260,7 @@ erDiagram
         int total_amount "prix de la location"
         int deposit_amount "caution, à part"
         smallint commission_rate_bps "1000 = 10 %"
+        uuid driver_id FK "chauffeur d'agence affecté, location avec chauffeur"
         timestamptz respond_by "24 h ou début du départ"
         timestamptz pay_by "12 h après l'accord ou début du départ"
         enum decline_reason
@@ -284,6 +285,9 @@ Garanties en base (migration `20261201120000_bookings`) :
   autre (`bookings_no_overlap`). Elle inscrit aussi sa période dans `vehicle_unavailabilities` (`booking_id`),
   dont la contrainte d'exclusion la protège contre les indisponibilités du propriétaire ; la recherche et le
   calendrier public lisent cette table et excluent donc les dates réservées. Une demande `PENDING` ne bloque rien.
+- **Un chauffeur, une mission à la fois** : un chauffeur n'est affecté qu'à une location avec chauffeur d'une
+  agence (`bookings_driver_assignment_check`) et jamais à deux missions actives qui se chevauchent
+  (`bookings_driver_no_overlap`).
 - **Une demande active par locataire** sur un même véhicule et des dates qui se chevauchent
   (`bookings_one_request_per_renter`).
 - **Prix figé cohérent** : chaque ligne doit se recalculer exactement (durée, prix de base, réduction,

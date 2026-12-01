@@ -511,7 +511,7 @@ export interface paths {
         };
         /**
          * Lister les membres d’une agence
-         * @description Réservé aux membres.
+         * @description Réservé au titulaire et aux gérants (un chauffeur reçoit 403).
          */
         get: operations["AgenciesController_listMembers_v1"];
         put?: never;
@@ -534,7 +534,7 @@ export interface paths {
         post?: never;
         /**
          * Retirer un membre ou quitter l’agence
-         * @description Retirer un autre membre : titulaire uniquement. Quitter (son propre identifiant) : tout membre sauf le titulaire, qui doit d’abord transférer la titularité (422).
+         * @description Retirer un autre membre : titulaire (tout membre sauf lui-même), ou gérant pour un chauffeur (403 pour un gérant). Quitter (son propre identifiant) : tout membre, chauffeur compris, sauf le titulaire, qui doit d’abord transférer la titularité (422). Un chauffeur qui part perd ses missions à venir ; le titulaire et les gérants sont prévenus.
          */
         delete: operations["AgenciesController_removeMember_v1"];
         options?: never;
@@ -551,13 +551,13 @@ export interface paths {
         };
         /**
          * Lister les invitations en attente
-         * @description Rôle d’agence requis : titulaire.
+         * @description Rôle d’agence requis : titulaire ou gérant.
          */
         get: operations["AgenciesController_listInvitations_v1"];
         put?: never;
         /**
          * Inviter une personne par son numéro
-         * @description Rôle d’agence requis : titulaire. La personne est prévenue par SMS et répond une fois connectée avec ce numéro, vérifié. Invitation valable 7 jours ; 20 invitations par jour et par agence.
+         * @description Inviter un gérant (MANAGER) : titulaire uniquement. Inviter un chauffeur (DRIVER) : titulaire ou gérant. La personne est prévenue par SMS et répond une fois connectée avec ce numéro, vérifié. Invitation valable 7 jours ; 20 invitations par jour et par agence.
          */
         post: operations["AgenciesController_invite_v1"];
         delete?: never;
@@ -578,7 +578,7 @@ export interface paths {
         post?: never;
         /**
          * Annuler une invitation
-         * @description Rôle d’agence requis : titulaire.
+         * @description Invitation d’un gérant : titulaire uniquement. Invitation d’un chauffeur : titulaire ou gérant.
          */
         delete: operations["AgenciesController_revokeInvitation_v1"];
         options?: never;
@@ -686,6 +686,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister mes notifications
+         * @description Du plus récent au plus ancien, avec le nombre total de notifications non lues. Pagination par curseur.
+         */
+        get: operations["NotificationsController_list_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marquer toutes mes notifications comme lues */
+        post: operations["NotificationsController_readAll_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marquer une notification comme lue
+         * @description Sans effet si elle l’est déjà. 404 pour la notification d’un autre compte.
+         */
+        post: operations["NotificationsController_read_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cities": {
         parameters: {
             query?: never;
@@ -740,63 +797,6 @@ export interface paths {
         get: operations["FilesController_get_v1"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Lister mes notifications
-         * @description Du plus récent au plus ancien, avec le nombre total de notifications non lues. Pagination par curseur.
-         */
-        get: operations["NotificationsController_list_v1"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications/read-all": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Marquer toutes mes notifications comme lues */
-        post: operations["NotificationsController_readAll_v1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications/{id}/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Marquer une notification comme lue
-         * @description Sans effet si elle l’est déjà. 404 pour la notification d’un autre compte.
-         */
-        post: operations["NotificationsController_read_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1557,6 +1557,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/received/{id}/drivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les chauffeurs proposés pour une réservation
+         * @description Réservé au titulaire et aux gérants de l’agence (404 pour toute autre personne, y compris un chauffeur ; 403 si l’agence est suspendue). Chauffeurs de l’agence, avec leur permis (vérifié ou non) et leur disponibilité sur les dates. 409 si la réservation n’est pas une location avec chauffeur d’une agence.
+         */
+        get: operations["BookingDriversController_candidates_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/received/{id}/driver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Affecter ou changer le chauffeur
+         * @description Réservé au titulaire et aux gérants de l’agence (404 pour toute autre personne, y compris un chauffeur ; 403 si l’agence est suspendue). Location avec chauffeur d’une agence, acceptée ou payée, avant le départ (409 sinon).
+         *
+         *     422 : la personne n’est pas chauffeur de l’agence, ou son permis n’est pas vérifié. 409 `DRIVER_UNAVAILABLE` : le chauffeur a déjà une mission sur ces dates.
+         *
+         *     Le chauffeur est prévenu dans l’application et par e-mail, l’ancien aussi en cas de changement.
+         */
+        put: operations["BookingDriversController_assign_v1"];
+        post?: never;
+        /**
+         * Retirer le chauffeur
+         * @description Réservé au titulaire et aux gérants de l’agence (404 pour toute autre personne, y compris un chauffeur ; 403 si l’agence est suspendue). Avant le départ. Le chauffeur est prévenu. 409 si aucun chauffeur n’est affecté ou si la réservation n’est plus modifiable.
+         */
+        delete: operations["BookingDriversController_unassign_v1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/missions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister mes missions de chauffeur
+         * @description Locations auxquelles le compte connecté est affecté comme chauffeur. À venir : de la plus proche à la plus lointaine ; passées : de la plus récente à la plus ancienne. Jamais de prix. 20 par page.
+         */
+        get: operations["BookingDriversController_missions_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/missions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulter une de mes missions
+         * @description Réservée au chauffeur affecté (404 sinon). Véhicule avec son immatriculation, dates, lieu de remise ; nom complet et téléphone du locataire seulement une fois la réservation payée.
+         */
+        get: operations["BookingDriversController_mission_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1878,7 +1966,7 @@ export interface components {
              *       "MANAGER"
              *     ]
              */
-            myRoles: ("OWNER" | "MANAGER")[];
+            myRoles: ("OWNER" | "MANAGER" | "DRIVER")[];
             /** Format: date-time */
             createdAt: string;
         };
@@ -1913,7 +2001,7 @@ export interface components {
              *       "MANAGER"
              *     ]
              */
-            roles: ("OWNER" | "MANAGER")[];
+            roles: ("OWNER" | "MANAGER" | "DRIVER")[];
             /** Format: date-time */
             joinedAt: string;
         };
@@ -1924,10 +2012,10 @@ export interface components {
              */
             phone: string;
             /**
-             * @description Rôle proposé : MANAGER (gérant)
+             * @description Rôle proposé : MANAGER (gérant, invité par le titulaire seulement) ; DRIVER (chauffeur, invité par le titulaire ou un gérant)
              * @enum {string}
              */
-            role: "MANAGER";
+            role: "MANAGER" | "DRIVER";
         };
         AgencyInvitation: {
             /** Format: uuid */
@@ -1939,10 +2027,10 @@ export interface components {
             };
             phone: string;
             /**
-             * @description Rôle proposé : MANAGER (gérant)
+             * @description Rôle proposé : MANAGER (gérant, invité par le titulaire seulement) ; DRIVER (chauffeur, invité par le titulaire ou un gérant)
              * @enum {string}
              */
-            role: "MANAGER";
+            role: "MANAGER" | "DRIVER";
             invitedBy: {
                 firstName: string;
                 lastName: string;
@@ -1964,6 +2052,40 @@ export interface components {
              * @example 482915
              */
             code: string;
+        };
+        NotificationPage: {
+            data: components["schemas"]["Notification"][];
+            /**
+             * Format: uuid
+             * @description null sur la dernière page
+             */
+            nextCursor: string | null;
+            /** @description Nombre total de notifications non lues */
+            unreadCount: number;
+        };
+        Notification: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance ; BOOKING_REQUESTED : nouvelle demande de réservation à traiter ; BOOKING_ACCEPTED : demande acceptée, paiement attendu ; BOOKING_DECLINED : demande refusée ; BOOKING_EXPIRED : demande sans réponse ou réservation non payée dans le délai ; BOOKING_CANCELLED : réservation annulée par le locataire ou le loueur ; MISSION_ASSIGNED : nouvelle mission pour le chauffeur ; MISSION_REMOVED : mission retirée, annulée ou expirée ; AGENCY_DRIVER_LEFT : chauffeur parti, missions à réaffecter
+             * @enum {string}
+             */
+            type: "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VEHICLE_DOCUMENT_EXPIRING" | "VEHICLE_SUSPENDED" | "BOOKING_REQUESTED" | "BOOKING_ACCEPTED" | "BOOKING_DECLINED" | "BOOKING_EXPIRED" | "BOOKING_CANCELLED" | "MISSION_ASSIGNED" | "MISSION_REMOVED" | "AGENCY_DRIVER_LEFT";
+            /** @example Pièce d’identité vérifiée */
+            title: string;
+            body: string;
+            /**
+             * @description Page du site concernée
+             * @example /compte/verification
+             */
+            link: string | null;
+            /**
+             * Format: date-time
+             * @description null tant qu’elle n’est pas lue
+             */
+            readAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
         };
         CityList: components["schemas"]["City"][];
         City: {
@@ -2029,40 +2151,6 @@ export interface components {
             url: string;
             /** Format: date-time */
             urlExpiresAt: string;
-        };
-        NotificationPage: {
-            data: components["schemas"]["Notification"][];
-            /**
-             * Format: uuid
-             * @description null sur la dernière page
-             */
-            nextCursor: string | null;
-            /** @description Nombre total de notifications non lues */
-            unreadCount: number;
-        };
-        Notification: {
-            /** Format: uuid */
-            id: string;
-            /**
-             * @description VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance ; BOOKING_REQUESTED : nouvelle demande de réservation à traiter ; BOOKING_ACCEPTED : demande acceptée, paiement attendu ; BOOKING_DECLINED : demande refusée ; BOOKING_EXPIRED : demande sans réponse ou réservation non payée dans le délai ; BOOKING_CANCELLED : réservation annulée par le locataire ou le loueur
-             * @enum {string}
-             */
-            type: "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VEHICLE_DOCUMENT_EXPIRING" | "VEHICLE_SUSPENDED" | "BOOKING_REQUESTED" | "BOOKING_ACCEPTED" | "BOOKING_DECLINED" | "BOOKING_EXPIRED" | "BOOKING_CANCELLED";
-            /** @example Pièce d’identité vérifiée */
-            title: string;
-            body: string;
-            /**
-             * @description Page du site concernée
-             * @example /compte/verification
-             */
-            link: string | null;
-            /**
-             * Format: date-time
-             * @description null tant qu’elle n’est pas lue
-             */
-            readAt: string | null;
-            /** Format: date-time */
-            createdAt: string;
         };
         CreateVehicleRequest: {
             /**
@@ -3078,6 +3166,13 @@ export interface components {
             endsOn: string;
             days: number;
             withDriver: boolean;
+            /** @description Chauffeur affecté (location avec chauffeur d’une agence) ; null sinon */
+            driver: {
+                /** Format: uuid */
+                id: string;
+                firstName: string;
+                lastName: string;
+            } | null;
             /** @description Prix de la location, figé à la demande */
             totalAmount: number;
             /** Format: date-time */
@@ -3116,6 +3211,13 @@ export interface components {
             endsOn: string;
             days: number;
             withDriver: boolean;
+            /** @description Chauffeur affecté (location avec chauffeur d’une agence) ; null sinon */
+            driver: {
+                /** Format: uuid */
+                id: string;
+                firstName: string;
+                lastName: string;
+            } | null;
             /** @description Prix de la location, figé à la demande */
             totalAmount: number;
             /** Format: date-time */
@@ -3180,6 +3282,62 @@ export interface components {
          * @enum {string}
          */
         BookingDeclineReason: "VEHICLE_UNAVAILABLE" | "RENTER_PROFILE" | "OTHER";
+        DriverCandidateList: {
+            /** Format: uuid */
+            id: string;
+            firstName: string;
+            lastName: string;
+            /** @description false : ne peut pas être affecté tant que son permis n’est pas vérifié */
+            driverLicenseVerified: boolean;
+            /** @description Aucune autre mission sur ces dates */
+            available: boolean;
+            /** @description Déjà affecté à cette réservation */
+            assigned: boolean;
+        }[];
+        MissionPage: {
+            data: components["schemas"]["Mission"][];
+            page: number;
+            pageSize: number;
+            total: number;
+        };
+        /** @description Mission vue par le chauffeur : jamais de prix, de caution ni de commission */
+        Mission: {
+            /** Format: uuid */
+            id: string;
+            /** @example DH-7K3M9QX2 */
+            reference: string;
+            status: components["schemas"]["BookingStatus"];
+            agency: {
+                name: string;
+            };
+            vehicle: {
+                make: string;
+                model: string;
+                year: number;
+                color: string;
+                /** @example AB 1234 RB */
+                registrationNumber: string;
+            };
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            days: number;
+            pickup: {
+                city: string;
+                district: string;
+            };
+            renter: {
+                firstName: string;
+                /** @description Initiale seulement avant le paiement, nom complet ensuite */
+                lastName: string;
+                /**
+                 * @description Seulement une fois la réservation payée
+                 * @example +2290197000000
+                 */
+                phone: string | null;
+            };
+        };
         /**
          * @example {
          *       "status": "ok",
@@ -5079,6 +5237,123 @@ export interface operations {
             };
         };
     };
+    NotificationsController_list_v1: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Valeur `nextCursor` de la page précédente */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page de notifications */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPage"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    NotificationsController_readAll_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notifications marquées comme lues */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    NotificationsController_read_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la notification */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notification marquée comme lue */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     CitiesController_list_v1: {
         parameters: {
             query?: {
@@ -5191,123 +5466,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StoredFileWithUrl"];
                 };
-            };
-            /** @description Requête invalide */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Authentification requise */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Ressource introuvable */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    NotificationsController_list_v1: {
-        parameters: {
-            query?: {
-                limit?: number;
-                /** @description Valeur `nextCursor` de la page précédente */
-                cursor?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page de notifications */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationPage"];
-                };
-            };
-            /** @description Requête invalide */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Authentification requise */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    NotificationsController_readAll_v1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Notifications marquées comme lues */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Authentification requise */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    NotificationsController_read_v1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Identifiant de la notification */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Notification marquée comme lue */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Requête invalide */
             400: {
@@ -7830,6 +7988,312 @@ export interface operations {
             };
             /** @description Conflit avec l’état actuel de la ressource */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    BookingDriversController_candidates_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chauffeurs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverCandidateList"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    BookingDriversController_assign_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description Chauffeur de l’agence à affecter
+                     */
+                    driverId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Réservation avec son chauffeur */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivedBooking"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données invalides */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    BookingDriversController_unassign_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Réservation sans chauffeur */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivedBooking"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    BookingDriversController_missions_v1: {
+        parameters: {
+            query?: {
+                /** @description upcoming : missions en cours ou à venir ; past : missions terminées */
+                period?: "upcoming" | "past";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page de missions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionPage"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    BookingDriversController_mission_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mission */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mission"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

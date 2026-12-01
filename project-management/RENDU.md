@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-12-01 (tâche 5.6 — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-12-01 (tâche 5.7 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -262,6 +262,11 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   de remise, et le téléphone du locataire seulement une fois la réservation payée ; jamais un prix. Il est
   prévenu à chaque changement ; s’il quitte l’agence, ses missions sont libérées et l’agence est prévenue.
   7 tests de bout en bout.
+- **5.7 — Écrans du locataire** ✅ : sur la fiche, « Demander à réserver » mène au récapitulatif (véhicule,
+  dates, ce qu’il reste à vérifier, message au propriétaire, prix et caution). Un visiteur s’inscrit et revient
+  automatiquement à sa réservation, dates et message conservés. « Mes réservations » montre chaque demande avec
+  son statut et le temps restant ; le détail explique un refus ou une annulation ; l’annulation affiche ce qui
+  sera rendu avant de confirmer. 18 tests d’écran, parcours dans le navigateur mis à jour.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

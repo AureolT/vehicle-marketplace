@@ -164,7 +164,7 @@ remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
 - [x] 5.4 Expirations automatiques (24 h, 12 h), idempotentes, file BullMQ et balayage
 - [x] 5.5 Annulation par le locataire ou le propriétaire et calcul des montants (API)
 - [x] 5.6 Rôle Chauffeur : invitation, affectation, missions (API, CU-AG-02)
-- [ ] 5.7 Écrans du locataire : réserver, mes réservations, annuler
+- [x] 5.7 Écrans du locataire : réserver, mes réservations, annuler
 - [ ] 5.8 Écrans du propriétaire et de l'agence : demandes, réponse, calendrier, missions
 - [ ] 5.9 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.5.0)
 
@@ -408,6 +408,8 @@ remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
 | 5.6 | feature/backend-agency-drivers | feat: agency drivers, assignment to bookings and driver missions |
 | 5.6 | feature/backend-agency-drivers | style(backend): format driver schemas |
 | 5.6 | develop | Merge pull request #60 (feature/backend-agency-drivers → develop) |
+| 5.7 | feature/frontend-bookings-renter | feat(frontend): renter booking screens, from request to cancellation |
+| 5.7 | develop | Merge pull request #61 (feature/frontend-bookings-renter → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

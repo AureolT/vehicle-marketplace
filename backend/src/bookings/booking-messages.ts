@@ -1,3 +1,4 @@
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { CALENDAR_POLICY } from '../vehicles/rental-calendar.js';
 
@@ -33,3 +34,31 @@ export async function bookingManagers(
 const amountFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 
 export const formatFcfa = (amount: number) => `${amountFormat.format(amount)} FCFA`;
+
+// Prévient le chauffeur affecté quand sa mission disparaît (annulation, expiration).
+export async function notifyMissionRemoved(
+  notifications: NotificationsService,
+  tx: Prisma.TransactionClient,
+  booking: {
+    id: string;
+    reference: string;
+    driverId: string | null;
+    startsOn: Date;
+    endsOn: Date;
+    vehicle: { make: string; model: string };
+  },
+  reason: string,
+): Promise<string[]> {
+  if (!booking.driverId) return [];
+  const notification = await notifications.record(
+    {
+      userId: booking.driverId,
+      type: 'MISSION_REMOVED',
+      title: 'Mission annulée',
+      body: `La location ${booking.reference} de la ${booking.vehicle.make} ${booking.vehicle.model} ${period(booking)} ${reason} : la mission est retirée.`,
+      link: '/compte/missions',
+    },
+    tx,
+  );
+  return [notification.id];
+}

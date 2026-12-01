@@ -2,18 +2,19 @@ import { z } from 'zod';
 import { codeSchema, emailSchema } from '../auth/auth.schemas.js';
 import { mobilePhoneSchema, phoneNumberSchema } from '../common/phone.js';
 
-const agencyRoleSchema = z.enum(['OWNER', 'MANAGER']).meta({
+const agencyRoleSchema = z.enum(['OWNER', 'MANAGER', 'DRIVER']).meta({
   description:
-    'OWNER : titulaire (tous les droits, dont versements et nomination des gérants) ; MANAGER : gérant (gestion quotidienne)',
+    'OWNER : titulaire (tous les droits, dont versements et nomination des gérants) ; MANAGER : gérant (gestion quotidienne, dont les chauffeurs) ; DRIVER : chauffeur (voit seulement ses missions)',
 });
 
 const agencyRolesSchema = z
   .array(agencyRoleSchema)
   .meta({ description: 'Rôles cumulés dans l’agence', example: ['OWNER', 'MANAGER'] });
 
-const invitableRoleSchema = z
-  .enum(['MANAGER'])
-  .meta({ description: 'Rôle proposé : MANAGER (gérant)' });
+const invitableRoleSchema = z.enum(['MANAGER', 'DRIVER']).meta({
+  description:
+    'Rôle proposé : MANAGER (gérant, invité par le titulaire seulement) ; DRIVER (chauffeur, invité par le titulaire ou un gérant)',
+});
 
 const agencyNameSchema = z
   .string()

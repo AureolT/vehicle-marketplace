@@ -220,7 +220,7 @@ describe('Comptes Agence (e2e)', () => {
       expect(await auditCount('agency.invitation.accepted')).toBe(1);
     });
 
-    it('réserve les invitations au titulaire', async () => {
+    it('réserve l’invitation des gérants au titulaire', async () => {
       const agencyId = await createAgency();
       await inviteAndAccept(agencyId);
       const res = await invite(agencyId, OUTSIDER_PHONE, manager.cookie).expect(403);
@@ -228,7 +228,7 @@ describe('Comptes Agence (e2e)', () => {
       await http()
         .get(`/api/v1/agencies/${agencyId}/invitations`)
         .set('Cookie', manager.cookie)
-        .expect(403);
+        .expect(200);
     });
 
     it('refuse d’inviter quelqu’un comme titulaire', async () => {

@@ -16,7 +16,12 @@ import { RateLimiter } from '../redis/rate-limiter.service.js';
 import { SmsSender } from '../sms/sms-sender.js';
 import type { Env } from '../config/env.schema.js';
 import type { CreateInvitationInput } from './agencies.schemas.js';
-import { AGENCY_POLICY, AgencyAccess, OWNER_ONLY } from './agency-access.service.js';
+import {
+  AGENCY_POLICY,
+  AgencyAccess,
+  MANAGEMENT_ROLES,
+  rolesToInvite,
+} from './agency-access.service.js';
 import { toAgencyDto } from './agency.dto.js';
 
 const NOT_FOUND = 'Invitation introuvable ou expirée.';
@@ -51,7 +56,10 @@ export class AgencyInvitationsService {
     input: CreateInvitationInput,
     context: RequestContext,
   ) {
-    await this.access.require(agencyId, user.id, { roles: OWNER_ONLY, mutation: true });
+    await this.access.require(agencyId, user.id, {
+      roles: rolesToInvite(input.role),
+      mutation: true,
+    });
     const agency = await this.prisma.agency.findUniqueOrThrow({ where: { id: agencyId } });
     return this.send(user, agency, input, context);
   }
@@ -134,7 +142,7 @@ export class AgencyInvitationsService {
   }
 
   async listForAgency(user: AuthenticatedUser, agencyId: string) {
-    await this.access.require(agencyId, user.id, { roles: OWNER_ONLY });
+    await this.access.require(agencyId, user.id, { roles: MANAGEMENT_ROLES });
     const invitations = await this.prisma.agencyInvitation.findMany({
       where: { agencyId, ...pendingWhere(new Date()) },
       orderBy: { createdAt: 'desc' },
@@ -149,7 +157,13 @@ export class AgencyInvitationsService {
     invitationId: string,
     context: RequestContext,
   ): Promise<void> {
-    await this.access.require(agencyId, user.id, { roles: OWNER_ONLY, mutation: true });
+    await this.access.require(agencyId, user.id, { roles: MANAGEMENT_ROLES, mutation: true });
+    const pending = await this.prisma.agencyInvitation.findFirst({
+      where: { id: invitationId, agencyId, ...pendingWhere(new Date()) },
+      select: { role: true },
+    });
+    if (!pending) throw new NotFoundException(NOT_FOUND);
+    await this.access.require(agencyId, user.id, { roles: rolesToInvite(pending.role) });
     const { count } = await this.prisma.agencyInvitation.updateMany({
       where: { id: invitationId, agencyId, ...pendingWhere(new Date()) },
       data: { revokedAt: new Date() },

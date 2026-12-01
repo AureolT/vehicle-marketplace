@@ -10,7 +10,13 @@ import type {
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { toPublisher } from '../vehicles/listings.service.js';
-import { bookingManagers, formatFcfa, period, shortName } from './booking-messages.js';
+import {
+  bookingManagers,
+  formatFcfa,
+  notifyMissionRemoved,
+  period,
+  shortName,
+} from './booking-messages.js';
 import { BOOKING_POLICY, cancellationAmounts, departureOf } from './booking-rules.js';
 
 export const CANCEL_REASON_LABELS: Record<BookingCancelReason, string> = {
@@ -163,7 +169,10 @@ export class BookingCancellationService {
       return {
         fromStatus: booking.status,
         amounts,
-        notificationIds: notifications.map(({ id }) => id),
+        notificationIds: [
+          ...notifications.map(({ id }) => id),
+          ...(await notifyMissionRemoved(this.notifications, tx, booking, 'est annulée')),
+        ],
       };
     });
 

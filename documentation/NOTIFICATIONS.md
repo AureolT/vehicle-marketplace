@@ -54,3 +54,6 @@ file `booking-expirations`, voir [`RESERVATIONS.md`](RESERVATIONS.md)).
 | Réservation acceptée non payée dans le délai | Le locataire, et le propriétaire ou le titulaire et les gérants | « Réservation expirée » (dates libérées) |
 | Annulation par le locataire | Le propriétaire, ou le titulaire et les gérants ; le locataire (confirmation) | « Demande retirée » ou « Réservation annulée » (part versée en cas d’annulation tardive) ; « Annulation confirmée » (montant remboursé) |
 | Annulation par le propriétaire ou l’agence | Le locataire ; les autres gérants | « Réservation annulée par le loueur » (motif, remboursement total) ; « Réservation annulée » |
+| Chauffeur affecté, changé ou retiré | Le chauffeur | « Nouvelle mission » (véhicule, locataire, lieu de remise) ; « Mission retirée » |
+| Réservation annulée ou expirée avec un chauffeur affecté | Le chauffeur | « Mission annulée » |
+| Chauffeur parti ou retiré de l’agence avec des missions à venir | Titulaire et gérants | « Chauffeur à remplacer » (références des missions) |

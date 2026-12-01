@@ -32,6 +32,7 @@ enum AgencyStatus {
 enum AgencyRole {
   OWNER
   MANAGER
+  DRIVER
 }
 
 enum OtpPurpose {
@@ -77,6 +78,7 @@ model User {
   bookingsAsOwner       Booking[]               @relation("BookingOwner")
   bookingsAnswered      Booking[]               @relation("BookingResponder")
   bookingsCancelled     Booking[]               @relation("BookingCanceller")
+  missions              Booking[]               @relation("BookingDriver")
   bookingEvents         BookingEvent[]
 
   @@map("users")
@@ -334,6 +336,9 @@ enum NotificationType {
   BOOKING_DECLINED
   BOOKING_EXPIRED
   BOOKING_CANCELLED
+  MISSION_ASSIGNED
+  MISSION_REMOVED
+  AGENCY_DRIVER_LEFT
 }
 
 model Notification {
@@ -569,6 +574,7 @@ model Booking {
   renterRefundAmount       Int?                  @map("renter_refund_amount")
   retainedAmount           Int?                  @map("retained_amount")
   retainedCommissionAmount Int?                  @map("retained_commission_amount")
+  driverId                 String?               @map("driver_id") @db.Uuid
   createdAt                DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -578,6 +584,7 @@ model Booking {
   agency          Agency?                @relation(fields: [agencyId], references: [id], onDelete: Restrict)
   respondedBy     User?                  @relation("BookingResponder", fields: [respondedById], references: [id], onDelete: SetNull)
   cancelledByUser User?                  @relation("BookingCanceller", fields: [cancelledById], references: [id], onDelete: SetNull)
+  driver          User?                  @relation("BookingDriver", fields: [driverId], references: [id], onDelete: SetNull)
   blockedPeriod   VehicleUnavailability?
   events          BookingEvent[]
 
@@ -587,6 +594,7 @@ model Booking {
   @@index([agencyId, status])
   @@index([status, respondBy])
   @@index([status, payBy])
+  @@index([driverId, startsOn])
   @@map("bookings")
 }
 

@@ -13,7 +13,7 @@ n'a pas validé la pièce d'identité du titulaire puis le dossier de l'agence (
 |-----------|-----------|-----------------------------------------------------------------------------|
 | Titulaire | `OWNER`   | Création de l'agence, ou transfert de titularité                            |
 | Gérant    | `MANAGER` | Réponse « Oui » à « Gérerez-vous vous-même l'agence ? », ou invitation acceptée |
-| Chauffeur | `DRIVER`  | Prévu avec le module réservations : ne verra que ses missions               |
+| Chauffeur | `DRIVER`  | Invitation du titulaire ou d'un gérant, acceptée ; ne voit que ses missions ([CU-AG-02](cas-utilisation/CU-AG-02-chauffeur.md)) |
 
 Un membre peut **cumuler** des rôles : le créateur qui gère lui-même est titulaire **et** gérant. En base,
 chaque rôle est une ligne de `agency_members` ; l'API renvoie un membre par personne avec la liste
@@ -21,16 +21,22 @@ chaque rôle est une ligne de `agency_members` ; l'API renvoie un membre par per
 
 ### Droits
 
-| Action                                                              | Titulaire | Gérant |
-|---------------------------------------------------------------------|:---------:|:------:|
-| Voir l'agence et ses membres                                        | ✓         | ✓      |
-| Modifier les informations de l'agence                               | ✓         | ✓      |
-| Véhicules et tarifs (voir [`VEHICULES.md`](VEHICULES.md)) ; calendrier, réservations, états des lieux (à venir) | ✓ | ✓ |
-| Inviter, annuler une invitation, retirer un gérant                  | ✓         | ✗      |
-| Transférer la titularité (code SMS)                                 | ✓         | ✗      |
-| Compte de versement, versements et relevés (phase Paiements)        | ✓         | ✗      |
-| Documents de vérification, suspension ou fermeture (phase 2)        | ✓         | ✗      |
-| Quitter l'agence                                                    | ✗ (transférer d'abord) | ✓ |
+| Action                                                              | Titulaire | Gérant | Chauffeur |
+|---------------------------------------------------------------------|:---------:|:------:|:---------:|
+| Voir l'agence et ses membres                                        | ✓         | ✓      | ✗ (403)   |
+| Modifier les informations de l'agence                               | ✓         | ✓      | ✗         |
+| Véhicules et tarifs (voir [`VEHICULES.md`](VEHICULES.md)) ; calendrier, réservations, états des lieux (à venir) | ✓ | ✓ | ✗ |
+| Inviter, annuler une invitation ou retirer un **chauffeur**         | ✓         | ✓      | ✗         |
+| Affecter, changer ou retirer le chauffeur d'une réservation         | ✓         | ✓      | ✗         |
+| Inviter, annuler une invitation ou retirer un **gérant**            | ✓         | ✗      | ✗         |
+| Transférer la titularité (code SMS)                                 | ✓         | ✗      | ✗         |
+| Compte de versement, versements et relevés (phase Paiements)        | ✓         | ✗      | ✗         |
+| Documents de vérification, suspension ou fermeture (phase 2)        | ✓         | ✗      | ✗         |
+| Voir ses missions (`GET /bookings/missions`)                        | —         | —      | ✓         |
+| Quitter l'agence                                                    | ✗ (transférer d'abord) | ✓ | ✓ |
+
+Un chauffeur qui quitte l'agence ou en est retiré perd ses missions à venir ; le titulaire et les gérants sont
+prévenus pour les réaffecter. Les règles d'affectation sont dans [`RESERVATIONS.md`](RESERVATIONS.md).
 
 Le titulaire **garde tous les droits de gestion**, même quand un gérant est en place : il voit et peut
 faire tout ce que fait le gérant.

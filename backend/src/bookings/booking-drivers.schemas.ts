@@ -15,11 +15,9 @@ export const driverCandidateListSchema = z
       id: z.uuid(),
       firstName: z.string(),
       lastName: z.string(),
-      driverLicenseVerified: z
-        .boolean()
-        .meta({
-          description: 'false : ne peut pas être affecté tant que son permis n’est pas vérifié',
-        }),
+      driverLicenseVerified: z.boolean().meta({
+        description: 'false : ne peut pas être affecté tant que son permis n’est pas vérifié',
+      }),
       available: z.boolean().meta({ description: 'Aucune autre mission sur ces dates' }),
       assigned: z.boolean().meta({ description: 'Déjà affecté à cette réservation' }),
     }),
@@ -55,13 +53,10 @@ export const missionSchema = z
       lastName: z
         .string()
         .meta({ description: 'Initiale seulement avant le paiement, nom complet ensuite' }),
-      phone: z
-        .string()
-        .nullable()
-        .meta({
-          description: 'Seulement une fois la réservation payée',
-          example: '+2290197000000',
-        }),
+      phone: z.string().nullable().meta({
+        description: 'Seulement une fois la réservation payée',
+        example: '+2290197000000',
+      }),
     }),
   })
   .meta({

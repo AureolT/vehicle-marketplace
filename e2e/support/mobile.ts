@@ -8,10 +8,42 @@ export const phone = pixel;
 export const PAGE_BUDGET_KB = 300;
 
 export async function expectNoSideScroll(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow, `défilement horizontal sur ${page.url()}`).toBeLessThanOrEqual(0);
+  const { overflow, culprits } = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    // Éléments visibles qui dépassent à droite, les plus profonds d'abord : c'est eux qu'il faut corriger.
+    // Un élément qui défile dans un conteneur (menu en onglets, par exemple) ne déborde pas de la page.
+    const scrollsInside = (element: HTMLElement) => {
+      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+        if (
+          getComputedStyle(parent).overflowX !== 'visible' &&
+          parent.getBoundingClientRect().right <= width + 1
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
+    const overflowing = [...document.body.querySelectorAll<HTMLElement>('*')].filter(
+      (element) =>
+        element.getBoundingClientRect().right > width + 1 &&
+        element.checkVisibility() &&
+        !scrollsInside(element),
+    );
+    const culprits = overflowing
+      .filter(
+        (element) => !overflowing.some((other) => other !== element && element.contains(other)),
+      )
+      .slice(0, 5)
+      .map(
+        (element) =>
+          `<${element.tagName.toLowerCase()} class="${element.className}"> ${element.textContent?.trim().slice(0, 60)}`,
+      );
+    return { overflow: document.documentElement.scrollWidth - width, culprits };
+  });
+  expect(
+    overflow,
+    `défilement horizontal sur ${page.url()}\n${culprits.join('\n')}`,
+  ).toBeLessThanOrEqual(0);
 }
 
 // Première visite sans cache : poids transféré hors photos, et photos d'annonce demandées.

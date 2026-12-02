@@ -12,6 +12,11 @@ export const inYears = (years: number) => `${new Date().getUTCFullYear() + years
 
 export async function sendPassport(page: Page) {
   await page.goto('/compte/verification');
+  await submitPassport(page);
+}
+
+// Depuis la page de vérification déjà ouverte (par exemple avec ?suite=… depuis une réservation).
+export async function submitPassport(page: Page) {
   const identity = page.getByRole('region', { name: 'Pièce d’identité' });
   await identity.getByLabel('Type de pièce').selectOption('PASSPORT');
   await identity.getByLabel(/^Page photo/).setInputFiles(image('passeport.png'));
@@ -29,4 +34,20 @@ export async function openDossier(page: Page, applicant: string, heading: string
     .first()
     .click();
   await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+}
+
+export async function submitInternationalLicense(page: Page) {
+  const license = page.getByRole('region', { name: 'Permis de conduire' });
+  await license.getByLabel('Type de pièce').selectOption('INTERNATIONAL_DRIVER_LICENSE');
+  await license.getByLabel(/^Page principale/).setInputFiles(image('permis.png'));
+  await expect(license.getByText('Fichier envoyé')).toHaveCount(1);
+  await license.getByLabel(/Date d’expiration/).fill(inYears(3));
+  await license.getByRole('button', { name: 'Envoyer pour vérification' }).click();
+  await expect(license.getByText(/en cours de vérification par notre équipe/)).toBeVisible();
+}
+
+export async function approveDossier(adminPage: Page, applicant: string, heading: string) {
+  await openDossier(adminPage, applicant, heading);
+  await adminPage.getByRole('button', { name: 'Valider le dossier' }).click();
+  await expect(adminPage).toHaveURL(/\/compte\/administration\/verifications$/);
 }

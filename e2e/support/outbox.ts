@@ -10,7 +10,7 @@ interface StoredMessage {
   sentAt: string;
 }
 
-async function messagesFor(to: string): Promise<StoredMessage[]> {
+export async function messagesFor(to: string): Promise<StoredMessage[]> {
   if (!existsSync(OUTBOX_DIR)) return [];
   const files = (await readdir(OUTBOX_DIR)).filter((file) => file.endsWith('.json')).sort();
   const messages = await Promise.all(
@@ -41,4 +41,18 @@ export async function waitForCode(
 
 export async function lastMessageTo(to: string): Promise<StoredMessage | undefined> {
   return (await messagesFor(to)).at(-1);
+}
+
+export async function waitForMessage(
+  to: string,
+  pattern: RegExp,
+  timeoutMs = 15_000,
+): Promise<StoredMessage> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const found = (await messagesFor(to)).find((message) => pattern.test(message.text));
+    if (found) return found;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`Aucun message ${pattern} reçu pour ${to}`);
 }

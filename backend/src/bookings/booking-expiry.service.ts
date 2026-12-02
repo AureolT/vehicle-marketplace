@@ -1,7 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../audit/audit.service.js';
+import type { Env } from '../config/env.schema.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { PaymentJobs } from '../payments/payment-jobs.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { toPublisher } from '../vehicles/listings.service.js';
 import { bookingManagers, notifyMissionRemoved, period, shortName } from './booking-messages.js';
@@ -20,28 +23,51 @@ const expiringInclude = {
   agency: { select: { name: true } },
 } satisfies Prisma.BookingInclude;
 
-// Échéance dépassée : demande sans réponse (PENDING) ou réservation acceptée non payée (ACCEPTED).
-const overdue = (now: Date): Prisma.BookingWhereInput => ({
+// Échéance dépassée : demande sans réponse (PENDING) ou réservation acceptée non payée (ACCEPTED). Un
+// paiement lancé avant l'échéance et toujours en attente la repousse de quelques minutes (délai de
+// grâce, PAIEMENTS.md) : la réservation n'expire pas pendant que le locataire valide sur son téléphone.
+const overdue = (now: Date, graceMinutes: number): Prisma.BookingWhereInput => ({
   OR: [
     { status: 'PENDING', respondBy: { lte: now } },
-    { status: 'ACCEPTED', payBy: { lte: now } },
+    {
+      status: 'ACCEPTED',
+      payBy: { lte: now },
+      payments: {
+        none: {
+          status: 'PENDING',
+          createdAt: { gt: new Date(now.getTime() - graceMinutes * 60_000) },
+        },
+      },
+    },
   ],
 });
 
 @Injectable()
-export class BookingExpiryService {
+export class BookingExpiryService implements OnModuleInit {
+  private readonly graceMinutes: number;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
-  ) {}
+    private readonly paymentJobs: PaymentJobs,
+    config: ConfigService<Env, true>,
+  ) {
+    this.graceMinutes = config.get('PAYMENT_GRACE_MINUTES', { infer: true });
+  }
+
+  onModuleInit(): void {
+    this.paymentJobs.handle('booking-expire', async ({ bookingId }) => {
+      await this.expire(bookingId);
+    });
+  }
 
   // Rattrape toutes les échéances dépassées (ou seulement celles d'un locataire).
   async run(now = new Date(), where: Prisma.BookingWhereInput = {}): Promise<number> {
     let expired = 0;
     for (;;) {
       const batch = await this.prisma.booking.findMany({
-        where: { AND: [where, overdue(now)] },
+        where: { AND: [where, overdue(now, this.graceMinutes)] },
         orderBy: { id: 'asc' },
         take: BOOKING_EXPIRY_POLICY.batchSize,
         select: { id: true },
@@ -58,13 +84,16 @@ export class BookingExpiryService {
   async expire(bookingId: string, now = new Date()): Promise<boolean> {
     const outcome = await this.prisma.$transaction(async (tx) => {
       const booking = await tx.booking.findFirst({
-        where: { AND: [{ id: bookingId }, overdue(now)] },
+        where: { AND: [{ id: bookingId }, overdue(now, this.graceMinutes)] },
         include: expiringInclude,
       });
       if (!booking) return null;
       const stage: Stage = booking.status === 'PENDING' ? 'response' : 'payment';
+      // Conditionnelle : un paiement validé ou lancé entre-temps l'emporte.
       const { count } = await tx.booking.updateMany({
-        where: { id: bookingId, status: booking.status },
+        where: {
+          AND: [{ id: bookingId, status: booking.status }, overdue(now, this.graceMinutes)],
+        },
         data: { status: 'EXPIRED', expiredAt: now },
       });
       if (count === 0) return null;

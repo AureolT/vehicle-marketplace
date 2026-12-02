@@ -129,6 +129,7 @@ export const toRenterBookingDto = (booking: BookingRow) => {
     },
     respondBy: booking.respondBy,
     payBy: booking.payBy,
+    paidAt: booking.paidAt,
     declineReason: booking.declineReason,
     declineComment: booking.declineReason === 'RENTER_PROFILE' ? null : booking.declineComment,
     cancellation: toCancellationDto(booking),

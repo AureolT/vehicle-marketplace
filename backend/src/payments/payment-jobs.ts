@@ -19,6 +19,8 @@ export interface PaymentJobData {
   'transfer-send': { transferId: string };
   'transfer-check': { transferId: string };
   'provider-event': { kind: 'payment' | 'transfer'; reference: string };
+  // Fin du délai de grâce d'un paiement lancé juste avant l'échéance (traité par les réservations).
+  'booking-expire': { bookingId: string };
   sweep: Record<string, never>;
 }
 

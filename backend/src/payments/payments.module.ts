@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import type { Redis } from 'ioredis';
 import type { Env } from '../config/env.schema.js';
 import { REDIS } from '../redis/redis.constants.js';
@@ -9,11 +10,17 @@ import { FeexPayProvider } from './feexpay.provider.js';
 import { PaymentJobs } from './payment-jobs.js';
 import { PaymentProvider } from './payment-provider.js';
 import { PaymentWebhooksController } from './payment-webhooks.controller.js';
+import { PaymentsController } from './payments.controller.js';
+import { PaymentsService } from './payments.service.js';
+import { TransfersService } from './transfers.service.js';
 
 @Module({
-  controllers: [PaymentWebhooksController, DevCheckoutController],
+  imports: [NotificationsModule],
+  controllers: [PaymentsController, PaymentWebhooksController, DevCheckoutController],
   providers: [
     PaymentJobs,
+    PaymentsService,
+    TransfersService,
     {
       provide: PaymentProvider,
       inject: [ConfigService, REDIS],
@@ -31,6 +38,6 @@ import { PaymentWebhooksController } from './payment-webhooks.controller.js';
             ),
     },
   ],
-  exports: [PaymentProvider, PaymentJobs],
+  exports: [PaymentProvider, PaymentJobs, PaymentsService, TransfersService],
 })
 export class PaymentsModule {}

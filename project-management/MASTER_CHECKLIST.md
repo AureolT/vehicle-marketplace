@@ -168,6 +168,29 @@ remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
 - [ ] 5.8 Écrans du propriétaire et de l'agence : demandes, réponse, calendrier, missions
 - [ ] 5.9 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.5.0)
 
+## PHASE 6 — PAIEMENTS
+
+Décisions (2 décembre 2026, détail dans `documentation/PAIEMENTS.md` et les cas d'utilisation CU-PAI-01 à
+04) : agrégateur FeexPay (MTN, Moov, Celtiis et carte) derrière une interface, avec un fournisseur de
+développement ; paiement de la totalité (prix et caution) avant le délai de 12 h, un paiement lancé avant le
+délai a 15 minutes pour aboutir ; résultat toujours redemandé à l'agrégateur ; remboursements et versements
+par virement Mobile Money (FeexPay n'a pas d'opération de remboursement), file BullMQ, sans doublon ; qui
+paie les frais (plateforme, locataire ou bénéficiaire), taux, plafonds et délais sont des **réglages**
+modifiables sans code, figés sur chaque opération ; frais payés par la plateforme au lancement ; carte
+activée après validation par FeexPay ; compte de versement Mobile Money réservé au titulaire, changé avec un
+code SMS sur son numéro vérifié, versements retenus 24 h après un changement ; versement au départ et
+restitution de la caution déclenchés en phase 7.
+
+- [ ] 6.0 Cas d'utilisation CU-PAI-01 (paiement), CU-PAI-02 (remboursement), CU-PAI-03 (versement), CU-PAI-04 (compte de versement), réglages
+- [ ] 6.1 Modèle de données : paiements, virements (remboursements et versements), comptes de versement, journal des mouvements
+- [ ] 6.2 Interface de l'agrégateur : fournisseur de développement, adaptateur FeexPay (environnement de test), webhook
+- [ ] 6.3 Paiement d'une réservation acceptée côté API (Mobile Money, carte, délai de paiement, paiement en trop)
+- [ ] 6.4 Remboursements et file des virements (envoi, vérification de l'état, nouveaux essais)
+- [ ] 6.5 Compte de versement (code SMS) et versements au bénéficiaire (solde négatif, attente de 24 h)
+- [ ] 6.6 Écrans du locataire : payer, attente, résultat, remboursement
+- [ ] 6.7 Écrans du propriétaire et de l'agence : compte de versement, mes versements
+- [ ] 6.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.6.0)
+
 ## Journal des commits
 | Tâche | Branche | Message |
 |-------|---------|---------|

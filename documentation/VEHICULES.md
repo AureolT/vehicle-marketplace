@@ -42,7 +42,7 @@ Tous les montants sont des **francs CFA entiers** (`XOF`), jamais des nombres à
 | Prix par jour | 1 000 à 5 000 000 FCFA |
 | Réduction semaine | Facultative, 0 à 90 %, à partir de 7 jours |
 | Réduction mois | Facultative, 0 à 90 %, à partir de 28 jours ; sinon la réduction de la semaine s'applique |
-| Caution | 0 à 50 000 000 FCFA, indiquée à part et jamais incluse dans le prix ; sa gestion sera décidée en phase 6 |
+| Caution | 0 à 50 000 000 FCFA, indiquée à part et jamais incluse dans le prix ; payée avec la location, conservée par la plateforme et rendue après l'état des lieux de retour ([`PAIEMENTS.md`](PAIEMENTS.md)) |
 | Kilométrage | Illimité par défaut, ou plafond de 50 à 2 000 km par jour |
 | Chauffeur | Sans chauffeur, avec chauffeur ou les deux ; supplément par jour (1 000 à 1 000 000 FCFA) obligatoire dès que le chauffeur est proposé |
 | Carburant | À la charge du locataire |

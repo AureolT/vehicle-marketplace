@@ -120,6 +120,10 @@ describe('Demande de réservation', () => {
 
     expect(await screen.findByText('Numéro de téléphone vérifié')).toBeVisible();
     expect(screen.getByRole('button', { name: /Envoyer la demande/ })).toBeDisabled();
+    // La vérification du numéro a ses propres formulaires : imbriqués dans celui de la demande, le
+    // navigateur enverrait la page entière (perte des dates) au lieu du numéro.
+    const phoneButton = screen.getByRole('button', { name: 'Recevoir un code par SMS' });
+    expect(phoneButton.closest('form')?.parentElement?.closest('form')).toBeNull();
     expect(screen.getByText(/Vos pièces sont en cours d’examen/)).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Faire vérifier ma pièce d’identité' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Faire vérifier mon permis' })).toHaveAttribute(

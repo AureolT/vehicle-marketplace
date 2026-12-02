@@ -85,7 +85,7 @@ export function AccountNav() {
   ];
 
   return (
-    <nav aria-label="Espace compte" className="-mx-1 flex gap-1 overflow-x-auto">
+    <nav aria-label="Espace compte" className="relative -mx-1 flex gap-1 overflow-x-auto">
       {links.map(({ href, label, active, count }) => (
         <Link
           key={href}

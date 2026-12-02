@@ -11,6 +11,21 @@ const validEnv = {
   S3_SECRET_ACCESS_KEY: 'secret',
 };
 
+const paymentDefaults = {
+  PAYMENT_PROVIDER: 'development' as const,
+  PAYMENT_CARD_ENABLED: false,
+  PAYMENT_FEES_PAID_BY: 'PLATFORM' as const,
+  PAYOUT_FEES_PAID_BY: 'PLATFORM' as const,
+  PAYMENT_FEE_MOBILE_MONEY_BPS: 150,
+  PAYOUT_FEE_BPS: 150,
+  PAYMENT_MOBILE_MONEY_MAX_AMOUNT: 2_000_000,
+  PAYMENT_GRACE_MINUTES: 15,
+  PAYOUT_MAX_AMOUNT: 1_000_000,
+  PAYOUT_MAX_ATTEMPTS: 3,
+  PAYOUT_ACCOUNT_HOLD_HOURS: 24,
+  FEEXPAY_API_URL: 'https://sandbox-api.feexpay.me',
+};
+
 const rawDefaults = {
   PORT: 3000,
   DATABASE_URL: validEnv.DATABASE_URL,
@@ -24,6 +39,7 @@ const rawDefaults = {
   FRONTEND_URL: 'http://localhost:3000',
   TRUST_PROXY: 0,
   BOOKING_COMMISSION_RATE_BPS: 1000,
+  ...paymentDefaults,
 };
 
 describe('validateEnv', () => {
@@ -40,7 +56,47 @@ describe('validateEnv', () => {
       FRONTEND_URL: 'http://localhost:3000',
       TRUST_PROXY: 0,
       BOOKING_COMMISSION_RATE_BPS: 1000,
+      ...paymentDefaults,
     });
+  });
+
+  it('exige les accès FeexPay avec ce fournisseur', () => {
+    expect(() => validateEnv({ ...validEnv, PAYMENT_PROVIDER: 'feexpay' })).toThrow(
+      /FEEXPAY_API_KEY: obligatoire avec le fournisseur de paiement « feexpay »/,
+    );
+    expect(() =>
+      validateEnv({
+        ...validEnv,
+        PAYMENT_PROVIDER: 'feexpay',
+        FEEXPAY_API_KEY: 'test_key_x',
+        FEEXPAY_SHOP_ID: 'boutique',
+        FEEXPAY_WEBHOOK_SECRET: 'pas-un-secret',
+      }),
+    ).toThrow(/FEEXPAY_WEBHOOK_SECRET/);
+    const env = validateEnv({
+      ...validEnv,
+      PAYMENT_PROVIDER: 'feexpay',
+      PAYMENT_FEES_PAID_BY: 'RENTER',
+      FEEXPAY_API_KEY: 'test_key_x',
+      FEEXPAY_SHOP_ID: 'boutique',
+      FEEXPAY_WEBHOOK_SECRET: 'fxp_whsec_x',
+    });
+    expect(env).toMatchObject({ PAYMENT_PROVIDER: 'feexpay', PAYMENT_FEES_PAID_BY: 'RENTER' });
+  });
+
+  it('interdit les paiements simulés et la recette FeexPay en production', () => {
+    const production = {
+      ...validEnv,
+      NODE_ENV: 'production',
+      SMS_PROVIDER: 'outbox',
+      EMAIL_PROVIDER: 'outbox',
+    };
+    expect(() => validateEnv(production)).toThrow(
+      /PAYMENT_PROVIDER: le fournisseur de paiement « development » est interdit en production/,
+    );
+    expect(() => validateEnv(production)).toThrow(
+      /FEEXPAY_API_URL: l’API de recette FeexPay est interdite en production/,
+    );
   });
 
   it('applique les valeurs par défaut de NODE_ENV et PORT', () => {

@@ -40,6 +40,7 @@ enum OtpPurpose {
   EMAIL_VERIFICATION
   PASSWORD_RESET
   AGENCY_OWNERSHIP_TRANSFER
+  PAYOUT_ACCOUNT_CHANGE
 }
 
 enum OtpChannel {
@@ -80,6 +81,12 @@ model User {
   bookingsCancelled     Booking[]               @relation("BookingCanceller")
   missions              Booking[]               @relation("BookingDriver")
   bookingEvents         BookingEvent[]
+  payments              Payment[]
+  refunds               Transfer[]              @relation("TransferRenter")
+  payouts               Transfer[]              @relation("TransferOwner")
+  payoutAccounts        PayoutAccount[]         @relation("PayoutAccountOwner")
+  payoutAccountsSet     PayoutAccount[]         @relation("PayoutAccountCreator")
+  ledgerEntries         LedgerEntry[]
 
   @@map("users")
 }
@@ -107,11 +114,14 @@ model Agency {
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  members       AgencyMember[]
-  invitations   AgencyInvitation[]
-  verifications VerificationRequest[]
-  vehicles      Vehicle[]
-  bookings      Booking[]
+  members        AgencyMember[]
+  invitations    AgencyInvitation[]
+  verifications  VerificationRequest[]
+  vehicles       Vehicle[]
+  bookings       Booking[]
+  payouts        Transfer[]
+  payoutAccounts PayoutAccount[]
+  ledgerEntries  LedgerEntry[]
 
   @@map("agencies")
 }
@@ -339,6 +349,13 @@ enum NotificationType {
   MISSION_ASSIGNED
   MISSION_REMOVED
   AGENCY_DRIVER_LEFT
+  BOOKING_PAID
+  PAYMENT_REFUNDED
+  REFUND_SENT
+  REFUND_ACTION_REQUIRED
+  PAYOUT_SENT
+  PAYOUT_ACTION_REQUIRED
+  PAYOUT_ACCOUNT_CHANGED
 }
 
 model Notification {
@@ -574,6 +591,7 @@ model Booking {
   renterRefundAmount       Int?                  @map("renter_refund_amount")
   retainedAmount           Int?                  @map("retained_amount")
   retainedCommissionAmount Int?                  @map("retained_commission_amount")
+  paidAt                   DateTime?             @map("paid_at") @db.Timestamptz(3)
   driverId                 String?               @map("driver_id") @db.Uuid
   createdAt                DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -587,6 +605,9 @@ model Booking {
   driver          User?                  @relation("BookingDriver", fields: [driverId], references: [id], onDelete: SetNull)
   blockedPeriod   VehicleUnavailability?
   events          BookingEvent[]
+  payments        Payment[]
+  transfers       Transfer[]
+  ledgerEntries   LedgerEntry[]
 
   @@index([renterId, createdAt])
   @@index([vehicleId, startsOn])
@@ -611,4 +632,216 @@ model BookingEvent {
 
   @@index([bookingId, createdAt])
   @@map("booking_events")
+}
+
+// Paiements (phase 6) — règles dans documentation/PAIEMENTS.md. Montants en francs CFA entiers.
+
+enum PaymentMethod {
+  MOBILE_MONEY
+  CARD
+}
+
+enum MobileNetwork {
+  MTN
+  MOOV
+  CELTIIS
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+enum FeePayer {
+  PLATFORM
+  RENTER
+  BENEFICIARY
+}
+
+// Tentative de paiement d'une réservation acceptée. Une seule en cours par réservation ; celle qui
+// confirme la réservation est marquée `applied` (une seule par réservation, garanti par la base).
+model Payment {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  bookingId         String         @map("booking_id") @db.Uuid
+  renterId          String         @map("renter_id") @db.Uuid
+  method            PaymentMethod
+  network           MobileNetwork?
+  phone             String?        @db.VarChar(20)
+  status            PaymentStatus  @default(PENDING)
+  rentalAmount      Int            @map("rental_amount")
+  depositAmount     Int            @map("deposit_amount")
+  feeAmount         Int            @map("fee_amount")
+  feeRateBps        Int            @map("fee_rate_bps") @db.SmallInt
+  feesPaidBy        FeePayer       @map("fees_paid_by")
+  amount            Int
+  provider          String         @db.VarChar(20)
+  idempotencyKey    String         @unique @map("idempotency_key") @db.Uuid
+  providerReference String?        @map("provider_reference") @db.VarChar(64)
+  paymentUrl        String?        @map("payment_url") @db.VarChar(500)
+  failureReason     String?        @map("failure_reason") @db.VarChar(120)
+  applied           Boolean        @default(false)
+  completedAt       DateTime?      @map("completed_at") @db.Timestamptz(3)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking       Booking       @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  renter        User          @relation(fields: [renterId], references: [id], onDelete: Restrict)
+  transfers     Transfer[]
+  ledgerEntries LedgerEntry[]
+
+  @@unique([provider, providerReference])
+  @@index([bookingId, createdAt])
+  @@index([status, createdAt])
+  @@map("payments")
+}
+
+enum TransferKind {
+  REFUND
+  PAYOUT
+}
+
+enum TransferReason {
+  CANCELLATION
+  OVERPAYMENT
+  DEPOSIT_RETURN
+  DEPARTURE
+  LATE_CANCELLATION
+}
+
+// WAITING : il manque quelque chose (compte, réseau, délai de sécurité, solde) ; READY : à envoyer ;
+// SENT : envoyé, état à vérifier ; SUCCEEDED : reçu ; ACTION_REQUIRED : refus définitif ou essais épuisés.
+enum TransferStatus {
+  WAITING
+  READY
+  SENT
+  SUCCEEDED
+  ACTION_REQUIRED
+}
+
+// Virement sortant : remboursement du locataire ou versement au bénéficiaire. `dedupeKey` rend chaque
+// virement unique pour sa raison (réservation, paiement, partie d'un virement découpé).
+model Transfer {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  dedupeKey         String         @unique @map("dedupe_key") @db.VarChar(120)
+  kind              TransferKind
+  reason            TransferReason
+  status            TransferStatus
+  bookingId         String         @map("booking_id") @db.Uuid
+  paymentId         String?        @map("payment_id") @db.Uuid
+  renterId          String?        @map("renter_id") @db.Uuid
+  ownerUserId       String?        @map("owner_user_id") @db.Uuid
+  agencyId          String?        @map("agency_id") @db.Uuid
+  payoutAccountId   String?        @map("payout_account_id") @db.Uuid
+  network           MobileNetwork?
+  phone             String?        @db.VarChar(20)
+  amount            Int
+  grossAmount       Int            @map("gross_amount")
+  commissionAmount  Int            @default(0) @map("commission_amount")
+  withheldAmount    Int            @default(0) @map("withheld_amount")
+  feeAmount         Int            @map("fee_amount")
+  feeRateBps        Int            @map("fee_rate_bps") @db.SmallInt
+  feesPaidBy        FeePayer       @map("fees_paid_by")
+  part              Int            @default(1) @db.SmallInt
+  provider          String         @db.VarChar(20)
+  idempotencyKey    String         @unique @map("idempotency_key") @db.Uuid
+  providerReference String?        @map("provider_reference") @db.VarChar(64)
+  attempts          Int            @default(0) @db.SmallInt
+  nextAttemptAt     DateTime?      @map("next_attempt_at") @db.Timestamptz(3)
+  holdUntil         DateTime?      @map("hold_until") @db.Timestamptz(3)
+  waitingFor        String?        @map("waiting_for") @db.VarChar(30)
+  failureReason     String?        @map("failure_reason") @db.VarChar(120)
+  sentAt            DateTime?      @map("sent_at") @db.Timestamptz(3)
+  completedAt       DateTime?      @map("completed_at") @db.Timestamptz(3)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking       Booking        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  payment       Payment?       @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  renter        User?          @relation("TransferRenter", fields: [renterId], references: [id], onDelete: Restrict)
+  ownerUser     User?          @relation("TransferOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  agency        Agency?        @relation(fields: [agencyId], references: [id], onDelete: Restrict)
+  payoutAccount PayoutAccount? @relation(fields: [payoutAccountId], references: [id], onDelete: Restrict)
+  ledgerEntries LedgerEntry[]
+
+  @@unique([provider, providerReference])
+  @@index([status, nextAttemptAt])
+  @@index([bookingId])
+  @@index([agencyId, createdAt])
+  @@index([ownerUserId, createdAt])
+  @@index([renterId, createdAt])
+  @@map("transfers")
+}
+
+// Compte Mobile Money qui reçoit les versements d'un propriétaire particulier ou d'une agence. Un
+// changement crée une nouvelle ligne et clôt l'ancienne (`replacedAt`) : l'historique reste.
+model PayoutAccount {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  ownerUserId String?       @map("owner_user_id") @db.Uuid
+  agencyId    String?       @map("agency_id") @db.Uuid
+  network     MobileNetwork
+  phone       String        @db.VarChar(20)
+  holderName  String        @map("holder_name") @db.VarChar(120)
+  createdById String?       @map("created_by_id") @db.Uuid
+  usableFrom  DateTime      @map("usable_from") @db.Timestamptz(3)
+  replacedAt  DateTime?     @map("replaced_at") @db.Timestamptz(3)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  ownerUser User?      @relation("PayoutAccountOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  agency    Agency?    @relation(fields: [agencyId], references: [id], onDelete: Restrict)
+  createdBy User?      @relation("PayoutAccountCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  transfers Transfer[]
+
+  @@index([agencyId, createdAt])
+  @@index([ownerUserId, createdAt])
+  @@map("payout_accounts")
+}
+
+enum LedgerEntryType {
+  PAYMENT
+  REFUND
+  PAYOUT
+  COMMISSION
+  PROVIDER_FEE
+  DEBT
+  DEBT_SETTLED
+}
+
+// Journal des mouvements : chaque entrée ou sortie d'argent, en montant positif. Pour une réservation :
+// PAYMENT = REFUND + PAYOUT + COMMISSION + DEBT_SETTLED + ce qui reste conservé (caution).
+model LedgerEntry {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  type        LedgerEntryType
+  amount      Int
+  bookingId   String?         @map("booking_id") @db.Uuid
+  paymentId   String?         @map("payment_id") @db.Uuid
+  transferId  String?         @map("transfer_id") @db.Uuid
+  ownerUserId String?         @map("owner_user_id") @db.Uuid
+  agencyId    String?         @map("agency_id") @db.Uuid
+  note        String?         @db.VarChar(200)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  booking   Booking?  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  payment   Payment?  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  transfer  Transfer? @relation(fields: [transferId], references: [id], onDelete: Restrict)
+  ownerUser User?     @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  agency    Agency?   @relation(fields: [agencyId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId])
+  @@index([agencyId, type])
+  @@index([ownerUserId, type])
+  @@map("ledger_entries")
+}
+
+// Webhooks de l'agrégateur déjà traités : un même envoi (rejoué ou renvoyé) n'est traité qu'une fois.
+model PaymentWebhookDelivery {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  provider   String   @db.VarChar(20)
+  deliveryId String   @map("delivery_id") @db.VarChar(100)
+  event      String?  @db.VarChar(60)
+  reference  String?  @db.VarChar(64)
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  @@unique([provider, deliveryId])
+  @@map("payment_webhook_deliveries")
 }

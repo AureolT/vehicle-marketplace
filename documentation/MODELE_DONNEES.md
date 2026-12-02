@@ -295,6 +295,47 @@ Garanties en base (migration `20261201120000_bookings`) :
   expiration, annulation avec ses montants, motif obligatoire quand le propriétaire annule).
 - **Conservation** : un utilisateur, un véhicule ou une agence qui a des réservations ne peut pas être supprimé.
 
+## Paiements (phase 6)
+
+Règles dans [`PAIEMENTS.md`](PAIEMENTS.md). Tous les montants sont des entiers en francs CFA.
+
+```mermaid
+erDiagram
+    bookings ||--o{ payments : "tentatives"
+    bookings ||--o{ transfers : "remboursements et versements"
+    payments ||--o{ transfers : "paiement en trop"
+    payout_accounts ||--o{ transfers : "versements"
+    agencies ||--o{ payout_accounts : "compte en service + historique"
+    users ||--o{ payout_accounts : "propriétaire particulier"
+    bookings ||--o{ ledger_entries : "journal"
+```
+
+| Table | Rôle |
+| --- | --- |
+| `payments` | Tentative de paiement d'une réservation acceptée : moyen (Mobile Money avec réseau et numéro, ou carte), montants figés (prix, caution, frais, taux, qui paie les frais), clé d'idempotence envoyée à l'agrégateur, référence de l'agrégateur, résultat. `applied` marque le paiement qui a confirmé la réservation. |
+| `transfers` | Virement sortant : remboursement du locataire (`REFUND`) ou versement au bénéficiaire (`PAYOUT`), avec sa raison, son destinataire, son montant (brut, commission, dette retenue, frais), ses essais et son état (`WAITING`, `READY`, `SENT`, `SUCCEEDED`, `ACTION_REQUIRED`). `dedupe_key` le rend unique pour sa raison. |
+| `payout_accounts` | Compte Mobile Money d'un propriétaire particulier ou d'une agence. Un changement ajoute une ligne et clôt l'ancienne (`replaced_at`) ; `usable_from` porte le délai de sécurité. |
+| `ledger_entries` | Journal des mouvements : paiement reçu, remboursement, versement, commission, frais de l'agrégateur, dette d'un bénéficiaire et dette rattrapée, toujours en montant positif. |
+| `payment_webhook_deliveries` | Envois du webhook de l'agrégateur déjà traités (un envoi rejoué n'est traité qu'une fois). |
+
+`bookings.paid_at` garde l'heure de la confirmation par le paiement.
+
+Garanties en base (migration `20261203090000_payments`) :
+
+- **Montant d'un paiement** = prix + caution, plus les frais Mobile Money seulement s'ils sont à la charge du
+  locataire (`payments_amounts_check`) ; réseau et numéro E.164 obligatoires pour Mobile Money, aucun réseau
+  pour la carte (`payments_method_check`).
+- **Une seule tentative en cours** par réservation (`payments_one_pending_per_booking`) et **un seul paiement
+  qui confirme** (`payments_one_applied_per_booking`) ; seul un paiement réussi peut confirmer.
+- **Virements cohérents** : un remboursement va au locataire, sans commission ni frais à sa charge ; un
+  versement va à un seul bénéficiaire ; montant = brut − commission − dette retenue − frais si le bénéficiaire
+  les paie (`transfers_kind_check`, `transfers_amounts_check`). Un virement envoyé a une référence de
+  l'agrégateur, et un destinataire sauf s'il attend (`transfers_sent_check`, `transfers_recipient_check`).
+- **Un seul compte de versement en service** par agence ou par propriétaire
+  (`payout_accounts_one_active_per_agency`, `payout_accounts_one_active_per_owner`).
+- **Conservation** : un paiement, un virement ou une ligne du journal empêche la suppression de la
+  réservation, du locataire, du bénéficiaire et du compte de versement.
+
 ## Règles
 
 - **Identifiants** : UUID v7, générés par l'application (uniques et triés dans le temps).

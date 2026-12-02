@@ -147,3 +147,20 @@ Cartes : selon les 4 derniers chiffres, `0000` réussi, `0001` fonds insuffisant
 Un virement de test doit être financé par un paiement du **même canal** (solde par canal). Le webhook de la
 sandbox peut aussi être authentifié par un simple en-tête `Authorization` (`Bearer` ou `Basic`) au lieu de la
 signature HMAC ; l'adaptateur vise la signature HMAC.
+
+## Dans le code (tâche 6.2)
+
+| Élément | Où |
+| --- | --- |
+| Interface commune (`PaymentProvider`), erreurs classées (`INVALID_PHONE`, `UNAVAILABLE`, `INSUFFICIENT_BALANCE`, `CONFIGURATION`, `REJECTED`) | `backend/src/payments/payment-provider.ts` |
+| Adaptateur FeexPay (routes, `Idempotency-Key`, délai de 15 s, signature du webhook) | `backend/src/payments/feexpay.provider.ts` |
+| Simulateur local (`PAYMENT_PROVIDER=development`), mêmes numéros de test que la recette FeexPay, résultat gardé dans Redis | `backend/src/payments/development.provider.ts` |
+| Page de carte du simulateur (choix « Payer » ou « Refuser », puis retour sur le site) | `GET/POST /api/v1/payments/dev/checkout/{reference}`, 404 hors simulation |
+| Webhook : signature vérifiée sur le corps brut, envoi enregistré une seule fois (`payment_webhook_deliveries`), puis vérification de l'état dans la file `payments` | `POST /api/v1/payments/webhooks/feexpay` |
+
+Adresse à déclarer dans le tableau de bord FeexPay (menu Webhook, signature HMAC, événements
+`transaction.*` et `payout.*`) : `https://<domaine du site>/api/v1/payments/webhooks/feexpay`. Le secret
+`fxp_whsec_…` affiché à la création va dans `FEEXPAY_WEBHOOK_SECRET`.
+
+Le simulateur n'envoie pas de webhook : comme en production quand un message se perd, le serveur redemande
+l'état lui-même (file `payments`, balayage toutes les 2 minutes).

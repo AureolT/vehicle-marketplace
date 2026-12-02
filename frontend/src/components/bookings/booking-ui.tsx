@@ -9,7 +9,13 @@ const tones = {
   danger: 'bg-danger-subtle text-danger',
 } as const;
 
-export function BookingStatusBadge({ status }: { status: BookingStatus }) {
+export function BookingStatusBadge({
+  status,
+  labels = bookingStatusLabels,
+}: {
+  status: BookingStatus;
+  labels?: Record<BookingStatus, string>;
+}) {
   return (
     <span
       className={cx(
@@ -17,7 +23,7 @@ export function BookingStatusBadge({ status }: { status: BookingStatus }) {
         tones[bookingStatusTones[status]],
       )}
     >
-      {bookingStatusLabels[status]}
+      {labels[status]}
     </span>
   );
 }

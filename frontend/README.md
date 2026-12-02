@@ -54,8 +54,12 @@ visiteurs ; l'API la lit avec `TRUST_PROXY=1` (voir `backend/README.md`).
 | `/compte/agences`          | Choix de l’agence (membres de plusieurs agences), invitations reçues                                     |
 | `/compte/agences/[id]`     | Fiche agence : informations, membres, invitations et transfert (titulaire)                               |
 | `/compte/agences/nouvelle` | Création d’une agence (« Gérerez-vous vous-même l’agence ? »)                                            |
+| `/compte/reservations`     | Réservations du locataire, détail et annulation (`documentation/RESERVATIONS.md`)                        |
+| `/compte/demandes`         | Demandes reçues par un propriétaire ou une agence : réponse, chauffeur, annulation                       |
+| `/compte/missions`         | Missions d’un chauffeur d’agence                                                                         |
 
-Le menu de l’espace compte suit les rôles : un locataire seul ne voit que _Mon compte_ et _Profil_ ;
+Le menu de l’espace compte suit les rôles : un locataire seul ne voit que _Mon compte_, _Mes réservations_ et _Profil_ ;
+un propriétaire ou un gérant voit aussi _Demandes reçues_, un chauffeur _Mes missions_ ;
 un membre d’agence voit aussi l’onglet de son agence (ou _Mes agences_ s’il en a plusieurs). Les droits
 restent vérifiés par l’API.
 

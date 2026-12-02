@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { type FormEvent, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -104,7 +105,7 @@ export function VehicleCalendar({
     <Card
       id="calendrier"
       title="Calendrier"
-      description="Bloquez les jours où le véhicule n’est pas disponible : il disparaît des recherches sur ces dates. Les réservations s’y ajouteront automatiquement."
+      description="Bloquez les jours où le véhicule n’est pas disponible : il disparaît des recherches sur ces dates. Les réservations acceptées s’y ajoutent automatiquement."
     >
       <div className="flex items-center justify-between gap-2">
         <Button
@@ -145,7 +146,16 @@ export function VehicleCalendar({
           const past = iso < today;
           const blocked = blockedBy(iso);
           const selected = range.startsOn && inRange(iso, range.startsOn, range.endsOn);
-          const state = past ? 'passé' : blocked ? 'bloqué' : selected ? 'sélectionné' : 'libre';
+          const booked = Boolean(blocked?.bookingId);
+          const state = past
+            ? 'passé'
+            : booked
+              ? 'réservé'
+              : blocked
+                ? 'bloqué'
+                : selected
+                  ? 'sélectionné'
+                  : 'libre';
           return (
             <button
               key={iso}
@@ -157,7 +167,11 @@ export function VehicleCalendar({
               className={cx(
                 'flex aspect-square items-center justify-center rounded-md border text-small focus-visible:outline-2 focus-visible:outline-focus sm:aspect-[4/3]',
                 past && 'border-transparent text-disabled',
-                blocked && !past && 'border-default bg-subtle text-secondary line-through',
+                booked && !past && 'border-accent bg-accent-subtle text-primary',
+                blocked &&
+                  !booked &&
+                  !past &&
+                  'border-default bg-subtle text-secondary line-through',
                 selected && !blocked && 'border-brand bg-brand-subtle font-semibold text-brand',
                 !past && !blocked && !selected && 'border-default bg-surface hover:bg-subtle',
               )}
@@ -176,15 +190,28 @@ export function VehicleCalendar({
                 {period.startsOn === period.endsOn
                   ? dayLabel(period.startsOn)
                   : `${dayLabel(period.startsOn)} → ${dayLabel(period.endsOn)}`}
-                {period.note && <span className="text-secondary"> · {period.note}</span>}
+                {period.bookingId ? (
+                  <span className="text-secondary"> · réservation</span>
+                ) : (
+                  period.note && <span className="text-secondary"> · {period.note}</span>
+                )}
               </span>
-              <button
-                type="button"
-                onClick={() => void unblock(period)}
-                className="rounded-sm text-small font-medium text-brand underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus"
-              >
-                Débloquer
-              </button>
+              {period.bookingId ? (
+                <Link
+                  href={`/compte/demandes/${period.bookingId}`}
+                  className="rounded-sm text-small font-medium text-brand underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus"
+                >
+                  Voir la réservation
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void unblock(period)}
+                  className="rounded-sm text-small font-medium text-brand underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus"
+                >
+                  Débloquer
+                </button>
+              )}
             </li>
           ))}
         </ul>

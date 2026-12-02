@@ -58,6 +58,7 @@ Exemple : la location du RAV4 de « Cotonou Auto Location » démarre le 12 déc
 | --- | --- |
 | Départ confirmé reçu deux fois, ou annulation rejouée | Un seul versement (contrainte d'unicité par réservation et raison) |
 | Agrégateur indisponible, ou virement « Échoué » pour une raison passagère | Nouvel essai automatique, de plus en plus espacé (3 essais au plus, réglables), sans second virement |
+| Solde du réseau insuffisant chez l'agrégateur (le solde est tenu par réseau : MTN, Moov, Celtiis) | Versement mis en attente avec une alerte pour l'opératrice ; il repart quand le solde le permet, sans compter comme un essai |
 | Refus définitif (numéro inexistant, compte bloqué, nom différent) | Versement « À corriger » ; le bénéficiaire est prévenu de mettre à jour son compte ; le versement repart avec le nouveau compte ; l'opératrice le voit (écran en phase 9) |
 | État « Envoyé » sans réponse | La file redemande l'état jusqu'à un résultat ; jamais renvoyé tant qu'il n'est pas « Échoué » |
 | Montant au-dessus du plafond d'un virement (`PAYOUT_MAX_AMOUNT`) | Découpé en plusieurs virements, suivis ensemble |

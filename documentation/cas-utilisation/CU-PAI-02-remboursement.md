@@ -58,13 +58,13 @@ Exemple : Rodrigue a payé 257 500 FCFA par MTN Mobile Money (prix 157 500 FCFA,
 | État « Envoyé » sans réponse de l'agrégateur | La file redemande l'état jusqu'à un résultat ; un virement envoyé n'est jamais renvoyé tant que son état n'est pas « Échoué » |
 | Annulation envoyée deux fois, message de l'agrégateur reçu deux fois | Un seul virement, une seule sortie dans le journal |
 | Montant au-dessus du plafond d'un virement (réglage `PAYOUT_MAX_AMOUNT`) | Découpé en plusieurs virements, suivis ensemble |
-| Solde de la plateforme insuffisant chez l'agrégateur | Virement mis en attente, alerte pour l'opératrice ; aucun essai perdu |
+| Solde de la plateforme insuffisant chez l'agrégateur (le solde est tenu par réseau) | Virement mis en attente, alerte pour l'opératrice ; il repart quand le solde du réseau le permet, sans compter comme un essai |
 
 ## Règles métier et sécurité
 
 - Le montant rendu est celui enregistré à l'annulation, calculé par le serveur ; il ne dépasse jamais ce qui a été payé pour la réservation.
 - Un remboursement n'est créé que dans la même opération que l'événement qui le justifie (annulation, paiement en trop, restitution de la caution).
-- Un virement n'est renvoyé que si l'agrégateur l'a déclaré « Échoué » ; sinon on redemande son état.
+- Un virement n'est renvoyé que si l'agrégateur l'a déclaré « Échoué » ; sinon on redemande son état. Chaque envoi porte une clé d'idempotence enregistrée avant l'envoi : un envoi répété après une coupure réseau ne crée pas de second virement.
 - Le numéro de remboursement est celui qui a payé, ou un numéro vérifié par SMS ; jamais un numéro saisi sans vérification.
 - Prévenir le locataire : dans l'application et par e-mail, jamais par SMS.
 

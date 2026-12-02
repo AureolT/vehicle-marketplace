@@ -118,9 +118,13 @@ sans toucher au code, séparément pour les paiements et pour les versements :
 
 | Réglage | Valeurs | Au lancement | Effet |
 | --- | --- | --- | --- |
-| `PAYMENT_FEES_PAID_BY` | `PLATFORM` ou `RENTER` | `PLATFORM` | `RENTER` : les frais s'ajoutent au montant à payer, sur une ligne à part affichée avant le paiement |
+| `PAYMENT_FEES_PAID_BY` | `PLATFORM` ou `RENTER` | `PLATFORM` | `RENTER` : les frais Mobile Money s'ajoutent au montant à payer, sur une ligne à part affichée avant le paiement |
 | `PAYOUT_FEES_PAID_BY` | `PLATFORM` ou `BENEFICIARY` | `PLATFORM` | `BENEFICIARY` : les frais du virement sont déduits du versement |
 
+- **Carte : les frais sont toujours payés par le locataire.** FeexPay les ajoute lui-même sur sa page de
+  paiement (3,5 % pour une carte de la zone UEMOA, 3,9 % ailleurs, selon la zone choisie) et la boutique reçoit
+  le montant demandé. L'écran l'annonce avant la redirection. Le réglage ne s'applique donc qu'au Mobile
+  Money ; à revoir si FeexPay permet à la boutique de prendre ces frais.
 - Les frais d'un **remboursement** sont toujours payés par la plateforme : le locataire reçoit exactement ce
   que prévoit la politique d'annulation.
 - Frais payés par le locataire (`RENTER`) : ils lui sont rendus quand l'annulation vient du propriétaire ou
@@ -139,15 +143,18 @@ agrégateur pourra être ajouté sans toucher aux règles.
 | Besoin | Ce que permet FeexPay | Conséquence pour Dohoun |
 | --- | --- | --- |
 | Encaisser par Mobile Money | Demande de paiement par réseau ; le client confirme sur son téléphone ; 100 à 2 000 000 FCFA | Au-dessus du plafond, Mobile Money n'est pas proposé (carte seulement), à revoir si besoin |
-| Encaisser par carte | Page de paiement FeexPay avec 3-D Secure, puis retour sur le site | Activée après validation du dossier « carte » de la boutique (`PAYMENT_CARD_ENABLED`) |
-| Connaître le résultat | Message envoyé au serveur (webhook) et route d'état | Le serveur **redemande toujours l'état** à FeexPay : le message seul ne suffit pas |
+| Encaisser par carte | Page de paiement FeexPay avec 3-D Secure, puis retour sur le site ; frais ajoutés au client | Activée après validation du dossier « carte » de la boutique (`PAYMENT_CARD_ENABLED`) ; frais à la charge du locataire |
+| Connaître le résultat | Message signé (HMAC) envoyé au serveur (webhook) et route d'état | Signature vérifiée, puis le serveur **redemande toujours l'état** à FeexPay : le message seul ne suffit pas |
 | Verser | Virement vers un numéro Mobile Money, d'abord « en attente », état à vérifier ensuite | La file redemande l'état quelques minutes après l'envoi |
 | Rembourser | **Aucune opération de remboursement** | Un remboursement est un virement vers le locataire |
+| Éviter les doublons | En-tête `Idempotency-Key` sur chaque paiement et chaque virement | Une clé enregistrée avec chaque tentative et chaque virement, réutilisée pour renvoyer la même demande |
+| Trésorerie | **Solde tenu par canal** (MTN, Moov, Celtiis, carte) ; un virement puise dans le solde de son réseau, frais en plus | Un virement sans solde suffisant attend, avec une alerte ; l'argent payé par carte se rapatrie depuis le tableau de bord FeexPay |
 | Sécurité des virements | Adresse IP du serveur autorisée obligatoire ; activation par le support FeexPay | À préparer pour la mise en ligne (phase 10) |
 | Tests | Environnement de test complet : le résultat dépend des derniers chiffres du numéro ou de la carte | Tests automatiques de l'adaptateur sans argent réel |
 
 Grille publiée par FeexPay (à confirmer pour le Bénin) : 1,5 % par paiement Mobile Money, 3,5 % par carte de
-la zone UEMOA (3,9 % hors zone), 1,5 % par virement Mobile Money.
+la zone UEMOA (3,9 % hors zone), 1,5 % par virement Mobile Money. Les détails techniques (routes, champs,
+signature du webhook, numéros de test) sont dans [`FEEXPAY.md`](FEEXPAY.md).
 
 ## Journal des mouvements
 
@@ -171,7 +178,7 @@ Dans la configuration du serveur, vérifiés au démarrage comme les autres vari
 | `PAYMENT_CARD_ENABLED` | `false` | Paiement par carte proposé ou non |
 | `PAYMENT_FEES_PAID_BY` | `PLATFORM` | Qui paie les frais d'un paiement |
 | `PAYOUT_FEES_PAID_BY` | `PLATFORM` | Qui paie les frais d'un versement |
-| `PAYMENT_FEE_MOBILE_MONEY_BPS`, `PAYMENT_FEE_CARD_BPS`, `PAYOUT_FEE_BPS` | 150, 350, 150 | Taux des frais, en points de base |
+| `PAYMENT_FEE_MOBILE_MONEY_BPS`, `PAYOUT_FEE_BPS` | 150, 150 | Taux des frais Mobile Money, en points de base |
 | `PAYMENT_MOBILE_MONEY_MAX_AMOUNT` | 2 000 000 | Plafond d'un paiement Mobile Money |
 | `PAYMENT_GRACE_MINUTES` | 15 | Temps laissé à un paiement lancé avant le délai pour aboutir |
 | `PAYOUT_MAX_AMOUNT` | 1 000 000 | Plafond d'un virement ; au-delà, découpé |
@@ -189,9 +196,9 @@ Dans la configuration du serveur, vérifiés au démarrage comme les autres vari
 
 ## À vérifier
 
-- Grille de FeexPay pour le Bénin (Celtiis, carte), plafonds de virement par numéro et par jour, et méthode
-  de signature du webhook : la documentation lue (copie non officielle de docs.feexpay.me) n'est pas
-  cohérente sur ce point, à confirmer dans l'environnement de test.
+- Grille de FeexPay pour le Bénin (Celtiis notamment), plafond d'un virement et limites par numéro et par
+  jour en production : non publiés dans la documentation (relue le 3 décembre 2026), à demander au support.
+- Possibilité pour la boutique de prendre à sa charge les frais de carte.
 - Activation des virements et du paiement par carte par FeexPay, adresse IP fixe du serveur (phase 10).
 - Cadre réglementaire BCEAO / UEMOA pour la conservation des fonds de tiers (hors code, avant la mise en
   ligne).

@@ -75,12 +75,14 @@ Code secret erroné, solde insuffisant, plafond journalier atteint, demande refu
 
 ## Frais
 
-Les frais de l'agrégateur (1,5 % en Mobile Money, 3,5 % par carte de la zone UEMOA d'après sa grille) sont pris en charge **selon un réglage**, qu'on peut changer sans toucher au code :
+**Mobile Money** : les frais de l'agrégateur (1,5 % d'après sa grille) sont pris en charge **selon un réglage**, qu'on peut changer sans toucher au code :
 
 | Réglage `PAYMENT_FEES_PAID_BY` | Ce que paie le locataire | Ce que reçoit le bénéficiaire |
 | --- | --- | --- |
 | `PLATFORM` (au lancement) | Prix de la location et caution | Inchangé : la plateforme paie les frais sur sa commission |
 | `RENTER` | Prix, caution et frais de paiement, affichés sur une ligne à part avant de payer | Inchangé |
+
+**Carte** : FeexPay ajoute lui-même ses frais (3,5 % pour une carte de la zone UEMOA, 3,9 % ailleurs) sur sa page de paiement ; ils sont donc payés par le locataire, quel que soit le réglage. L'écran le dit avant la redirection (« FeexPay ajoute 3,5 à 3,9 % de frais de carte »).
 
 Les taux et la règle appliquée sont **figés sur chaque tentative de paiement**, comme le prix l'est sur la réservation : changer le réglage ne modifie jamais un paiement déjà lancé.
 
@@ -94,9 +96,9 @@ Les taux et la règle appliquée sont **figés sur chaque tentative de paiement*
 | 3 | Numéro invalide ou d'un autre pays | Message sous le champ, API 400 |
 | 3 | Montant au-dessus du plafond d'un paiement Mobile Money (2 000 000 FCFA, réglage) | Mobile Money indisponible pour ce montant, la carte est proposée ; API 422 |
 | 4 | Une tentative est déjà en cours sur la réservation | Pas de deuxième demande : l'écran d'attente de la tentative en cours s'affiche |
-| 4 | Clic répété ou requête renvoyée (réseau) | Clé d'idempotence : une seule tentative créée |
+| 4 | Clic répété ou requête renvoyée (réseau) | Clé d'idempotence : une seule tentative créée ; la clé de la tentative est aussi envoyée à l'agrégateur (`Idempotency-Key`), qui ne crée pas de second paiement si l'envoi est répété |
 | 4 | Agrégateur ou réseau indisponible | « Le service Mobile Money ne répond pas, réessayez ou changez de moyen de paiement », API 503 ; aucune tentative en cours ne reste bloquée |
-| 7 | Message de l'agrégateur faux, rejoué ou d'une autre boutique | Ignoré : seul l'état redemandé à l'agrégateur compte |
+| 7 | Message de l'agrégateur non signé, mal signé, trop ancien (plus de 5 minutes), déjà reçu, ou venant de la recette en production | Refusé (401) ou ignoré ; même un message valide ne fait que déclencher la vérification : seul l'état redemandé à l'agrégateur compte |
 | 7 | Montant ou devise reçus différents du montant attendu | Paiement mis de côté pour l'opératrice, réservation non confirmée, alerte dans les journaux |
 | 8 | Paiement réussi alors que la réservation a expiré, a été annulée ou est déjà payée | Remboursement automatique de la totalité ([CU-PAI-02](CU-PAI-02-remboursement.md)) ; le locataire est prévenu |
 
@@ -117,12 +119,12 @@ Les taux et la règle appliquée sont **figés sur chaque tentative de paiement*
 
 - [ ] Un locataire paie par Mobile Money une réservation acceptée : paiement réussi enregistré au montant figé, réservation Confirmée, mouvements inscrits au journal, les deux parties prévenues dans l'application et par e-mail.
 - [ ] Le paiement par carte confirme la réservation seulement après l'état confirmé par le serveur, jamais d'après l'adresse de retour.
-- [ ] Le montant payé est celui du prix figé et de la caution, plus les frais seulement si le réglage les met à la charge du locataire ; le corps de la requête n'accepte aucun montant.
+- [ ] Le montant payé est celui du prix figé et de la caution, plus les frais Mobile Money seulement si le réglage les met à la charge du locataire ; les frais de carte ajoutés par FeexPay sont annoncés avant la redirection ; le corps de la requête n'accepte aucun montant.
 - [ ] Changer le réglage des frais ne modifie pas une tentative déjà lancée.
 - [ ] Un paiement échoué laisse la réservation Acceptée, affiche sa raison et permet un nouvel essai avant le délai.
 - [ ] Un paiement ne peut pas être lancé après le délai (409) ; un paiement lancé avant et réussi dans les 15 minutes confirme la réservation.
 - [ ] Un paiement et une expiration simultanés n'aboutissent pas tous les deux ; un paiement réussi sur une réservation expirée, annulée ou déjà payée est remboursé en totalité.
 - [ ] Deux clics, ou une requête renvoyée, ne créent qu'une tentative ; deux messages de l'agrégateur ne confirment qu'une fois.
-- [ ] Un message de l'agrégateur dont l'état n'est pas confirmé par l'agrégateur est sans effet.
+- [ ] Un message de l'agrégateur mal signé est refusé ; un message dont l'état n'est pas confirmé par la route d'état de l'agrégateur est sans effet.
 - [ ] Un compte qui n'est pas le locataire reçoit 404.
 - [ ] Toutes les routes utilisées sont documentées dans Swagger.

@@ -170,8 +170,8 @@ remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
 
 ## PHASE 6 — PAIEMENTS
 
-Décisions (2 décembre 2026, détail dans `documentation/PAIEMENTS.md` et les cas d'utilisation CU-PAI-01 à 04)
-: agrégateur FeexPay (MTN, Moov, Celtiis et carte) derrière une interface, avec un fournisseur de
+Décisions (2 décembre 2026, détail dans `documentation/PAIEMENTS.md` et les cas d'utilisation CU-PAI-01 à
+04) : agrégateur FeexPay (MTN, Moov, Celtiis et carte) derrière une interface, avec un fournisseur de
 développement ; paiement de la totalité (prix et caution) avant le délai de 12 h, un paiement lancé avant le
 délai a 15 minutes pour aboutir ; résultat toujours redemandé à l'agrégateur ; remboursements et versements
 par virement Mobile Money (FeexPay n'a pas d'opération de remboursement), file BullMQ, sans doublon ; qui paie

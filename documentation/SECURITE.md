@@ -18,7 +18,8 @@ la mise en ligne. Les règles détaillées sont dans [`AUTHENTIFICATION.md`](AUT
 | Validation des entrées | ✅ | — |
 | Erreurs et journaux | ✅ | — |
 | Secrets et configuration | ✅ | — |
-| Dépendances | ✅ | `pnpm audit --prod` : aucune faille connue |
+| Réservations (phase 5) | ✅ | — |
+| Dépendances | ✅ | `pnpm audit --prod` : aucune faille connue (revue du 2 décembre 2026) |
 | Avant la mise en ligne | 🔜 | Voir la dernière section |
 
 ## Authentification et sessions
@@ -60,7 +61,7 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
 
 ## Droits et rôles
 
-- Rôles du compte (`RENTER`, `OWNER`, `ADMIN`) et d'agence (`OWNER`, `MANAGER`) **attribués par le
+- Rôles du compte (`RENTER`, `OWNER`, `ADMIN`) et d'agence (`OWNER`, `MANAGER`, `DRIVER`) **attribués par le
   serveur** ; aucun champ de rôle n'est accepté dans les requêtes (testé).
 - Agence : un non-membre reçoit 404 (l'existence n'est pas révélée) ; actions réservées au titulaire
   vérifiées sur chaque route ; un seul titulaire garanti par un index unique en base.
@@ -97,7 +98,8 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
 ## Erreurs et journaux
 
 - Format d'erreur commun ; une erreur inattendue renvoie « Une erreur interne est survenue. » sans détail.
-- Journal d'audit des actions sensibles (inscription, connexions, mots de passe, rôles, agences, codes, dossiers de vérification et consultation des pièces),
+- Journal d'audit des actions sensibles (inscription, connexions, mots de passe, rôles, agences, codes, dossiers de vérification et consultation des pièces,
+  réponses, annulations et expirations des réservations, affectation des chauffeurs),
   sans mot de passe ni code. Numéros et adresses masqués dans les journaux des fournisseurs « console ».
 
 ## Fichiers, vérifications et annonces (phases 2 à 4)
@@ -118,6 +120,25 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
   vérifiée ; ni immatriculation, ni nom complet, ni adresse exacte, ni notes du calendrier (détail dans
   [`RECHERCHE.md`](RECHERCHE.md#ce-qui-nest-jamais-public)). Paramètres bornés par le schéma (90 jours de
   dates au plus, 50 pages de 20 résultats).
+
+## Réservations (phase 5)
+
+- **Prix calculé par le serveur** et figé à la demande : le corps de la requête n'accepte aucun montant
+  (`expectedTotalAmount` sert seulement à détecter un changement de prix) ; commission arrondie au franc
+  inférieur, montants d'annulation enregistrés une seule fois (testé).
+- Une demande ou une réservation n'est visible que par ses parties : le locataire, le propriétaire, le titulaire
+  et les gérants de l'agence (404 pour tout autre compte, y compris un chauffeur ou un membre d'une autre agence).
+- Concurrence : dates bloquées garanties par la base (contraintes d'exclusion), réponse et annulation sous verrou,
+  changements d'état conditionnels ; deux acceptations, un double envoi ou une échéance reçue deux fois ne
+  produisent qu'un seul effet (testé).
+- Abus : 5 demandes en attente au plus par locataire, compte verrouillé le temps de l'enregistrement ; un
+  propriétaire ou un membre de l'agence ne peut pas réserver son propre véhicule.
+- Données personnelles : le loueur voit le prénom, le nom et les vérifications du locataire, jamais son e-mail,
+  ni son téléphone avant le paiement ; le chauffeur voit le prénom et l'initiale du locataire avant le paiement,
+  et jamais aucun montant. L'immatriculation n'est donnée qu'au chauffeur affecté (au locataire une fois la
+  réservation payée, en phase 6). Les commentaires d'annulation restent internes.
+- Aucun SMS pour les réservations (application et e-mail seulement) : pas de coût ni de pompage possible par ce
+  biais (testé, y compris dans le parcours du navigateur).
 
 ## Secrets et configuration
 

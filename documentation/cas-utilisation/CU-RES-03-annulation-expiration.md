@@ -108,14 +108,16 @@ Chaque réservation programme sa propre échéance dans la file de traitement ; 
 
 ## Critères d'acceptation
 
-- [ ] Le locataire retire une demande en attente sans frais ; les destinataires sont prévenus.
-- [ ] Une annulation par le locataire plus de 48 h avant le départ enregistre un remboursement total.
-- [ ] Une annulation par le locataire moins de 48 h avant le départ enregistre, pour 157 500 FCFA de prix et 100 000 FCFA de caution : 178 750 FCFA rendus, 78 750 FCFA retenus, 7 875 FCFA de commission, 70 875 FCFA pour le bénéficiaire.
-- [ ] Une annulation par le propriétaire ou l'agence exige un motif et enregistre un remboursement total, sans pénalité.
-- [ ] Les dates sont libérées après chaque annulation ou expiration et réapparaissent dans la recherche.
-- [ ] Une demande sans réponse expire à son délai ; une réservation acceptée non payée expire à son délai.
-- [ ] Une échéance traitée deux fois, ou une annulation envoyée deux fois, ne produit qu'un seul changement et un seul enregistrement de montant.
-- [ ] Une annulation après le moment du départ est refusée (409).
-- [ ] Un chauffeur ou un compte sans droit reçoit 404.
-- [ ] Chaque annulation et chaque expiration crée une entrée dans le journal d'audit et prévient les deux parties dans l'application et par e-mail, sans SMS.
-- [ ] Toutes les routes utilisées sont documentées dans Swagger.
+Vérifiés à la clôture de la phase 5 (tâche 5.9). API : `backend/test/bookings-cancel.e2e-spec.ts` et `bookings-expiry.e2e-spec.ts` (aucun SMS vérifié après chaque test) ; écrans : `frontend/src/app/compte/reservations/reservations.test.tsx` et `demandes/demandes.test.tsx` ; dans le navigateur, annulation par le propriétaire, dates libérées, retrait d'une demande par le locataire : `e2e/tests/booking.spec.ts`.
+
+- [x] Le locataire retire une demande en attente sans frais ; les destinataires sont prévenus.
+- [x] Une annulation par le locataire plus de 48 h avant le départ enregistre un remboursement total.
+- [x] Une annulation par le locataire moins de 48 h avant le départ enregistre, pour 157 500 FCFA de prix et 100 000 FCFA de caution : 178 750 FCFA rendus, 78 750 FCFA retenus, 7 875 FCFA de commission, 70 875 FCFA pour le bénéficiaire.
+- [x] Une annulation par le propriétaire ou l'agence exige un motif et enregistre un remboursement total, sans pénalité.
+- [x] Les dates sont libérées après chaque annulation ou expiration et réapparaissent dans la recherche.
+- [x] Une demande sans réponse expire à son délai ; une réservation acceptée non payée expire à son délai.
+- [x] Une échéance traitée deux fois, ou une annulation envoyée deux fois, ne produit qu'un seul changement et un seul enregistrement de montant.
+- [x] Une annulation après le moment du départ est refusée (409).
+- [x] Un chauffeur ou un compte sans droit reçoit 404.
+- [x] Chaque annulation et chaque expiration crée une entrée dans le journal d'audit et prévient les deux parties dans l'application et par e-mail, sans SMS.
+- [x] Toutes les routes utilisées sont documentées dans Swagger.

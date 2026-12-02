@@ -83,13 +83,15 @@ La demande est visible par tous ceux qui peuvent répondre ; la première répon
 
 ## Critères d'acceptation
 
-- [ ] Le propriétaire, le titulaire ou un gérant accepte une demande en attente : statut Acceptée, délai de paiement correct, dates bloquées dans le calendrier et la recherche.
-- [ ] Les demandes en attente qui chevauchent sont refusées automatiquement avec le motif « Véhicule indisponible », et leurs locataires sont prévenus.
-- [ ] Deux acceptations simultanées de demandes qui se chevauchent : une seule réussit, l'autre reçoit 409.
-- [ ] Un refus exige un motif ; le locataire le reçoit, sans le commentaire interne pour « Profil du locataire non adapté ».
-- [ ] Une demande expirée, annulée ou déjà traitée ne peut plus être acceptée ni refusée (409).
-- [ ] Un chauffeur, un membre d'une autre agence ou un compte quelconque reçoit 404 sur la demande.
-- [ ] Une indisponibilité qui chevauche une réservation acceptée est refusée (409).
-- [ ] Le locataire reçoit une notification et un e-mail à chaque réponse ; aucun SMS n'est envoyé.
-- [ ] Chaque réponse crée une entrée dans le journal d'audit.
-- [ ] Toutes les routes utilisées sont documentées dans Swagger.
+Vérifiés à la clôture de la phase 5 (tâche 5.9). API : `backend/test/bookings-response.e2e-spec.ts` (aucun SMS, journal d'audit, réponses simultanées) ; écrans : `frontend/src/app/compte/demandes/demandes.test.tsx` ; dans le navigateur, acceptation puis dates bloquées dans le calendrier et sur la fiche, e-mail au locataire : `e2e/tests/booking.spec.ts`.
+
+- [x] Le propriétaire, le titulaire ou un gérant accepte une demande en attente : statut Acceptée, délai de paiement correct, dates bloquées dans le calendrier et la recherche.
+- [x] Les demandes en attente qui chevauchent sont refusées automatiquement avec le motif « Véhicule indisponible », et leurs locataires sont prévenus.
+- [x] Deux acceptations simultanées de demandes qui se chevauchent : une seule réussit, l'autre reçoit 409.
+- [x] Un refus exige un motif ; le locataire le reçoit, sans le commentaire interne pour « Profil du locataire non adapté ».
+- [x] Une demande expirée, annulée ou déjà traitée ne peut plus être acceptée ni refusée (409).
+- [x] Un chauffeur, un membre d'une autre agence ou un compte quelconque reçoit 404 sur la demande.
+- [x] Une indisponibilité qui chevauche une réservation acceptée est refusée (409).
+- [x] Le locataire reçoit une notification et un e-mail à chaque réponse ; aucun SMS n'est envoyé.
+- [x] Chaque réponse crée une entrée dans le journal d'audit.
+- [x] Toutes les routes utilisées sont documentées dans Swagger.

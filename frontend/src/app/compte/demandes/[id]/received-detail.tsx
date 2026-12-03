@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useId, useState } from 'react';
 import { BookingStatusBadge } from '@/components/bookings/booking-ui';
 import { Button, buttonClasses } from '@/components/ui/button';
+import { ContractCard, ContractNotice } from '@/components/bookings/contract';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
 import { SelectField } from '@/components/ui/select-field';
@@ -264,6 +265,12 @@ function ResponseCard({
           jours sont refusées automatiquement. Le locataire a ensuite 12 h pour payer.
         </p>
       )}
+      {booking.available !== false && (
+        <ContractNotice bookingId={booking.id} audience="manager">
+          En acceptant, vous acceptez le contrat de location
+          {booking.agency ? ' au nom de l’agence' : ''}.
+        </ContractNotice>
+      )}
       {error && <FormAlert>{error}</FormAlert>}
       {!declining ? (
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -413,6 +420,10 @@ export function ReceivedDetail() {
       {booking.status === 'PENDING' && <ResponseCard booking={booking} onAnswered={setBooking} />}
 
       {needsDriver && <DriverCard booking={booking} onChanged={setBooking} onStale={reload} />}
+
+      {['CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].includes(booking.status) && (
+        <ContractCard bookingId={booking.id} audience="manager" />
+      )}
 
       <PayoutCard booking={booking} />
 

@@ -65,6 +65,11 @@ describe('Paiement d’une réservation', () => {
 
     expect(await screen.findByRole('heading', { name: 'Paiement' })).toBeVisible();
     expect(screen.getByText(/Prix de la location/)).toBeVisible();
+    expect(screen.getByText(/En payant, vous acceptez le contrat de location/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Voir le projet de contrat' })).toHaveAttribute(
+      'href',
+      `/compte/reservations/${BOOKING_ID}/contrat`,
+    );
     expect(screen.getByLabelText(/^Numéro Mobile Money/)).toHaveValue('0197000000');
     fireEvent.click(screen.getByRole('radio', { name: /Moov Money/ }));
     fireEvent.click(await screen.findByRole('button', { name: /Payer 257\s500 FCFA$/ }));

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BookingStatusBadge, PriceBreakdown } from '@/components/bookings/booking-ui';
+import { ContractCard, ContractNotice } from '@/components/bookings/contract';
 import { RefundsCard } from '@/components/payments/refunds-card';
 import { buttonClasses } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -130,6 +131,9 @@ function Outcome({ booking }: { booking: Booking }) {
         >
           Payer {formatFcfa(booking.price.totalAmount + booking.price.depositAmount)}
         </Link>
+        <ContractNotice bookingId={booking.id} audience="renter">
+          En payant, vous acceptez le contrat de location.
+        </ContractNotice>
       </div>
     );
   }
@@ -191,6 +195,10 @@ export function BookingDetail() {
       {['CONFIRMED', 'CANCELLED', 'EXPIRED', 'IN_PROGRESS', 'COMPLETED'].includes(
         booking.status,
       ) && <RefundsCard bookingId={booking.id} />}
+
+      {['CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].includes(booking.status) && (
+        <ContractCard bookingId={booking.id} audience="renter" />
+      )}
 
       <Card title="La suite">
         <Steps booking={booking} />

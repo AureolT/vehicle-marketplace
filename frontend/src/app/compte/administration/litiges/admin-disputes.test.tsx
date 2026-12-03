@@ -206,6 +206,9 @@ describe('Administration : tableau de bord', () => {
       'Le plus ancien en attente depuis 6 h',
     );
     expect(queues.getByText('Virements à corriger')).toBeVisible();
+    expect(queues.getByRole('link', { name: /Agences à vérifier/ })).toHaveTextContent(
+      'Rien à traiter',
+    );
   });
 
   it('signale l’échec du chargement', async () => {

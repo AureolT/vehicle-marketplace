@@ -159,4 +159,18 @@ test('avis croisés, profil public, signalement et désinscription', async ({ br
     renterPage.getByText('Vous ne recevrez plus les e-mails « Rappels ».'),
   ).toBeVisible();
   await expect(renterPage.getByText('Paiements', { exact: true })).toBeVisible();
+
+  // L'opératrice traite le signalement : l'avis est masqué, son autrice le voit encore.
+  await adminPage.goto('/compte/administration/avis');
+  const reported = adminPage
+    .getByRole('region')
+    .filter({ hasText: 'Véhicule propre, remise à l’heure, très bon contact.' });
+  await expect(reported.getByText('Hors sujet', { exact: false })).toBeVisible();
+  await reported.getByLabel(/Masquer l’avis/).check();
+  await reported.getByRole('button', { name: 'Appliquer' }).click();
+  await expect(adminPage.getByText('Avis masqué.')).toBeVisible();
+  await renterPage.goto('/compte/avis?onglet=ecrits');
+  await expect(renterPage.getByText('Masqué par la modération')).toBeVisible();
+  await visitorPage.goto(`/vehicules/${vehicleId}`);
+  await expect(visitorPage.getByText(/Pas encore d’avis sur ce véhicule/)).toBeVisible();
 });

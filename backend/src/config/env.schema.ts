@@ -40,6 +40,14 @@ const rawEnvSchema = z.object({
   VEHICLE_NOT_PROVIDED_AFTER_HOUR: z.coerce.number().int().min(0).max(23).default(12),
   RETURN_RESPONSE_HOURS: z.coerce.number().int().min(1).max(336).default(48),
   RETURN_INSPECTION_DEADLINE_HOURS: z.coerce.number().int().min(1).max(336).default(48),
+  // Avis et rappels (AVIS.md, « Réglages »).
+  REVIEW_WINDOW_DAYS: z.coerce.number().int().min(1).max(60).default(14),
+  REVIEW_REMINDER_DAYS: z.coerce.number().int().min(1).max(59).default(7),
+  REVIEW_MIN_FOR_AVERAGE: z.coerce.number().int().min(1).max(20).default(3),
+  BOOKING_RESPONSE_REMINDER_HOURS: z.coerce.number().int().min(1).max(23).default(6),
+  PAYMENT_REMINDER_HOURS: z.coerce.number().int().min(1).max(11).default(3),
+  DEPARTURE_REMINDER_HOUR: z.coerce.number().int().min(0).max(23).default(18),
+  RETURN_REMINDER_HOUR: z.coerce.number().int().min(0).max(23).default(8),
   FEEXPAY_API_URL: z.url({ protocol: /^https$/ }).default('https://sandbox-api.feexpay.me'),
   FEEXPAY_API_KEY: z.string().min(1).optional(),
   FEEXPAY_SHOP_ID: z.string().min(1).optional(),
@@ -75,6 +83,10 @@ export const envSchema = rawEnvSchema
   .refine((env) => !(env.NODE_ENV === 'production' && env.FEEXPAY_API_URL.includes('sandbox')), {
     path: ['FEEXPAY_API_URL'],
     message: 'l’API de recette FeexPay est interdite en production',
+  })
+  .refine((env) => env.REVIEW_REMINDER_DAYS < env.REVIEW_WINDOW_DAYS, {
+    path: ['REVIEW_REMINDER_DAYS'],
+    message: 'le rappel d’avis doit partir avant la fin du délai pour écrire',
   })
   .superRefine((env, ctx) => {
     if (env.STORAGE_PROVIDER === 'memory' && env.NODE_ENV !== 'test') {

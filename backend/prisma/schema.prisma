@@ -92,6 +92,9 @@ model User {
   inspectionsSubmitted  Inspection[]            @relation("InspectionSubmitter")
   inspectionFiles       InspectionFile[]
   inspectionRemarks     InspectionRemark[]
+  reviewsWritten        Review[]                @relation("ReviewAuthor")
+  reviewReports         ReviewReport[]          @relation("ReviewReporter")
+  emailOptOuts          EmailOptOut[]
 
   @@map("users")
 }
@@ -370,6 +373,13 @@ enum NotificationType {
   RETURN_INSPECTION_REMINDER
   RETENTION_CONTESTED
   RENTAL_COMPLETED
+  REVIEW_INVITATION
+  REVIEW_REMINDER
+  REVIEW_PUBLISHED
+  BOOKING_RESPONSE_REMINDER
+  PAYMENT_REMINDER
+  DEPARTURE_REMINDER
+  RETURN_REMINDER
 }
 
 model Notification {
@@ -628,6 +638,8 @@ model Booking {
   ledgerEntries   LedgerEntry[]
   contract        Contract?
   inspections     Inspection[]
+  reviews         Review[]
+  reminders       BookingReminder[]
 
   @@index([renterId, createdAt])
   @@index([vehicleId, startsOn])
@@ -1043,4 +1055,96 @@ model InspectionRemark {
 
   @@index([inspectionId, createdAt])
   @@map("inspection_remarks")
+}
+
+// Avis croisés (phase 8) : un par côté et par réservation, publiés ensemble ou à la fin du délai.
+enum ReviewSide {
+  RENTER
+  OWNER
+}
+
+enum ReviewReportReason {
+  ABUSIVE
+  PERSONAL_DATA
+  OFF_TOPIC
+  FAKE
+}
+
+model Review {
+  id                  String     @id @default(uuid(7)) @db.Uuid
+  bookingId           String     @map("booking_id") @db.Uuid
+  side                ReviewSide
+  authorId            String?    @map("author_id") @db.Uuid
+  rating              Int        @db.SmallInt
+  vehicleRating       Int        @map("vehicle_rating") @db.SmallInt
+  punctualityRating   Int        @map("punctuality_rating") @db.SmallInt
+  communicationRating Int        @map("communication_rating") @db.SmallInt
+  comment             String?    @db.VarChar(1000)
+  publishedAt         DateTime?  @map("published_at") @db.Timestamptz(3)
+  hiddenAt            DateTime?  @map("hidden_at") @db.Timestamptz(3)
+  moderatedComment    String?    @map("moderated_comment") @db.VarChar(1000)
+  createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  booking Booking        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  author  User?          @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  reports ReviewReport[]
+
+  @@unique([bookingId, side])
+  @@index([side, publishedAt])
+  @@map("reviews")
+}
+
+model ReviewReport {
+  id         String             @id @default(uuid(7)) @db.Uuid
+  reviewId   String             @map("review_id") @db.Uuid
+  reporterId String             @map("reporter_id") @db.Uuid
+  reason     ReviewReportReason
+  comment    String?            @db.VarChar(500)
+  resolvedAt DateTime?          @map("resolved_at") @db.Timestamptz(3)
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  review   Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reporter User   @relation("ReviewReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewId, reporterId])
+  @@index([resolvedAt, createdAt])
+  @@map("review_reports")
+}
+
+// Familles d'e-mails facultatives : une ligne = la famille est coupée pour ce compte.
+enum EmailFamily {
+  REMINDERS
+  REVIEWS
+}
+
+model EmailOptOut {
+  userId    String      @map("user_id") @db.Uuid
+  family    EmailFamily
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, family])
+  @@map("email_opt_outs")
+}
+
+// Rappels déjà envoyés : un par réservation et par échéance.
+enum ReminderKind {
+  RESPONSE
+  PAYMENT
+  DEPARTURE
+  RETURN
+  REVIEW_RENTER
+  REVIEW_OWNER
+}
+
+model BookingReminder {
+  bookingId String       @map("booking_id") @db.Uuid
+  kind      ReminderKind
+  sentAt    DateTime     @default(now()) @map("sent_at") @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@id([bookingId, kind])
+  @@map("booking_reminders")
 }

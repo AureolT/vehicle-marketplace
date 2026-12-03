@@ -50,19 +50,22 @@ enum OtpChannel {
 }
 
 model User {
-  id              String     @id @default(uuid(7)) @db.Uuid
-  phone           String?    @unique @db.VarChar(16)
-  phoneVerifiedAt DateTime?  @map("phone_verified_at") @db.Timestamptz(3)
-  email           String     @unique @db.VarChar(254)
-  emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(3)
-  passwordHash    String?    @map("password_hash")
-  firstName       String     @map("first_name") @db.VarChar(80)
-  lastName        String     @map("last_name") @db.VarChar(80)
-  countryCode     String     @default("BJ") @map("country_code") @db.Char(2)
-  locale          String     @default("fr") @db.VarChar(5)
-  status          UserStatus @default(ACTIVE)
-  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id               String     @id @default(uuid(7)) @db.Uuid
+  phone            String?    @unique @db.VarChar(16)
+  phoneVerifiedAt  DateTime?  @map("phone_verified_at") @db.Timestamptz(3)
+  email            String     @unique @db.VarChar(254)
+  emailVerifiedAt  DateTime?  @map("email_verified_at") @db.Timestamptz(3)
+  passwordHash     String?    @map("password_hash")
+  firstName        String     @map("first_name") @db.VarChar(80)
+  lastName         String     @map("last_name") @db.VarChar(80)
+  countryCode      String     @default("BJ") @map("country_code") @db.Char(2)
+  locale           String     @default("fr") @db.VarChar(5)
+  status           UserStatus @default(ACTIVE)
+  // Suspension par l'opératrice (phase 9) : motif communiqué au compte.
+  suspendedAt      DateTime?  @map("suspended_at") @db.Timestamptz(3)
+  suspensionReason String?    @map("suspension_reason") @db.VarChar(500)
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   roles      UserRole[]
   sessions   Session[]
@@ -95,6 +98,9 @@ model User {
   reviewsWritten        Review[]                @relation("ReviewAuthor")
   reviewReports         ReviewReport[]          @relation("ReviewReporter")
   emailOptOuts          EmailOptOut[]
+  disputesOpened        Dispute[]               @relation("DisputeOpener")
+  disputesResolved      Dispute[]               @relation("DisputeResolver")
+  disputeMessages       DisputeMessage[]
 
   @@map("users")
 }
@@ -380,6 +386,15 @@ enum NotificationType {
   PAYMENT_REMINDER
   DEPARTURE_REMINDER
   RETURN_REMINDER
+  DISPUTE_OPENED
+  DISPUTE_MESSAGE
+  DISPUTE_WITHDRAWN
+  DISPUTE_RESOLVED
+  REVIEW_MODERATED
+  REVIEW_REPORT_CLOSED
+  VEHICLE_REINSTATED
+  ACCOUNT_SUSPENDED
+  ACCOUNT_REACTIVATED
 }
 
 model Notification {
@@ -575,6 +590,7 @@ enum BookingCancelReason {
   VEHICLE_UNAVAILABLE
   BREAKDOWN_OR_ACCIDENT
   VEHICLE_NOT_PROVIDED
+  RENTER_NO_SHOW
   OTHER
 }
 
@@ -640,6 +656,7 @@ model Booking {
   inspections     Inspection[]
   reviews         Review[]
   reminders       BookingReminder[]
+  disputes        Dispute[]
 
   @@index([renterId, createdAt])
   @@index([vehicleId, startsOn])
@@ -679,10 +696,13 @@ enum MobileNetwork {
   CELTIIS
 }
 
+// SET_ASIDE : reçu avec un montant ou une devise différents de l'attendu ; la réservation n'est pas
+// confirmée et l'opératrice rembourse le paiement (CU-ADM-03).
 enum PaymentStatus {
   PENDING
   SUCCEEDED
   FAILED
+  SET_ASIDE
 }
 
 enum FeePayer {
@@ -712,6 +732,8 @@ model Payment {
   providerReference String?        @map("provider_reference") @db.VarChar(64)
   paymentUrl        String?        @map("payment_url") @db.VarChar(500)
   failureReason     String?        @map("failure_reason") @db.VarChar(120)
+  receivedAmount    Int?           @map("received_amount")
+  receivedCurrency  String?        @map("received_currency") @db.Char(3)
   applied           Boolean        @default(false)
   completedAt       DateTime?      @map("completed_at") @db.Timestamptz(3)
   createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -740,6 +762,9 @@ enum TransferReason {
   DEPARTURE
   LATE_CANCELLATION
   DEPOSIT_RETENTION
+  DISPUTE_REFUND
+  DISPUTE_PAYOUT
+  SET_ASIDE_REFUND
 }
 
 // WAITING : il manque quelque chose (compte, réseau, délai de sécurité, solde) ; READY : à envoyer ;
@@ -838,10 +863,13 @@ enum LedgerEntryType {
   PROVIDER_FEE
   DEBT
   DEBT_SETTLED
+  COMMISSION_REFUND
 }
 
 // Journal des mouvements : chaque entrée ou sortie d'argent, en montant positif. Pour une réservation :
 // PAYMENT = REFUND + PAYOUT + COMMISSION + DEBT_SETTLED + ce qui reste conservé (caution).
+// Un remboursement décidé lors d'un litige : REFUND au locataire, COMMISSION_REFUND (part de la
+// commission que Dohoun rend), et DEBT pour ce que le bénéficiaire a déjà reçu en trop.
 model LedgerEntry {
   id          String          @id @default(uuid(7)) @db.Uuid
   type        LedgerEntryType
@@ -1147,4 +1175,103 @@ model BookingReminder {
 
   @@id([bookingId, kind])
   @@map("booking_reminders")
+}
+
+// Litiges (phase 9) — règles dans documentation/ADMINISTRATION.md.
+enum DisputeReason {
+  DEPOSIT
+  VEHICLE_PROBLEM
+  RENTER_NO_SHOW
+  LATE_RETURN
+  OTHER
+}
+
+// OPEN : en attente de la réponse de l'autre partie ; IN_REVIEW : en analyse par l'opératrice ;
+// RESOLVED : tranché ; WITHDRAWN : retiré par qui l'a ouvert.
+enum DisputeStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  WITHDRAWN
+}
+
+enum DisputeAuthor {
+  RENTER
+  OWNER
+  OPERATOR
+}
+
+// Litige d'une réservation : un seul ouvert à la fois (index partiel). La décision (montants et
+// explication) est enregistrée sur le litige ; ses virements portent la clé du litige.
+model Dispute {
+  id                     String        @id @default(uuid(7)) @db.Uuid
+  reference              String        @unique @db.VarChar(12)
+  bookingId              String        @map("booking_id") @db.Uuid
+  openedBy               BookingParty  @map("opened_by")
+  openedById             String?       @map("opened_by_id") @db.Uuid
+  automatic              Boolean       @default(false)
+  reason                 DisputeReason
+  status                 DisputeStatus @default(OPEN)
+  description            String        @db.VarChar(2000)
+  contestedAmount        Int           @default(0) @map("contested_amount")
+  respondBy              DateTime      @map("respond_by") @db.Timestamptz(3)
+  decideBy               DateTime      @map("decide_by") @db.Timestamptz(3)
+  respondedAt            DateTime?     @map("responded_at") @db.Timestamptz(3)
+  reviewStartedAt        DateTime?     @map("review_started_at") @db.Timestamptz(3)
+  withdrawnAt            DateTime?     @map("withdrawn_at") @db.Timestamptz(3)
+  resolvedAt             DateTime?     @map("resolved_at") @db.Timestamptz(3)
+  resolvedById           String?       @map("resolved_by_id") @db.Uuid
+  decision               String?       @db.VarChar(2000)
+  depositToOwnerAmount   Int?          @map("deposit_to_owner_amount")
+  depositToRenterAmount  Int?          @map("deposit_to_renter_amount")
+  renterRefundAmount     Int?          @map("renter_refund_amount")
+  commissionRefundAmount Int?          @map("commission_refund_amount")
+  payoutReductionAmount  Int?          @map("payout_reduction_amount")
+  ownerDebtAmount        Int?          @map("owner_debt_amount")
+  ownerPayoutAmount      Int?          @map("owner_payout_amount")
+  createdAt              DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking      Booking          @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  openedByUser User?            @relation("DisputeOpener", fields: [openedById], references: [id], onDelete: SetNull)
+  resolvedBy   User?            @relation("DisputeResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  messages     DisputeMessage[]
+
+  @@index([bookingId, createdAt])
+  @@index([status, decideBy])
+  @@index([status, respondBy])
+  @@map("disputes")
+}
+
+// Message du fil d'un litige : lu par les deux parties et l'opératrice, jamais modifié.
+model DisputeMessage {
+  id         String        @id @default(uuid(7)) @db.Uuid
+  disputeId  String        @map("dispute_id") @db.Uuid
+  authorId   String?       @map("author_id") @db.Uuid
+  authorRole DisputeAuthor @map("author_role")
+  body       String        @db.VarChar(2000)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  dispute Dispute       @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  author  User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  files   DisputeFile[]
+
+  @@index([disputeId, createdAt])
+  @@map("dispute_messages")
+}
+
+// Photo ou PDF joint à un message (stockage privé, liens de lecture signés).
+model DisputeFile {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  messageId   String   @map("message_id") @db.Uuid
+  contentType String   @map("content_type") @db.VarChar(100)
+  size        Int
+  sha256      String   @db.Char(64)
+  storageKey  String   @unique @map("storage_key") @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  message DisputeMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+  @@map("dispute_files")
 }

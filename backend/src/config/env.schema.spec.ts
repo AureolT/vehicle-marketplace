@@ -34,6 +34,9 @@ const paymentDefaults = {
   PAYMENT_REMINDER_HOURS: 3,
   DEPARTURE_REMINDER_HOUR: 18,
   RETURN_REMINDER_HOUR: 8,
+  DISPUTE_WINDOW_DAYS: 7,
+  DISPUTE_RESPONSE_HOURS: 48,
+  DISPUTE_DECISION_DAYS: 5,
   FEEXPAY_API_URL: 'https://sandbox-api.feexpay.me',
 };
 
@@ -219,5 +222,16 @@ describe('validateEnv — connexion Google', () => {
     expect(
       validateEnv({ ...validEnv, REVIEW_WINDOW_DAYS: '10', REVIEW_REMINDER_DAYS: '5' }),
     ).toMatchObject({ REVIEW_WINDOW_DAYS: 10, REVIEW_REMINDER_DAYS: 5 });
+  });
+
+  it('exige que la réponse à un litige arrive avant la décision visée', () => {
+    expect(() =>
+      validateEnv({ ...validEnv, DISPUTE_RESPONSE_HOURS: '48', DISPUTE_DECISION_DAYS: '2' }),
+    ).toThrow(
+      /DISPUTE_RESPONSE_HOURS: la réponse de l’autre partie doit arriver avant la décision/,
+    );
+    expect(
+      validateEnv({ ...validEnv, DISPUTE_RESPONSE_HOURS: '24', DISPUTE_DECISION_DAYS: '2' }),
+    ).toMatchObject({ DISPUTE_RESPONSE_HOURS: 24, DISPUTE_DECISION_DAYS: 2 });
   });
 });

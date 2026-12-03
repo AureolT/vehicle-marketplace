@@ -412,6 +412,49 @@ Garanties en base (migration `20261203180000_reviews`) :
 - **Un rappel par réservation et par échéance**, une ligne par famille coupée et par compte (clés primaires).
 - L'auteur d'un avis peut disparaître (compte supprimé) sans effacer l'avis.
 
+## Litiges et administration (phase 9)
+
+Règles dans [`ADMINISTRATION.md`](ADMINISTRATION.md).
+
+```mermaid
+erDiagram
+    bookings ||--o{ disputes : "un ouvert à la fois"
+    users ||--o{ disputes : "ouvre, tranche"
+    disputes ||--o{ dispute_messages : "fil"
+    users ||--o{ dispute_messages : "écrit"
+    dispute_messages ||--o{ dispute_files : "pièces"
+```
+
+| Table | Rôle |
+| --- | --- |
+| `disputes` | Litige d'une réservation : référence `LIT-XXXXXX`, côté qui l'a ouvert (`RENTER`, `OWNER`) et compte, ouverture automatique (retenue contestée), motif (`DEPOSIT`, `VEHICLE_PROBLEM`, `RENTER_NO_SHOW`, `LATE_RETURN`, `OTHER`), statut (`OPEN`, `IN_REVIEW`, `RESOLVED`, `WITHDRAWN`), description, montant contesté, échéances de réponse et de décision. La décision y est enregistrée : opératrice, explication, part de la caution au loueur et au locataire, remboursement sur le prix et son partage (commission rendue, versement réduit, dette du loueur), versement au loueur (locataire absent). |
+| `dispute_messages` | Messages du fil : auteur et son rôle (`RENTER`, `OWNER`, `OPERATOR`), texte (2 000 caractères). |
+| `dispute_files` | Photos et PDF joints à un message, en stockage privé (type, taille, empreinte SHA-256, clé). |
+
+Colonnes ajoutées :
+
+- `users.suspended_at` et `users.suspension_reason` : suspension par l'opératrice, avec son motif.
+- `payments.received_amount` et `payments.received_currency` : ce que l'agrégateur dit avoir reçu ;
+  statut `SET_ASIDE` pour un paiement au montant ou à la devise inattendus.
+- Raisons de virement `DISPUTE_REFUND`, `DISPUTE_PAYOUT` et `SET_ASIDE_REFUND` ; mouvement
+  `COMMISSION_REFUND` ; motif d'annulation `RENTER_NO_SHOW`.
+
+Garanties en base (migration `20261203210000_disputes`) :
+
+- **Un seul litige ouvert** (en attente de réponse ou en analyse) par réservation (index unique partiel
+  `disputes_one_open_per_booking`).
+- **Statut cohérent** (`disputes_status_check`) : un litige tranché porte sa date, son explication et tous
+  ses montants ; un litige retiré n'a ni décision ni montant ; un litige ouvert n'a ni l'un ni l'autre.
+- **Remboursement partagé** (`disputes_refund_split_check`) : commission rendue, versement réduit et dette
+  du loueur font ensemble le remboursement décidé. Montants positifs ou nuls.
+- **Qui ouvre quoi** (`disputes_opener_check`) : un litige automatique est un désaccord sur la caution
+  ouvert par le locataire ; seul le loueur signale un locataire absent.
+- Référence au format `LIT-` et six caractères ; description, explication et messages non vides ; pièces
+  de taille positive, effacées avec leur message.
+- **Paiement mis de côté** (`payments_set_aside_check`) : il garde le montant et la devise reçus et ne
+  confirme jamais la réservation.
+- Motif de suspension absent ou non vide.
+
 ## Règles
 
 - **Identifiants** : UUID v7, générés par l'application (uniques et triés dans le temps).

@@ -94,6 +94,16 @@ const FAMILY_OF: Record<NotificationType, EmailFamilyKey> = {
   REVIEW_REMINDER: 'REMINDERS',
   REVIEW_INVITATION: 'REVIEWS',
   REVIEW_PUBLISHED: 'REVIEWS',
+  // Un litige engage de l'argent et une décision sur la réservation : toujours envoyé.
+  DISPUTE_OPENED: 'BOOKINGS',
+  DISPUTE_MESSAGE: 'BOOKINGS',
+  DISPUTE_WITHDRAWN: 'BOOKINGS',
+  DISPUTE_RESOLVED: 'BOOKINGS',
+  REVIEW_MODERATED: 'REVIEWS',
+  REVIEW_REPORT_CLOSED: 'REVIEWS',
+  VEHICLE_REINSTATED: 'ACCOUNT',
+  ACCOUNT_SUSPENDED: 'ACCOUNT',
+  ACCOUNT_REACTIVATED: 'ACCOUNT',
 };
 
 export const familyOf = (type: NotificationType) => FAMILY_OF[type];

@@ -76,6 +76,12 @@ export function NotificationList() {
             Les décisions et les informations importantes concernant votre compte. Elles vous sont
             aussi envoyées par e-mail.
           </p>
+          <Link
+            href="/compte/notifications/e-mails"
+            className="w-fit text-small font-medium text-brand underline underline-offset-4"
+          >
+            Choix des e-mails
+          </Link>
         </div>
         {unreadNotifications > 0 && (
           <Button variant="ghost" size="sm" onClick={() => void markAllRead()}>

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AgenciesModule } from '../agencies/agencies.module.js';
+import { DisputesModule } from '../disputes/disputes.module.js';
 import { FilesModule } from '../files/files.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { OtpModule } from '../otp/otp.module.js';
@@ -13,6 +14,7 @@ import { ReturnSettlementService } from './return-settlement.service.js';
 @Module({
   imports: [
     AgenciesModule,
+    DisputesModule,
     FilesModule,
     NotificationsModule,
     OtpModule,

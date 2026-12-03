@@ -24,7 +24,7 @@ export interface NewPayout {
     ownerUserId: string | null;
     agencyId: string | null;
   };
-  reason: 'DEPARTURE' | 'LATE_CANCELLATION' | 'DEPOSIT_RETENTION';
+  reason: 'DEPARTURE' | 'LATE_CANCELLATION' | 'DEPOSIT_RETENTION' | 'DISPUTE_PAYOUT';
   grossAmount: number;
   commissionAmount: number;
 }
@@ -96,6 +96,8 @@ export class PayoutsService {
     );
     const account = await activeAccount(tx, beneficiary);
     const now = new Date();
+    // Un litige du locataire (ou une retenue contestée) fait attendre les versements de la réservation.
+    const held = amounts.amount > 0 && (await this.heldByDispute(tx, payout.booking.id));
     const waiting = !account && amounts.amount > 0;
     const holdUntil = account && account.usableFrom > now ? account.usableFrom : null;
 
@@ -113,8 +115,8 @@ export class PayoutsService {
           dedupeKey: `payout:${payout.reason.toLowerCase()}:${payout.booking.id}:${index + 1}`,
           kind: 'PAYOUT',
           reason: payout.reason,
-          status: waiting ? 'WAITING' : 'READY',
-          waitingFor: waiting ? 'PAYOUT_ACCOUNT' : null,
+          status: held || waiting ? 'WAITING' : 'READY',
+          waitingFor: held ? 'DISPUTE' : waiting ? 'PAYOUT_ACCOUNT' : null,
           bookingId: payout.booking.id,
           ...beneficiary,
           payoutAccountId: amount > 0 ? (account?.id ?? null) : null,
@@ -165,7 +167,7 @@ export class PayoutsService {
     }
 
     const notificationIds: string[] = [];
-    if (waiting) {
+    if (waiting && !held) {
       for (const userId of await beneficiaryHolders(tx, beneficiary)) {
         const notification = await this.notifications.record(
           {
@@ -181,6 +183,121 @@ export class PayoutsService {
       }
     }
     return { ids, notificationIds, amounts, holdUntil };
+  }
+
+  // Litige ouvert par le locataire, ou qui porte une retenue contestée (ADMINISTRATION.md).
+  async heldByDispute(tx: Prisma.TransactionClient, bookingId: string): Promise<boolean> {
+    const open = await tx.dispute.count({
+      where: {
+        bookingId,
+        status: { in: ['OPEN', 'IN_REVIEW'] },
+        OR: [{ openedBy: 'RENTER' }, { contestedAmount: { gt: 0 } }],
+      },
+    });
+    return open > 0;
+  }
+
+  // Les versements de la réservation pas encore partis attendent la décision. Un versement en cours
+  // d'envoi, ou dont l'envoi a pu aboutir sans réponse de l'agrégateur, n'est jamais retenu.
+  async holdForDispute(tx: Prisma.TransactionClient, bookingId: string, now = new Date()) {
+    const { count } = await tx.transfer.updateMany({
+      where: {
+        bookingId,
+        kind: 'PAYOUT',
+        amount: { gt: 0 },
+        OR: [
+          { status: 'WAITING', waitingFor: 'PAYOUT_ACCOUNT' },
+          {
+            status: 'READY',
+            AND: [
+              { OR: [{ failureReason: null }, { failureReason: { not: 'PROVIDER_UNAVAILABLE' } }] },
+              { OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: now } }] },
+            ],
+          },
+        ],
+      },
+      data: { status: 'WAITING', waitingFor: 'DISPUTE' },
+    });
+    return count;
+  }
+
+  heldPayouts(tx: Prisma.TransactionClient, bookingId: string) {
+    return tx.transfer.findMany({
+      where: { bookingId, kind: 'PAYOUT', status: 'WAITING', waitingFor: 'DISPUTE' },
+      orderBy: [{ createdAt: 'desc' }, { part: 'desc' }],
+    });
+  }
+
+  // Remboursement décidé lors d'un litige : retiré des versements retenus (comme une dette retenue).
+  async reduceHeld(tx: Prisma.TransactionClient, bookingId: string, amount: number) {
+    let remaining = amount;
+    for (const transfer of await this.heldPayouts(tx, bookingId)) {
+      if (remaining === 0) break;
+      const taken = Math.min(remaining, transfer.amount);
+      if (taken === 0) continue;
+      await tx.transfer.update({
+        where: { id: transfer.id },
+        data: { amount: { decrement: taken }, withheldAmount: { increment: taken } },
+      });
+      remaining -= taken;
+    }
+    return amount - remaining;
+  }
+
+  // Fin du litige : les versements retenus repartent vers le compte en service (il a pu changer pendant
+  // le litige, après le délai de sécurité s'il est récent), ou attendent qu'il soit ajouté.
+  async releaseHeld(tx: Prisma.TransactionClient, bookingId: string) {
+    const held = await this.heldPayouts(tx, bookingId);
+    const released = {
+      ids: [] as string[],
+      notificationIds: [] as string[],
+      holdUntil: null as Date | null,
+    };
+    if (held.length === 0) return released;
+    const beneficiary = { ownerUserId: held[0].ownerUserId, agencyId: held[0].agencyId };
+    const account = await activeAccount(tx, beneficiary);
+    const now = new Date();
+    if (account) {
+      released.holdUntil = account.usableFrom > now ? account.usableFrom : null;
+      await tx.transfer.updateMany({
+        where: { id: { in: held.map(({ id }) => id) }, status: 'WAITING', waitingFor: 'DISPUTE' },
+        data: {
+          status: 'READY',
+          waitingFor: null,
+          nextAttemptAt: null,
+          payoutAccountId: account.id,
+          network: account.network,
+          phone: account.phone,
+          holdUntil: released.holdUntil,
+        },
+      });
+      released.ids = held.map(({ id }) => id);
+      return released;
+    }
+    await tx.transfer.updateMany({
+      where: { id: { in: held.map(({ id }) => id) }, status: 'WAITING', waitingFor: 'DISPUTE' },
+      data: { waitingFor: 'PAYOUT_ACCOUNT', payoutAccountId: null, network: null, phone: null },
+    });
+    const amount = held.reduce((total, transfer) => total + transfer.amount, 0);
+    if (amount === 0) return released;
+    const booking = await tx.booking.findUniqueOrThrow({
+      where: { id: bookingId },
+      select: { reference: true },
+    });
+    for (const userId of await beneficiaryHolders(tx, beneficiary)) {
+      const notification = await this.notifications.record(
+        {
+          userId,
+          type: 'PAYOUT_ACTION_REQUIRED',
+          title: 'En attente de votre compte de versement',
+          body: `Un versement de ${formatFcfa(amount)} vous attend pour la réservation ${booking.reference}. Ajoutez votre compte de versement Mobile Money pour le recevoir.`,
+          link: payoutsLink(beneficiary),
+        },
+        tx,
+      );
+      released.notificationIds.push(notification.id);
+    }
+    return released;
   }
 
   // Dette du bénéficiaire (décidée lors d'un litige, phase 9), moins ce qui a déjà été retenu.
@@ -208,6 +325,8 @@ export class PayoutsService {
         ...beneficiary,
         kind: 'PAYOUT',
         amount: { gt: 0 },
+        // Un versement retenu par un litige attend la décision, quel que soit le compte.
+        AND: [{ OR: [{ waitingFor: null }, { waitingFor: { not: 'DISPUTE' } }] }],
         OR: [
           { status: { in: ['WAITING', 'ACTION_REQUIRED'] } },
           {

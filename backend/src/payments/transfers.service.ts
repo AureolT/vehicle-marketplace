@@ -35,7 +35,10 @@ export interface NewRefund {
   bookingId: string;
   renterId: string;
   renterPhone: string | null;
-  reason: Extract<TransferReason, 'CANCELLATION' | 'OVERPAYMENT' | 'DEPOSIT_RETURN'>;
+  reason: Extract<
+    TransferReason,
+    'CANCELLATION' | 'OVERPAYMENT' | 'DEPOSIT_RETURN' | 'DISPUTE_REFUND' | 'SET_ASIDE_REFUND'
+  >;
   amount: number;
   // Paiement d'où vient l'argent : le remboursement repart vers le même numéro et le même réseau.
   source: RefundSource;

@@ -41,6 +41,7 @@ enum OtpPurpose {
   PASSWORD_RESET
   AGENCY_OWNERSHIP_TRANSFER
   PAYOUT_ACCOUNT_CHANGE
+  INSPECTION_SIGNATURE
 }
 
 enum OtpChannel {
@@ -87,6 +88,10 @@ model User {
   payoutAccounts        PayoutAccount[]         @relation("PayoutAccountOwner")
   payoutAccountsSet     PayoutAccount[]         @relation("PayoutAccountCreator")
   ledgerEntries         LedgerEntry[]
+  contractsAccepted     Contract[]              @relation("ContractOwnerAcceptor")
+  inspectionsSubmitted  Inspection[]            @relation("InspectionSubmitter")
+  inspectionFiles       InspectionFile[]
+  inspectionRemarks     InspectionRemark[]
 
   @@map("users")
 }
@@ -356,6 +361,15 @@ enum NotificationType {
   PAYOUT_SENT
   PAYOUT_ACTION_REQUIRED
   PAYOUT_ACCOUNT_CHANGED
+  INSPECTION_TO_SIGN
+  INSPECTION_DIFFERENCE
+  RENTAL_STARTED
+  VEHICLE_NOT_PROVIDED
+  RETURN_TO_REVIEW
+  RETURN_RESPONSE_REMINDER
+  RETURN_INSPECTION_REMINDER
+  RETENTION_CONTESTED
+  RENTAL_COMPLETED
 }
 
 model Notification {
@@ -550,6 +564,7 @@ enum BookingCancelReason {
   OWNER_PROBLEM
   VEHICLE_UNAVAILABLE
   BREAKDOWN_OR_ACCIDENT
+  VEHICLE_NOT_PROVIDED
   OTHER
 }
 
@@ -592,6 +607,9 @@ model Booking {
   retainedAmount           Int?                  @map("retained_amount")
   retainedCommissionAmount Int?                  @map("retained_commission_amount")
   paidAt                   DateTime?             @map("paid_at") @db.Timestamptz(3)
+  dailyMileageLimitKm      Int?                  @map("daily_mileage_limit_km")
+  startedAt                DateTime?             @map("started_at") @db.Timestamptz(3)
+  completedAt              DateTime?             @map("completed_at") @db.Timestamptz(3)
   driverId                 String?               @map("driver_id") @db.Uuid
   createdAt                DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -608,6 +626,8 @@ model Booking {
   payments        Payment[]
   transfers       Transfer[]
   ledgerEntries   LedgerEntry[]
+  contract        Contract?
+  inspections     Inspection[]
 
   @@index([renterId, createdAt])
   @@index([vehicleId, startsOn])
@@ -707,6 +727,7 @@ enum TransferReason {
   DEPOSIT_RETURN
   DEPARTURE
   LATE_CANCELLATION
+  DEPOSIT_RETENTION
 }
 
 // WAITING : il manque quelque chose (compte, réseau, délai de sécurité, solde) ; READY : à envoyer ;
@@ -844,4 +865,182 @@ model PaymentWebhookDelivery {
 
   @@unique([provider, deliveryId])
   @@map("payment_webhook_deliveries")
+}
+
+// Contrat figé à la confirmation (ETATS_DES_LIEUX.md, CU-CON-01) : contenu produit par le serveur à partir
+// d'une version du modèle, avec son empreinte SHA-256. Jamais modifié.
+model Contract {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  bookingId         String   @unique @map("booking_id") @db.Uuid
+  templateVersion   Int      @map("template_version") @db.SmallInt
+  content           Json
+  sha256            String   @db.Char(64)
+  ownerAcceptedAt   DateTime @map("owner_accepted_at") @db.Timestamptz(3)
+  ownerAcceptedById String?  @map("owner_accepted_by_id") @db.Uuid
+  renterAcceptedAt  DateTime @map("renter_accepted_at") @db.Timestamptz(3)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  booking         Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  ownerAcceptedBy User?   @relation("ContractOwnerAcceptor", fields: [ownerAcceptedById], references: [id], onDelete: SetNull)
+
+  @@map("contracts")
+}
+
+enum InspectionKind {
+  DEPARTURE
+  RETURN
+}
+
+// DRAFT : saisie du loueur (ou renvoyé après une différence) ; SUBMITTED : envoyé, signé par le loueur ;
+// SIGNED : signé par le locataire ou accepté tacitement ; CONTESTED : retenue contestée (retour).
+enum InspectionStatus {
+  DRAFT
+  SUBMITTED
+  SIGNED
+  CONTESTED
+}
+
+enum FuelLevel {
+  EMPTY
+  QUARTER
+  HALF
+  THREE_QUARTERS
+  FULL
+}
+
+enum Cleanliness {
+  CLEAN
+  NEEDS_CLEANING
+  DIRTY
+}
+
+enum InspectionEquipment {
+  SPARE_WHEEL
+  JACK
+  WARNING_TRIANGLE
+  SAFETY_VEST
+  VEHICLE_PAPERS
+}
+
+enum InspectionAnswerMethod {
+  APP
+  SMS_CODE
+  TACIT
+}
+
+enum RetentionReason {
+  DAMAGE
+  FUEL
+  MILEAGE
+  CLEANING
+  LATE_RETURN
+  OTHER
+}
+
+model Inspection {
+  id               String                  @id @default(uuid(7)) @db.Uuid
+  bookingId        String                  @map("booking_id") @db.Uuid
+  kind             InspectionKind
+  status           InspectionStatus        @default(DRAFT)
+  version          Int                     @default(0)
+  odometerKm       Int?                    @map("odometer_km")
+  fuelLevel        FuelLevel?              @map("fuel_level")
+  cleanliness      Cleanliness?
+  equipment        InspectionEquipment[]   @default([])
+  notes            String?                 @db.VarChar(500)
+  depositAmount    Int                     @map("deposit_amount")
+  retentionAmount  Int                     @default(0) @map("retention_amount")
+  retentionReason  RetentionReason?        @map("retention_reason")
+  retentionComment String?                 @map("retention_comment") @db.VarChar(500)
+  submittedAt      DateTime?               @map("submitted_at") @db.Timestamptz(3)
+  submittedById    String?                 @map("submitted_by_id") @db.Uuid
+  respondBy        DateTime?               @map("respond_by") @db.Timestamptz(3)
+  answeredAt       DateTime?               @map("answered_at") @db.Timestamptz(3)
+  answerMethod     InspectionAnswerMethod? @map("answer_method")
+  renterComment    String?                 @map("renter_comment") @db.VarChar(500)
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking     Booking            @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  submittedBy User?              @relation("InspectionSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+  files       InspectionFile[]
+  damages     InspectionDamage[]
+  remarks     InspectionRemark[]
+
+  @@unique([bookingId, kind])
+  @@index([status, respondBy])
+  @@map("inspections")
+}
+
+model InspectionDamage {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  inspectionId String   @map("inspection_id") @db.Uuid
+  area         String   @db.VarChar(80)
+  description  String   @db.VarChar(300)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  inspection Inspection       @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  files      InspectionFile[]
+
+  @@index([inspectionId])
+  @@map("inspection_damages")
+}
+
+// Les 8 vues obligatoires, puis les photos en plus, les photos de dégâts et le justificatif d'une retenue
+// (image ou PDF). Horodatées par le serveur à la réception (createdAt).
+enum InspectionFileKind {
+  FRONT
+  BACK
+  LEFT
+  RIGHT
+  DASHBOARD
+  INTERIOR_FRONT
+  INTERIOR_BACK
+  TRUNK
+  EXTRA
+  DAMAGE
+  RETENTION_PROOF
+}
+
+model InspectionFile {
+  id           String             @id @default(uuid(7)) @db.Uuid
+  inspectionId String             @map("inspection_id") @db.Uuid
+  kind         InspectionFileKind
+  damageId     String?            @map("damage_id") @db.Uuid
+  contentType  String             @map("content_type") @db.VarChar(100)
+  size         Int
+  sha256       String             @db.Char(64)
+  storageKey   String             @unique @map("storage_key") @db.VarChar(255)
+  uploadedById String?            @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  inspection Inspection        @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  damage     InspectionDamage? @relation(fields: [damageId], references: [id], onDelete: Cascade)
+  uploadedBy User?             @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([inspectionId, kind])
+  @@index([damageId])
+  @@map("inspection_files")
+}
+
+// Différences signalées par le locataire et réouvertures par le loueur : l'historique d'un état des lieux.
+enum InspectionRemarkKind {
+  DIFFERENCE
+  REOPENED
+}
+
+model InspectionRemark {
+  id           String               @id @default(uuid(7)) @db.Uuid
+  inspectionId String               @map("inspection_id") @db.Uuid
+  kind         InspectionRemarkKind
+  version      Int
+  authorId     String?              @map("author_id") @db.Uuid
+  text         String?              @db.VarChar(500)
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  inspection Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  author     User?      @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([inspectionId, createdAt])
+  @@map("inspection_remarks")
 }

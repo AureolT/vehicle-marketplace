@@ -35,6 +35,11 @@ const rawEnvSchema = z.object({
   PAYOUT_MAX_AMOUNT: z.coerce.number().int().min(1000).default(1_000_000),
   PAYOUT_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
   PAYOUT_ACCOUNT_HOLD_HOURS: z.coerce.number().int().min(0).max(168).default(24),
+  // États des lieux (ETATS_DES_LIEUX.md, « Réglages »).
+  INSPECTION_OPENS_DAYS_BEFORE: z.coerce.number().int().min(0).max(7).default(1),
+  VEHICLE_NOT_PROVIDED_AFTER_HOUR: z.coerce.number().int().min(0).max(23).default(12),
+  RETURN_RESPONSE_HOURS: z.coerce.number().int().min(1).max(336).default(48),
+  RETURN_INSPECTION_DEADLINE_HOURS: z.coerce.number().int().min(1).max(336).default(48),
   FEEXPAY_API_URL: z.url({ protocol: /^https$/ }).default('https://sandbox-api.feexpay.me'),
   FEEXPAY_API_KEY: z.string().min(1).optional(),
   FEEXPAY_SHOP_ID: z.string().min(1).optional(),

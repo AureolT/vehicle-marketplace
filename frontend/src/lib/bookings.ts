@@ -51,6 +51,7 @@ export const cancelReasonLabels: Record<NonNullable<RenterCancelReason>, string>
   OWNER_PROBLEM: 'Problème avec le loueur',
   VEHICLE_UNAVAILABLE: 'Véhicule indisponible',
   BREAKDOWN_OR_ACCIDENT: 'Panne ou accident',
+  VEHICLE_NOT_PROVIDED: 'Véhicule non remis',
   OTHER: 'Autre raison',
 };
 

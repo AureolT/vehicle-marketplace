@@ -27,6 +27,7 @@ export const CANCEL_REASON_LABELS: Record<BookingCancelReason, string> = {
   OWNER_PROBLEM: 'problème avec le loueur',
   VEHICLE_UNAVAILABLE: 'véhicule indisponible',
   BREAKDOWN_OR_ACCIDENT: 'panne ou accident',
+  VEHICLE_NOT_PROVIDED: 'véhicule non remis',
   OTHER: 'autre motif',
 };
 

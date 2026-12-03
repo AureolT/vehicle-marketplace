@@ -84,6 +84,7 @@ export const cancellationSchema = z
         'OWNER_PROBLEM',
         'VEHICLE_UNAVAILABLE',
         'BREAKDOWN_OR_ACCIDENT',
+        'VEHICLE_NOT_PROVIDED',
         'OTHER',
       ])
       .nullable(),

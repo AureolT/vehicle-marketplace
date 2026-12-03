@@ -60,7 +60,7 @@ describe('Demande de réservation (e2e)', () => {
     await resetState(app);
     owner = await createUser(app, { roles: ['RENTER', 'OWNER'], firstName: 'Koffi' });
     renter = await verifiedRenter();
-    vehicleId = await publishedVehicle();
+    vehicleId = await publishedVehicle({ dailyMileageLimitKm: 200 });
   });
 
   it('enregistre une demande valide au prix figé et prévient le propriétaire', async () => {
@@ -99,9 +99,15 @@ describe('Demande de réservation (e2e)', () => {
     const stored = await prisma.booking.findUniqueOrThrow({ where: { id: res.body.id } });
     expect(stored).toMatchObject({
       commissionRateBps: 1000,
+      dailyMileageLimitKm: 200,
       ownerUserId: owner.user.id,
       agencyId: null,
     });
+    // Le kilométrage inclus est figé à la demande, comme le prix.
+    await prisma.vehicle.update({ where: { id: vehicleId }, data: { dailyMileageLimitKm: 100 } });
+    expect(
+      (await prisma.booking.findUniqueOrThrow({ where: { id: stored.id } })).dailyMileageLimitKm,
+    ).toBe(200);
     expect(
       await prisma.bookingEvent.count({ where: { bookingId: stored.id, toStatus: 'PENDING' } }),
     ).toBe(1);

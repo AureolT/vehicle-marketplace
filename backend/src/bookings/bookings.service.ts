@@ -70,6 +70,7 @@ const vehicleForRequest = {
   weeklyDiscountPercent: true,
   monthlyDiscountPercent: true,
   depositAmount: true,
+  dailyMileageLimitKm: true,
   driverOption: true,
   driverDailyPrice: true,
   minRentalDays: true,
@@ -267,6 +268,7 @@ export class BookingsService {
       driverAmount: price.driverAmount,
       totalAmount: price.totalAmount,
       depositAmount: price.depositAmount,
+      dailyMileageLimitKm: vehicle.dailyMileageLimitKm,
       commissionRateBps: this.commissionRateBps,
       respondBy: responseDeadline(now, departure),
     } satisfies Omit<Prisma.BookingUncheckedCreateInput, 'reference'>;

@@ -336,6 +336,51 @@ Garanties en base (migration `20261203090000_payments`) :
 - **Conservation** : un paiement, un virement ou une ligne du journal empêche la suppression de la
   réservation, du locataire, du bénéficiaire et du compte de versement.
 
+## Contrats et états des lieux (phase 7)
+
+Règles dans [`ETATS_DES_LIEUX.md`](ETATS_DES_LIEUX.md).
+
+```mermaid
+erDiagram
+    bookings ||--o| contracts : "contrat figé"
+    bookings ||--o{ inspections : "départ, retour"
+    inspections ||--o{ inspection_files : "photos, justificatif"
+    inspections ||--o{ inspection_damages : "dégâts"
+    inspection_damages ||--o{ inspection_files : "photo du dégât"
+    inspections ||--o{ inspection_remarks : "historique"
+```
+
+| Table | Rôle |
+| --- | --- |
+| `contracts` | Contrat d'une réservation confirmée : version du modèle, contenu figé (JSON), empreinte SHA-256, dates des deux acceptations. Jamais modifié. |
+| `inspections` | État des lieux de départ (`DEPARTURE`) ou de retour (`RETURN`) : statut (`DRAFT`, `SUBMITTED`, `SIGNED`, `CONTESTED`), version envoyée, relevés (kilométrage, carburant, propreté, équipements), caution copiée de la réservation, retenue demandée (montant, motif, explication), délai de réponse, réponse du locataire (date, moyen : application, code SMS ou acceptation tacite, commentaire). |
+| `inspection_files` | Photos (8 vues obligatoires, photos en plus, photos de dégâts) et justificatif d'une retenue, dans l'espace privé (`inspections/<réservation>/…`), avec type réel, taille et empreinte ; `created_at` est l'heure de réception par le serveur. |
+| `inspection_damages` | Dégâts constatés : zone, description, et leur photo. |
+| `inspection_remarks` | Différences signalées par le locataire et réouvertures par le loueur, avec la version concernée. |
+
+Sur `bookings` : `daily_mileage_limit_km` (kilométrage inclus par jour, figé à la demande comme le prix),
+`started_at` (état des lieux de départ signé) et `completed_at` (location terminée).
+
+Garanties en base (migration `20261203120000_inspections`) :
+
+- **Un contrat** et **un état des lieux de chaque sorte** par réservation ; empreinte en hexadécimal et
+  contenu objet (`contracts_sha256_check`, `contracts_content_check`).
+- **Retenue bornée** : entre 0 et la caution, avec motif et explication dès qu'elle n'est pas nulle
+  (`inspections_amounts_check`) ; retenue, contestation et acceptation tacite réservées au retour
+  (`inspections_departure_check`).
+- **Statuts cohérents** : un état des lieux envoyé a sa version, son heure d'envoi et ses relevés
+  (`inspections_submitted_check`) ; un retour envoyé a son délai de réponse
+  (`inspections_respond_by_check`) ; signé ou contesté implique une réponse datée
+  (`inspections_answered_check`) ; une contestation vient du compte du locataire, avec son explication
+  (`inspections_contested_check`).
+- **Fichiers** : une seule photo par vue obligatoire et un seul justificatif par état des lieux
+  (`inspection_files_one_per_view`) ; images seulement, sauf le justificatif qui peut être un PDF
+  (`inspection_files_type_check`) ; une photo de dégât est rattachée à son dégât et disparaît avec lui.
+- **Location datée** : en cours ou terminée implique `started_at`, terminée implique `completed_at`
+  (`bookings_started_check`, `bookings_completed_check`).
+- **Retenue versée sans commission** : un versement `DEPOSIT_RETENTION` n'a jamais de commission
+  (`transfers_kind_check`).
+
 ## Règles
 
 - **Identifiants** : UUID v7, générés par l'application (uniques et triés dans le temps).

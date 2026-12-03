@@ -98,10 +98,12 @@ Si un état des lieux a été envoyé, la déclaration n'est plus possible : Rod
 
 ## Critères d'acceptation
 
-- [ ] Le loueur, un gérant, le titulaire ou le chauffeur affecté remplit l'état des lieux de départ d'une réservation confirmée, de la veille du départ au dernier jour ; les autres comptes reçoivent 404.
-- [ ] L'envoi exige les 8 photos et le kilométrage ; les photos sont horodatées par le serveur.
-- [ ] La signature du locataire, dans son compte ou par un code SMS envoyé à son numéro vérifié, passe la réservation En cours et crée le versement au départ, une seule fois.
-- [ ] Une différence signalée renvoie l'état des lieux au loueur avec le commentaire ; rien ne démarre.
-- [ ] Une version modifiée après son ouverture ne peut pas être signée sans être relue (409).
-- [ ] Sans état des lieux envoyé à midi le jour du départ, le locataire peut déclarer le véhicule non remis : réservation annulée par le loueur, remboursement total.
-- [ ] Un état des lieux signé ne peut plus être modifié.
+Vérifiés à la clôture de la phase 7 (tâche 7.8). API : `backend/test/inspections-departure.e2e-spec.ts` et `backend/test/inspections-model.e2e-spec.ts` ; écrans : `frontend/src/components/inspections/inspection-departure.test.tsx` ; parcours : `e2e/tests/inspection.spec.ts`.
+
+- [x] Le loueur, un gérant, le titulaire ou le chauffeur affecté remplit l'état des lieux de départ d'une réservation confirmée, de la veille du départ au dernier jour ; les autres comptes reçoivent 404.
+- [x] L'envoi exige les 8 photos et le kilométrage ; les photos sont horodatées par le serveur.
+- [x] La signature du locataire, dans son compte ou par un code SMS envoyé à son numéro vérifié, passe la réservation En cours et crée le versement au départ, une seule fois.
+- [x] Une différence signalée renvoie l'état des lieux au loueur avec le commentaire ; rien ne démarre.
+- [x] Une version modifiée après son ouverture ne peut pas être signée sans être relue (409).
+- [x] Sans état des lieux envoyé à midi le jour du départ, le locataire peut déclarer le véhicule non remis : réservation annulée par le loueur, remboursement total.
+- [x] Un état des lieux signé ne peut plus être modifié.

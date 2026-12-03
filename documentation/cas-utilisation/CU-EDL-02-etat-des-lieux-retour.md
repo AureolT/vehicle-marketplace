@@ -92,10 +92,12 @@ Exemple : Rodrigue rend le RAV4 le 19 décembre à 9 h 12. Caution : 100 000 FCF
 
 ## Critères d'acceptation
 
-- [ ] Le loueur remplit l'état des lieux de retour d'une réservation en cours, avec les photos du départ en regard ; l'envoi exige les 8 photos et un kilométrage au moins égal à celui du départ.
-- [ ] Une retenue est refusée au-delà de la caution ou sans motif (400).
-- [ ] Le locataire qui accepte termine la réservation : caution moins la retenue remboursée, retenue versée au loueur sans commission, une seule fois.
-- [ ] Le locataire qui conteste reçoit tout de suite la part non contestée ; la retenue reste conservée et un litige est attendu.
-- [ ] Sans réponse en 48 h, l'état des lieux est accepté tacitement, avec un rappel 24 h avant.
-- [ ] Sans état des lieux de retour 48 h après la fin, la réservation est terminée et la caution rendue en totalité.
-- [ ] Une réponse et un délai automatique simultanés ne produisent qu'un résultat.
+Vérifiés à la clôture de la phase 7 (tâche 7.8). API : `backend/test/inspections-return.e2e-spec.ts`, `backend/test/inspections-model.e2e-spec.ts` et `backend/src/inspections/inspection-rules.spec.ts` ; écrans : `frontend/src/components/inspections/inspection-return.test.tsx` ; parcours : `e2e/tests/inspection.spec.ts`.
+
+- [x] Le loueur remplit l'état des lieux de retour d'une réservation en cours, avec les photos du départ en regard ; l'envoi exige les 8 photos et un kilométrage au moins égal à celui du départ.
+- [x] Une retenue est refusée au-delà de la caution ou sans motif (400).
+- [x] Le locataire qui accepte termine la réservation : caution moins la retenue remboursée, retenue versée au loueur sans commission, une seule fois.
+- [x] Le locataire qui conteste reçoit tout de suite la part non contestée ; la retenue reste conservée et un litige est attendu.
+- [x] Sans réponse en 48 h, l'état des lieux est accepté tacitement, avec un rappel 24 h avant.
+- [x] Sans état des lieux de retour 48 h après la fin, la réservation est terminée et la caution rendue en totalité.
+- [x] Une réponse et un délai automatique simultanés ne produisent qu'un résultat.

@@ -106,7 +106,9 @@ d'identité (refus motivé puis validation), annonce d'un propriétaire jusqu'à
 documents, examen), réservation (inscription du locataire depuis la fiche, vérifications, demande,
 acceptation, annulation par le propriétaire, retrait d'une demande), paiement (compte de versement avec
 code SMS, Mobile Money et carte, annulation tardive avec remboursement et versement au loueur, choix du
-réseau pour un remboursement) et contrôles de sécurité. Chaque personne simulée utilise sa propre adresse de connexion
+réseau pour un remboursement), contrat et états des lieux (projet de contrat avant d'accepter, contrat figé
+au paiement et son PDF, état des lieux de départ pris au téléphone avec une différence signalée puis une
+signature par code SMS, retour avec une retenue sur la caution acceptée par le locataire) et contrôles de sécurité. Chaque personne simulée utilise sa propre adresse de connexion
 (`e2e/support/fixtures.ts`) : les limites par connexion restent actives sans être épuisées par la série.
 
 `pnpm test:e2e` et `pnpm test:browser` vident tous deux la base de test : n'en lancez jamais deux en même
@@ -135,9 +137,11 @@ et [`project-management/MASTER_CHECKLIST.md`](project-management/MASTER_CHECKLIS
 
 ## Statut
 
-Phases 0 à 6 terminées : comptes et agences, vérification d'identité, annonces de véhicules,
+Phases 0 à 7 terminées : comptes et agences, vérification d'identité, annonces de véhicules,
 calendrier et recherche publique, réservations (demande, réponse, annulation, expiration, chauffeurs
-d'agence), paiements avec FeexPay (Mobile Money et carte, remboursements, versements aux loueurs). En
-local, `PAYMENT_PROVIDER=development` simule FeexPay : un numéro qui finit par `00` est accepté, et la
-carte passe par une page de test. Prochaine étape : contrats et états des lieux (phase 7). Détail dans la
+d'agence), paiements avec FeexPay (Mobile Money et carte, remboursements, versements aux loueurs), contrats figés au
+paiement et états des lieux de départ et de retour (photos, signature dans l'application ou par code SMS,
+retenue sur la caution, acceptation tacite et clôture automatique). En local, `PAYMENT_PROVIDER=development`
+simule FeexPay : un numéro qui finit par `00` est accepté, et la carte passe par une page de test. Prochaine
+étape : avis et notifications (phase 8). Détail dans la
 [`ROADMAP`](project-management/ROADMAP.md).

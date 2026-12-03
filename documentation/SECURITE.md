@@ -20,6 +20,7 @@ la mise en ligne. Les règles détaillées sont dans [`AUTHENTIFICATION.md`](AUT
 | Secrets et configuration | ✅ | — |
 | Réservations (phase 5) | ✅ | — |
 | Paiements et versements (phase 6) | ✅ | Plaque et numéros donnés seulement après le paiement |
+| Contrats et états des lieux (phase 7) | ✅ | — |
 | Dépendances | ✅ | `pnpm audit --prod` : aucune faille connue (revue du 2 décembre 2026) |
 | Avant la mise en ligne | 🔜 | Voir la dernière section |
 
@@ -101,7 +102,7 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
 - Format d'erreur commun ; une erreur inattendue renvoie « Une erreur interne est survenue. » sans détail.
 - Journal d'audit des actions sensibles (inscription, connexions, mots de passe, rôles, agences, codes, dossiers de vérification et consultation des pièces,
   réponses, annulations et expirations des réservations, affectation des chauffeurs, paiements, virements et
-  comptes de versement),
+  comptes de versement, envoi, signature, contestation et clôture des états des lieux),
   sans mot de passe ni code. Numéros et adresses masqués dans les journaux des fournisseurs « console ».
 
 ## Fichiers, vérifications et annonces (phases 2 à 4)
@@ -167,6 +168,27 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
 - Seuls les codes passent par SMS ; paiements, remboursements et versements préviennent dans l'application et
   par e-mail (testé, y compris dans le parcours du navigateur).
 
+## Contrats et états des lieux (phase 7)
+
+- **Contrat figé** : écrit une seule fois, dans la transaction du paiement qui confirme la réservation, avec
+  son empreinte SHA-256 ; à chaque lecture, un contenu qui ne correspond plus à son empreinte est refusé et
+  journalisé (testé). Les changements d'annonce, de compte ou de modèle ne le touchent pas (testé).
+- **Accès** : contrat, PDF et états des lieux réservés aux parties de la réservation (404 pour les autres) ;
+  le chauffeur affecté voit le contrat sans aucun montant ; seul le locataire signe ou conteste, seuls le
+  loueur, l'agence et le chauffeur affecté remplissent (testé).
+- **Photos et justificatifs** : type reconnu au contenu du fichier (photo, ou PDF pour le seul justificatif
+  d'une retenue), stockage privé, liens de lecture signés valables 5 minutes, horodatage par le serveur à la
+  réception ; 120 envois par heure et par compte au plus.
+- **Signature par code** : le code part par SMS au **numéro vérifié du locataire**, jamais à un numéro saisi
+  par le loueur, avec les limites communes des codes ; le numéro reste masqué à l'écran.
+- **Pas de signature sur une version non relue** : chaque réponse porte la version lue (409 sinon) ; un état
+  des lieux signé n'est plus modifiable (testé).
+- **Caution** : la retenue ne dépasse jamais la caution (contrôle de l'API et contrainte en base), versée au
+  loueur sans commission, gardée par Dohoun si elle est contestée. Réponse du locataire, acceptation tacite et
+  clôture automatique passent sous verrou de la réservation, avec des changements d'état conditionnels et une
+  clé unique par virement : un seul règlement même quand ils arrivent ensemble (testé).
+- Seuls les codes de signature passent par SMS ; le reste prévient dans l'application et par e-mail.
+
 ## Secrets et configuration
 
 - Configuration validée au démarrage (Zod) ; `.env` jamais versionné, seuls les `.env.example` le sont.
@@ -191,3 +213,5 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
 - Paiements : adresse IP fixe du serveur déclarée à FeexPay (virements), clés de production et secret du
   webhook dans le coffre de secrets, alerte de l'opératrice sur les virements en attente de solde ou « À
   corriger » (écran en phase 9), cadre BCEAO / UEMOA pour la conservation des fonds.
+- États des lieux : durée de conservation des photos et des contrats à fixer avec la revue des données
+  personnelles ; arbitrage des retenues contestées (litiges, phase 9).

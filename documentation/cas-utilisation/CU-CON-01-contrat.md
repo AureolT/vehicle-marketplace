@@ -70,9 +70,11 @@ Exemple : Rodrigue demande le Toyota RAV4 de « Cotonou Auto Location » du 12 a
 
 ## Critères d'acceptation
 
-- [ ] Le paiement qui confirme une réservation produit, juste après la confirmation, un contrat avec la version du modèle, les parties, le véhicule, la période, le prix, la caution, les conditions et les deux acceptations datées.
-- [ ] Le loueur voit le projet de contrat avant d'accepter et le locataire avant de payer ; les deux écrans disent que l'action vaut acceptation.
-- [ ] Le contrat figé ne change pas quand l'annonce, le compte ou le modèle changent ; son empreinte SHA-256 correspond à son contenu.
-- [ ] Le PDF reprend le contrat figé et ne se télécharge que par les parties (404 pour les autres).
-- [ ] Le chauffeur affecté voit le contrat sans aucun montant.
-- [ ] L'e-mail de confirmation contient le lien vers le contrat.
+Vérifiés à la clôture de la phase 7 (tâche 7.8). API : `backend/test/contracts.e2e-spec.ts` et `backend/test/inspections-model.e2e-spec.ts` ; écrans : `frontend/src/components/bookings/contract.test.tsx` ; parcours : `e2e/tests/inspection.spec.ts`.
+
+- [x] Le paiement qui confirme une réservation produit, juste après la confirmation, un contrat avec la version du modèle, les parties, le véhicule, la période, le prix, la caution, les conditions et les deux acceptations datées.
+- [x] Le loueur voit le projet de contrat avant d'accepter et le locataire avant de payer ; les deux écrans disent que l'action vaut acceptation.
+- [x] Le contrat figé ne change pas quand l'annonce, le compte ou le modèle changent ; son empreinte SHA-256 correspond à son contenu.
+- [x] Le PDF reprend le contrat figé et ne se télécharge que par les parties (404 pour les autres).
+- [x] Le chauffeur affecté voit le contrat sans aucun montant.
+- [x] L'e-mail de confirmation contient le lien vers le contrat.

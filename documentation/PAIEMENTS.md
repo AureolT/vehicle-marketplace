@@ -186,16 +186,15 @@ Dans la configuration du serveur, vérifiés au démarrage comme les autres vari
 | `PAYOUT_ACCOUNT_HOLD_HOURS` | 24 | Attente des versements après un changement de compte |
 | `BOOKING_COMMISSION_RATE_BPS` | 1000 | Commission (existe depuis la phase 5, figée sur chaque réservation) |
 
-## Ce qui dépend de la phase 7
+## Branchement avec la phase 7
 
-- Le **versement au départ** part quand l'état des lieux de départ est signé des deux côtés : la phase 6
-  fournit le versement (`PayoutsService.departurePayout`, à appeler dans la transaction qui passe la
-  réservation en cours), la phase 7 le déclenche.
-- La **restitution de la caution** part après l'état des lieux de retour, moins une retenue acceptée,
-  versée au bénéficiaire sans commission (raison `DEPOSIT_RETENTION`) : voir
+- Le **versement au départ** part quand le locataire signe l'état des lieux de départ :
+  `PayoutsService.departurePayout` est appelé dans la transaction qui passe la réservation en cours.
+- La **restitution de la caution** part quand l'état des lieux de retour est accepté (par le locataire ou
+  tacitement), contesté (part non contestée seulement) ou clos d'office : remboursement `DEPOSIT_RETURN`, et
+  retenue acceptée versée au bénéficiaire sans commission (raison `DEPOSIT_RETENTION`). Voir
   [`ETATS_DES_LIEUX.md`](ETATS_DES_LIEUX.md).
-- Dès la phase 6, les virements réels sont les remboursements d'annulation et le versement de la part retenue
-  sur une annulation tardive.
+- Une retenue contestée reste conservée jusqu'à la décision de l'équipe (litiges, phase 9).
 
 ## À vérifier
 

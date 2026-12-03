@@ -145,6 +145,25 @@ réservation (une réponse et un délai simultanés ne règlent la caution qu'un
 
 Une réponse arrivée après `respondBy` déclenche l'acceptation tacite et reçoit 409.
 
+## Écrans (tâches 7.5 à 7.7)
+
+Les trois espaces ont les mêmes écrans, sous leur réservation : `/compte/reservations/<id>` (locataire),
+`/compte/demandes/<id>` (loueur, titulaire ou gérant d'agence) et `/compte/missions/<id>` (chauffeur affecté).
+
+| Écran | Adresse (sous la réservation) | Contenu |
+| --- | --- | --- |
+| Contrat | `…/contrat` | Projet avant le paiement (« le contrat sera figé au paiement »), puis contrat accepté : parties, location, conditions, acceptations datées, empreinte SHA-256, « Télécharger le PDF ». Le chauffeur le voit sans montant |
+| État des lieux de départ | `…/etat-des-lieux/depart` | Loueur : 8 vues à prendre (l'appareil photo du téléphone s'ouvre), photos en plus, relevés, dégâts avec leur photo, « Signer et envoyer au locataire », puis signature du locataire sur place par code SMS. Locataire : constat, « Je confirme et je signe » ou « Signaler une différence » |
+| État des lieux de retour | `…/etat-des-lieux/retour` | Loueur : mêmes saisies avec la photo du départ en regard de chaque vue, kilomètres parcourus et inclus, retenue (montant, motif, explication, devis en photo ou PDF). Locataire : relevés et photos comparés au départ, caution (« Restitué si vous acceptez »), « J'accepte et je signe » ou « Je conteste la retenue », avant le délai affiché |
+
+- **Sur la réservation** : la carte « Contrat de location » apparaît une fois la réservation payée ; avant,
+  l'acceptation et le paiement rappellent que l'action vaut acceptation, avec « Voir le projet de contrat ». La
+  carte « État des lieux » montre l'avancement du départ puis du retour, avec l'action attendue (« Faire l'état
+  des lieux », « Vérifier et signer », « Examiner »). Le locataire y déclare aussi le véhicule non remis.
+- **Photos** : réduites dans le navigateur avant l'envoi ; un PDF n'est accepté que pour le justificatif
+  d'une retenue. Chaque photo affiche l'heure de réception par le serveur.
+- Parcours rejoué dans le navigateur : `e2e/tests/inspection.spec.ts`.
+
 ## États des lieux
 
 **Photos obligatoires** (8) : avant, arrière, côté gauche, côté droit, tableau de bord (compteur et

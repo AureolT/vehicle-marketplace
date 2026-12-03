@@ -146,4 +146,22 @@ export class BookingsController {
   ) {
     return this.bookings.cancel(user, id, body, contextOf(request));
   }
+
+  @Post('mine/:id/not-provided')
+  @HttpCode(HttpStatus.OK)
+  @ApiParam({ name: 'id', description: 'Identifiant de la réservation', format: 'uuid' })
+  @ApiOperation({
+    summary: 'Déclarer le véhicule non remis',
+    description:
+      'Réservée au locataire, sur une réservation payée, à partir de 12 h (heure du Bénin, réglage `VEHICLE_NOT_PROVIDED_AFTER_HOUR`) le jour du départ et jusqu’à la fin de la location, si le loueur n’a envoyé aucun état des lieux de départ. La réservation est annulée par le loueur (motif `VEHICLE_NOT_PROVIDED`) et le locataire remboursé en totalité. 409 sinon.',
+  })
+  @ApiOkResponse({ description: 'Réservation annulée', standardSchema: bookingSchema })
+  @ApiErrorResponses(400, 401, 404, 409)
+  declareNotProvided(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.bookings.declareNotProvided(user, id, contextOf(request));
+  }
 }

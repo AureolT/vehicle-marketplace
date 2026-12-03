@@ -1453,6 +1453,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/mine/{id}/not-provided": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Déclarer le véhicule non remis
+         * @description Réservée au locataire, sur une réservation payée, à partir de 12 h (heure du Bénin, réglage `VEHICLE_NOT_PROVIDED_AFTER_HOUR`) le jour du départ et jusqu’à la fin de la location, si le loueur n’a envoyé aucun état des lieux de départ. La réservation est annulée par le loueur (motif `VEHICLE_NOT_PROVIDED`) et le locataire remboursé en totalité. 409 sinon.
+         */
+        post: operations["BookingsController_declareNotProvided_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bookings/received": {
         parameters: {
             query?: never;
@@ -1893,6 +1913,210 @@ export interface paths {
         get: operations["ContractsController_pdf_v1"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/inspections/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulter un état des lieux
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Le locataire ne le voit qu’une fois envoyé. Photos avec liens de lecture signés (5 minutes), heure de réception, vues obligatoires manquantes, historique des différences et réouvertures, et ce que le compte peut faire maintenant.
+         */
+        get: operations["InspectionsController_state_v1"];
+        /**
+         * Enregistrer les relevés
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période : de la veille du départ à la fin du dernier jour pour le départ (409 `INSPECTION_CLOSED`). Kilométrage, carburant, propreté, équipements présents, remarque ; seuls les champs envoyés changent.
+         */
+        put: operations["InspectionsController_saveReadings_v1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/inspections/{kind}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter une photo
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période : de la veille du départ à la fin du dernier jour pour le départ (409 `INSPECTION_CLOSED`). Type vérifié sur le contenu, 8 Mo maximum (413), horodatée par le serveur. Une vue obligatoire déjà prise est remplacée. 12 photos en plus et 3 par dégât au maximum (409), 120 envois par heure (429).
+         */
+        post: operations["InspectionsController_addFile_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/inspections/{kind}/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer une photo
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période : de la veille du départ à la fin du dernier jour pour le départ (409 `INSPECTION_CLOSED`).
+         */
+        delete: operations["InspectionsController_removeFile_v1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/inspections/{kind}/damages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter un dégât
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période : de la veille du départ à la fin du dernier jour pour le départ (409 `INSPECTION_CLOSED`). Zone et description ; sa photo s’ajoute ensuite (`kind=DAMAGE`). 20 dégâts au maximum.
+         */
+        post: operations["InspectionsController_addDamage_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/inspections/{kind}/damages/{damageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer un dégât et ses photos
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période : de la veille du départ à la fin du dernier jour pour le départ (409 `INSPECTION_CLOSED`).
+         */
+        delete: operations["InspectionsController_removeDamage_v1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/inspections/{kind}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer pour signature
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période : de la veille du départ à la fin du dernier jour pour le départ (409 `INSPECTION_CLOSED`). Vaut la signature du loueur. Exige les 8 vues, le kilométrage, le carburant, la propreté et une photo par dégât (422 `INSPECTION_INCOMPLETE` avec `missing`). La version augmente ; le locataire est prévenu.
+         */
+        post: operations["InspectionsController_submit_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/inspections/{kind}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rouvrir pour corriger
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Un état des lieux envoyé et pas encore signé repasse en saisie ; le locataire est prévenu (409 sinon).
+         */
+        post: operations["InspectionsController_reopen_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/inspections/{kind}/signature-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer un code de signature au locataire
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Pour un locataire qui signe sur le téléphone du loueur : code SMS à 6 chiffres envoyé à son numéro vérifié, valable 10 minutes. 409 si rien n’attend sa signature, ou sans numéro vérifié (`PHONE_NOT_VERIFIED`) ; 429 au-delà des limites des codes.
+         */
+        post: operations["InspectionsController_requestCode_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/inspections/{kind}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signer l’état des lieux
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Le locataire signe depuis son compte ; le loueur peut faire signer avec le code reçu par le locataire (`code`, 400 s’il manque ou est faux). `version` est celle relue (409 `INSPECTION_CHANGED` si elle a changé). Au départ : la location passe En cours et le versement au loueur est créé, une seule fois.
+         */
+        post: operations["InspectionsController_sign_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/inspections/{kind}/difference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signaler une différence
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Réservé au locataire (403 sinon) : commentaire obligatoire ; l’état des lieux revient en saisie et le loueur est prévenu. Rien ne démarre.
+         */
+        post: operations["InspectionsController_reportDifference_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3877,6 +4101,126 @@ export interface components {
             /** Format: date-time */
             at: string | null;
             by?: string | null;
+        };
+        InspectionState: {
+            /** @enum {string} */
+            kind: "DEPARTURE" | "RETURN";
+            /** @enum {string} */
+            party: "RENTER" | "MANAGER" | "DRIVER";
+            bookingStatus: string;
+            /** Format: date-time */
+            opensAt: string;
+            /** Format: date-time */
+            closesAt: string;
+            /** @description Le compte peut remplir ou corriger l’état des lieux maintenant */
+            editable: boolean;
+            /** @description Le locataire peut signer maintenant (ou faire signer avec un code) */
+            signable: boolean;
+            /** @description Numéro masqué qui recevra le code ; null sans numéro vérifié */
+            renterPhone: string | null;
+            /** @description Départ, locataire : à partir de quand le véhicule peut être déclaré non remis */
+            notProvided: {
+                /** Format: date-time */
+                from: string;
+                allowed: boolean;
+            } | null;
+            inspection: components["schemas"]["Inspection"] | null;
+        };
+        Inspection: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "DEPARTURE" | "RETURN";
+            /** @enum {string} */
+            status: "DRAFT" | "SUBMITTED" | "SIGNED" | "CONTESTED";
+            /** @description Augmente à chaque envoi ; le locataire signe une version */
+            version: number;
+            odometerKm: number | null;
+            fuelLevel: components["schemas"]["FuelLevel"] | null;
+            cleanliness: components["schemas"]["Cleanliness"] | null;
+            equipment: components["schemas"]["InspectionEquipment"][];
+            notes: string | null;
+            photos: components["schemas"]["InspectionFile"][];
+            damages: {
+                /** Format: uuid */
+                id: string;
+                area: string;
+                description: string;
+                photos: components["schemas"]["InspectionFile"][];
+            }[];
+            /** @description Vues obligatoires encore sans photo */
+            missing: ("FRONT" | "BACK" | "LEFT" | "RIGHT" | "DASHBOARD" | "INTERIOR_FRONT" | "INTERIOR_BACK" | "TRUNK")[];
+            /** Format: date-time */
+            submittedAt: string | null;
+            submittedBy: string | null;
+            /** Format: date-time */
+            answeredAt: string | null;
+            /** @enum {string|null} */
+            answerMethod: "APP" | "SMS_CODE" | "TACIT" | null;
+            renterComment: string | null;
+            remarks: {
+                /** @enum {string} */
+                kind: "DIFFERENCE" | "REOPENED";
+                version: number;
+                text: string | null;
+                author: string | null;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
+        };
+        /** @enum {string} */
+        FuelLevel: "EMPTY" | "QUARTER" | "HALF" | "THREE_QUARTERS" | "FULL";
+        /** @enum {string} */
+        Cleanliness: "CLEAN" | "NEEDS_CLEANING" | "DIRTY";
+        /** @enum {string} */
+        InspectionEquipment: "SPARE_WHEEL" | "JACK" | "WARNING_TRIANGLE" | "SAFETY_VEST" | "VEHICLE_PAPERS";
+        InspectionFile: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["InspectionFileKind"];
+            contentType: string;
+            /**
+             * Format: uri
+             * @description Lien de lecture signé, valable 5 minutes
+             */
+            url: string;
+            /**
+             * Format: date-time
+             * @description Heure de réception par le serveur
+             */
+            takenAt: string;
+        };
+        /**
+         * @description Vues obligatoires (avant, arrière, côtés gauche et droit, tableau de bord, intérieur avant et arrière, coffre), photo en plus, photo d’un dégât, justificatif d’une retenue (retour)
+         * @enum {string}
+         */
+        InspectionFileKind: "FRONT" | "BACK" | "LEFT" | "RIGHT" | "DASHBOARD" | "INTERIOR_FRONT" | "INTERIOR_BACK" | "TRUNK" | "EXTRA" | "DAMAGE" | "RETENTION_PROOF";
+        InspectionReadings: {
+            odometerKm?: number | null;
+            fuelLevel?: components["schemas"]["FuelLevel"] | null;
+            cleanliness?: components["schemas"]["Cleanliness"] | null;
+            equipment?: components["schemas"]["InspectionEquipment"][];
+            notes?: string | null;
+        };
+        NewInspectionDamage: {
+            area: string;
+            description: string;
+        };
+        InspectionCodeSent: {
+            message: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        SignInspection: {
+            /** @description Version relue par le locataire */
+            version: number;
+            /** @description Code SMS du locataire, quand il signe sur le téléphone du loueur */
+            code?: string;
+            comment?: string;
+        };
+        InspectionDifference: {
+            version: number;
+            comment: string;
         };
         /**
          * @example {
@@ -8210,6 +8554,65 @@ export interface operations {
             };
         };
     };
+    BookingsController_declareNotProvided_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Réservation annulée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     ReceivedBookingsController_list_v1: {
         parameters: {
             query?: {
@@ -9643,6 +10046,829 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InspectionsController_state_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+                /** @description État des lieux de départ ou de retour */
+                kind: "departure" | "return";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État des lieux */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionState"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InspectionsController_saveReadings_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+                /** @description État des lieux de départ ou de retour */
+                kind: "departure" | "return";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionReadings"];
+            };
+        };
+        responses: {
+            /** @description État des lieux */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionState"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InspectionsController_addFile_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+                /** @description État des lieux de départ ou de retour */
+                kind: "departure" | "return";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    kind: components["schemas"]["InspectionFileKind"];
+                    /** Format: uuid */
+                    damageId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description État des lieux */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionState"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Fichier trop volumineux */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InspectionsController_removeFile_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+                /** @description État des lieux de départ ou de retour */
+                kind: "departure" | "return";
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État des lieux */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionState"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InspectionsController_addDamage_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+                /** @description État des lieux de départ ou de retour */
+                kind: "departure" | "return";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewInspectionDamage"];
+            };
+        };
+        responses: {
+            /** @description État des lieux */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionState"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InspectionsController_removeDamage_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+                /** @description État des lieux de départ ou de retour */
+                kind: "departure" | "return";
+                damageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État des lieux */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionState"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InspectionsController_submit_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+                /** @description État des lieux de départ ou de retour */
+                kind: "departure" | "return";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État des lieux envoyé */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionState"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données invalides */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InspectionsController_reopen_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+                /** @description État des lieux de départ ou de retour */
+                kind: "departure" | "return";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État des lieux */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionState"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InspectionsController_requestCode_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+                /** @description État des lieux de départ ou de retour */
+                kind: "departure" | "return";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code envoyé */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionCodeSent"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InspectionsController_sign_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+                /** @description État des lieux de départ ou de retour */
+                kind: "departure" | "return";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInspection"];
+            };
+        };
+        responses: {
+            /** @description État des lieux signé */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionState"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InspectionsController_reportDifference_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+                /** @description État des lieux de départ ou de retour */
+                kind: "departure" | "return";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionDifference"];
+            };
+        };
+        responses: {
+            /** @description État des lieux */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionState"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

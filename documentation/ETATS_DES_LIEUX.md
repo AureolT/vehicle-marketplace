@@ -81,6 +81,36 @@ paiement pour ne jamais la bloquer ; à défaut, à la première consultation, a
 empreinte qui ne correspond plus au contenu enregistré donne une erreur 500 et une alerte dans les journaux.
 Le PDF est produit par `pdfkit` avec les polices standard.
 
+## API de l'état des lieux de départ (tâche 7.3)
+
+Routes sous `/api/v1/bookings/{id}/inspections/{kind}`, `kind` = `departure` (le retour, `return`,
+arrive avec la tâche 7.4) :
+
+| Méthode | Route | Qui | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `` | Parties | État : partie, période d'ouverture, `editable`, `signable`, téléphone masqué du locataire, déclaration « non remis » ; l'état des lieux (photos en liens signés de 5 min, dégâts, remarques, `missing`). Le locataire ne voit rien avant l'envoi |
+| `PUT` | `` | Loueur, chauffeur | Relevés : kilométrage, carburant, propreté, équipements, remarque |
+| `POST` | `/files` | Loueur, chauffeur | Photo (`multipart`, `kind`, `damageId` pour une photo de dégât) ; JPEG, PNG ou WebP, 8 Mo ; une vue reprise remplace la précédente ; heure fixée par le serveur |
+| `DELETE` | `/files/{fileId}` | Loueur, chauffeur | Retire une photo |
+| `POST` | `/damages` | Loueur, chauffeur | Ajoute un dégât déjà présent (zone, description) |
+| `DELETE` | `/damages/{damageId}` | Loueur, chauffeur | Retire un dégât et ses photos |
+| `POST` | `/submit` | Loueur, chauffeur | Envoie (vaut signature du loueur) ; 422 `INSPECTION_INCOMPLETE` avec la liste de ce qui manque |
+| `POST` | `/reopen` | Loueur, chauffeur | Reprend un état des lieux envoyé, pas encore signé |
+| `POST` | `/signature-code` | Loueur, chauffeur | Envoie le code SMS au téléphone vérifié du locataire ; 409 `PHONE_NOT_VERIFIED` sans téléphone vérifié |
+| `POST` | `/sign` | Locataire (`APP`), ou loueur/chauffeur avec `code` (`SMS_CODE`) | Signe la `version` lue ; 409 `INSPECTION_CHANGED` si elle a changé |
+| `POST` | `/difference` | Locataire | Signale une différence (commentaire) : retour en brouillon, loueur et chauffeur prévenus |
+
+« Loueur » = propriétaire, ou titulaire et gérants de l'agence ; « chauffeur » = chauffeur affecté. Les
+autres comptes reçoivent 404, le locataire 403 sur les routes de saisie. Hors de la période (veille du
+départ jusqu'à la fin de la location, réservation `CONFIRMED`), la saisie répond 409 `INSPECTION_CLOSED`.
+Toutes les modifications verrouillent la réservation puis l'état des lieux (`SELECT … FOR UPDATE`) : rien
+ne change entre l'envoi et la signature. La signature passe la réservation en `IN_PROGRESS` (`startedAt`),
+crée le versement de départ (`DEPARTURE`) et prévient les deux parties (`RENTAL_STARTED`).
+
+**Véhicule non remis** : `POST /api/v1/bookings/mine/{id}/not-provided` (locataire), à partir de 12 h le
+jour du départ, si aucun état des lieux de départ n'a été envoyé (même rouvert ensuite). La réservation est
+annulée côté loueur (`VEHICLE_NOT_PROVIDED`) avec remboursement complet ; 409 avant l'heure ou après un envoi.
+
 ## États des lieux
 
 **Photos obligatoires** (8) : avant, arrière, côté gauche, côté droit, tableau de bord (compteur et

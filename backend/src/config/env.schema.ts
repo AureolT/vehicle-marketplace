@@ -48,6 +48,10 @@ const rawEnvSchema = z.object({
   PAYMENT_REMINDER_HOURS: z.coerce.number().int().min(1).max(11).default(3),
   DEPARTURE_REMINDER_HOUR: z.coerce.number().int().min(0).max(23).default(18),
   RETURN_REMINDER_HOUR: z.coerce.number().int().min(0).max(23).default(8),
+  // Litiges (ADMINISTRATION.md, « Réglages »).
+  DISPUTE_WINDOW_DAYS: z.coerce.number().int().min(1).max(60).default(7),
+  DISPUTE_RESPONSE_HOURS: z.coerce.number().int().min(1).max(168).default(48),
+  DISPUTE_DECISION_DAYS: z.coerce.number().int().min(1).max(30).default(5),
   FEEXPAY_API_URL: z.url({ protocol: /^https$/ }).default('https://sandbox-api.feexpay.me'),
   FEEXPAY_API_KEY: z.string().min(1).optional(),
   FEEXPAY_SHOP_ID: z.string().min(1).optional(),
@@ -87,6 +91,10 @@ export const envSchema = rawEnvSchema
   .refine((env) => env.REVIEW_REMINDER_DAYS < env.REVIEW_WINDOW_DAYS, {
     path: ['REVIEW_REMINDER_DAYS'],
     message: 'le rappel d’avis doit partir avant la fin du délai pour écrire',
+  })
+  .refine((env) => env.DISPUTE_RESPONSE_HOURS < env.DISPUTE_DECISION_DAYS * 24, {
+    path: ['DISPUTE_RESPONSE_HOURS'],
+    message: 'la réponse de l’autre partie doit arriver avant la décision visée',
   })
   .superRefine((env, ctx) => {
     if (env.STORAGE_PROVIDER === 'memory' && env.NODE_ENV !== 'test') {

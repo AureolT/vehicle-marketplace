@@ -52,6 +52,7 @@ export const cancelReasonLabels: Record<NonNullable<RenterCancelReason>, string>
   VEHICLE_UNAVAILABLE: 'Véhicule indisponible',
   BREAKDOWN_OR_ACCIDENT: 'Panne ou accident',
   VEHICLE_NOT_PROVIDED: 'Véhicule non remis',
+  RENTER_NO_SHOW: 'Locataire absent au départ',
   OTHER: 'Autre raison',
 };
 

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { drivesForAnAgency, receivesBookings } from '@/lib/bookings';
+import { receivesPayouts } from '@/lib/payments';
 import { useCurrentUser } from '@/lib/current-user';
 import { cx } from '@/lib/cx';
 
@@ -46,6 +47,15 @@ export function AccountNav() {
             href: '/compte/vehicules',
             label: 'Mes véhicules',
             active: pathname.startsWith('/compte/vehicules'),
+          },
+        ]
+      : []),
+    ...(receivesPayouts(user.roles, agencies)
+      ? [
+          {
+            href: '/compte/versements',
+            label: 'Versements',
+            active: pathname.startsWith('/compte/versements'),
           },
         ]
       : []),

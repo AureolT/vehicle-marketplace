@@ -56,3 +56,11 @@ export function cardFeeRange({ min, max }: { min: number; max: number }): string
     (bps / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
   return min === max ? `${percent(min)} %` : `${percent(min)} à ${percent(max)} %`;
 }
+
+// Les versements sont visibles par le propriétaire particulier et par le titulaire d'une agence, jamais
+// par les gérants ni les chauffeurs.
+export const heldAgencies = <T extends { myRoles: string[] }>(agencies: T[]) =>
+  agencies.filter((agency) => agency.myRoles.includes('OWNER'));
+
+export const receivesPayouts = (roles: string[], agencies: { myRoles: string[] }[]) =>
+  roles.includes('OWNER') || heldAgencies(agencies).length > 0;

@@ -1645,6 +1645,220 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/mine/{id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Voir comment payer ma réservation
+         * @description Réservée au locataire (404 sinon). Montants par moyen de paiement (Mobile Money : frais ajoutés seulement s’ils sont à la charge du locataire ; carte : FeexPay ajoute ses frais sur sa page), date limite, numéro vérifié proposé par défaut et dernière tentative. `payable` est faux si la réservation n’attend pas de paiement, si le délai est passé ou si une tentative est en cours.
+         */
+        get: operations["PaymentsController_options_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/mine/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Payer ma réservation
+         * @description Réservée au locataire (404 sinon). Lance le paiement du prix et de la caution : Mobile Money (le locataire valide sur son téléphone) ou carte (`paymentUrl` : page de paiement de FeexPay). La tentative est en attente (`PENDING`) jusqu’à la réponse de l’agrégateur ; suivre son état avec la route suivante. Une tentative déjà en cours est rendue telle quelle.
+         *
+         *     409 : réservation déjà payée ou qui n’attend pas de paiement (`PAYMENT_NOT_PAYABLE`), délai de paiement passé (`PAYMENT_DEADLINE_PASSED`).
+         *
+         *     422 : carte non activée, ou montant au-dessus du plafond Mobile Money (`PAYMENT_METHOD_UNAVAILABLE`).
+         *
+         *     400 : numéro refusé par l’opérateur (`PAYMENT_PHONE_REFUSED`). 503 : agrégateur indisponible (`PAYMENT_PROVIDER_UNAVAILABLE`).
+         */
+        post: operations["PaymentsController_start_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/mine/{id}/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suivre un paiement
+         * @description Réservée au locataire (404 sinon). Tant que la tentative est en attente, l’état est redemandé à l’agrégateur (au plus toutes les 5 secondes) : à interroger toutes les quelques secondes depuis la page d’attente.
+         */
+        get: operations["PaymentsController_findOne_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/mine/{id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suivre mes remboursements
+         * @description Réservée au locataire (404 sinon). Virements de remboursement de la réservation (annulation, paiement en trop), avec leur état.
+         */
+        get: operations["RefundsController_list_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/mine/{id}/refunds/network": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choisir le réseau de mon remboursement
+         * @description Réservée au locataire (404 sinon). Pour un paiement par carte, ou un remboursement refusé par l’opérateur : le remboursement repart vers le numéro vérifié du compte, sur le réseau choisi. 409 si le numéro du compte n’est pas vérifié (`PHONE_NOT_VERIFIED`) ou si aucun remboursement n’attend de réseau (`REFUND_NOTHING_TO_FIX`).
+         */
+        post: operations["RefundsController_chooseNetwork_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister mes versements
+         * @description Réservé au propriétaire particulier ou, avec `agencyId`, au titulaire de l’agence : 403 pour un gérant ou un chauffeur, 404 pour qui n’est pas membre. Versements (départ confirmé, annulation tardive), du plus récent au plus ancien, avec le détail de la commission, de la retenue et des frais, et les totaux.
+         */
+        get: operations["PayoutsController_list_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payouts/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Voir mon compte de versement
+         * @description Réservé au propriétaire particulier ou, avec `agencyId`, au titulaire de l’agence : 403 pour un gérant ou un chauffeur, 404 pour qui n’est pas membre. Compte Mobile Money en service (numéro masqué), délai de sécurité et numéro qui recevra le code SMS.
+         */
+        get: operations["PayoutsController_account_v1"];
+        /**
+         * Enregistrer mon compte de versement
+         * @description Réservé au propriétaire particulier ou, avec `agencyId`, au titulaire de l’agence : 403 pour un gérant ou un chauffeur, 404 pour qui n’est pas membre. Mobile Money seulement. Exige le code SMS (400 s’il est erroné ou expiré : l’ancien compte reste en place). Un premier compte sert tout de suite ; après un changement, les versements attendent le délai de sécurité (24 h par défaut). Les versements en attente ou à corriger repartent vers ce compte. Le titulaire est prévenu dans l’application et par e-mail.
+         */
+        put: operations["PayoutsController_save_v1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payouts/account/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recevoir un code pour changer de compte de versement
+         * @description Réservé au propriétaire particulier ou, avec `agencyId`, au titulaire de l’agence : 403 pour un gérant ou un chauffeur, 404 pour qui n’est pas membre. Le code est envoyé par SMS sur le numéro vérifié du compte Dohoun (403 `PHONE_NOT_VERIFIED` sinon), jamais sur le numéro saisi. 429 si les codes sont demandés trop souvent.
+         */
+        post: operations["PayoutsController_requestCode_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/webhooks/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recevoir un message de l’agrégateur de paiement
+         * @description Appelée par FeexPay quand un paiement ou un virement arrive à son état final. La signature HMAC est vérifiée sur le corps brut (401 sinon) et chaque envoi n’est traité qu’une fois. Le message ne fait que déclencher une vérification : l’état est toujours redemandé à l’agrégateur.
+         */
+        post: operations["PaymentWebhooksController_receive_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/dev/checkout/{reference}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page de paiement par carte simulée
+         * @description Uniquement avec le fournisseur de paiement « development » (404 sinon) : remplace la page de FeexPay en local.
+         */
+        get: operations["DevCheckoutController_page_v1"];
+        put?: never;
+        /**
+         * Choisir le résultat d’un paiement par carte simulé
+         * @description Uniquement avec le fournisseur « development » : enregistre le résultat choisi puis renvoie vers le site, comme FeexPay.
+         */
+        post: operations["DevCheckoutController_decide_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -3068,6 +3282,11 @@ export interface components {
              * @description Date limite de paiement, après l’accord
              */
             payBy: string | null;
+            /**
+             * Format: date-time
+             * @description Date du paiement qui a confirmé la réservation
+             */
+            paidAt: string | null;
             /** @enum {string|null} */
             declineReason: "VEHICLE_UNAVAILABLE" | "RENTER_PROFILE" | "OTHER" | null;
             /** @description Commentaire du propriétaire ; jamais montré pour RENTER_PROFILE */
@@ -3337,6 +3556,195 @@ export interface components {
                  */
                 phone: string | null;
             };
+        };
+        PaymentOptions: {
+            /** @description true si un paiement peut être lancé maintenant */
+            payable: boolean;
+            /** @description Pourquoi le paiement est impossible */
+            problem: string | null;
+            /** @example ACCEPTED */
+            bookingStatus: string;
+            /** Format: date-time */
+            payBy: string | null;
+            rentalAmount: number;
+            depositAmount: number;
+            mobileMoney: {
+                available: boolean;
+                /** @description Montant à payer par Mobile Money */
+                amount: number;
+                /** @description Frais ajoutés au locataire (0 si la plateforme les paie) */
+                feeAmount: number;
+                /** @description Plafond d’un paiement Mobile Money */
+                maxAmount: number;
+            };
+            card: {
+                available: boolean;
+                /** @description Montant demandé ; FeexPay y ajoute ses frais de carte */
+                amount: number;
+                feeRateBps: {
+                    /** @example 350 */
+                    min: number;
+                    /** @example 390 */
+                    max: number;
+                };
+            };
+            /** @description Numéro vérifié du compte */
+            defaultPhone: string | null;
+            /** @description Dernière tentative de paiement */
+            current: components["schemas"]["Payment"] | null;
+        };
+        Payment: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "MOBILE_MONEY" | "CARD";
+            network: components["schemas"]["MobileNetwork"] | null;
+            /**
+             * @description Numéro masqué
+             * @example +229 01 97 •• •• 00
+             */
+            phone: string | null;
+            /**
+             * @description PENDING : en attente de confirmation ; SUCCEEDED : reçu ; FAILED : n’a pas abouti
+             * @enum {string}
+             */
+            status: "PENDING" | "SUCCEEDED" | "FAILED";
+            /** @description Montant demandé, en FCFA */
+            amount: number;
+            /** @description Frais Mobile Money à la charge du locataire (0 sinon) */
+            feeAmount: number;
+            /** @description Pourquoi le paiement n’a pas abouti, en clair ; null sinon */
+            failure: string | null;
+            /** @description Carte : page de paiement de l’agrégateur, tant que le paiement est en attente */
+            paymentUrl: string | null;
+            /**
+             * @description CONFIRMED : ce paiement a confirmé la réservation ; REFUNDED : arrivé trop tard ou en double, il est remboursé
+             * @enum {string|null}
+             */
+            outcome: "CONFIRMED" | "REFUNDED" | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            completedAt: string | null;
+        };
+        /**
+         * @description MTN : MTN Mobile Money ; MOOV : Moov Money ; CELTIIS : Celtiis Cash
+         * @enum {string}
+         */
+        MobileNetwork: "MTN" | "MOOV" | "CELTIIS";
+        RefundList: components["schemas"]["Refund"][];
+        Refund: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description CANCELLATION : annulation ; OVERPAYMENT : paiement arrivé trop tard ou en double ; DEPOSIT_RETURN : caution
+             * @enum {string}
+             */
+            reason: "CANCELLATION" | "OVERPAYMENT" | "DEPOSIT_RETURN";
+            /**
+             * @description WAITING : attend le choix du réseau ; READY : à envoyer ; SENT : envoyé, en attente de confirmation ; SUCCEEDED : reçu ; ACTION_REQUIRED : refusé, choisir un réseau
+             * @enum {string}
+             */
+            status: "WAITING" | "READY" | "SENT" | "SUCCEEDED" | "ACTION_REQUIRED";
+            /** @description Montant rendu, en FCFA (frais payés par la plateforme) */
+            amount: number;
+            /** @description Numéro du virement quand le montant est découpé */
+            part: number;
+            network: components["schemas"]["MobileNetwork"] | null;
+            /** @description Numéro masqué */
+            phone: string | null;
+            /** @description RENTER_NETWORK : le locataire doit choisir le réseau ; sinon attente interne */
+            waitingFor: string | null;
+            /** @description Pourquoi le virement a été refusé */
+            failure: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            completedAt: string | null;
+        };
+        PayoutList: {
+            summary: {
+                /** @description Total versé */
+                paidAmount: number;
+                /** @description Total à venir */
+                pendingAmount: number;
+                /** @description Dette restant à retenir */
+                debtAmount: number;
+            };
+            payouts: components["schemas"]["Payout"][];
+        };
+        Payout: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            bookingId: string;
+            /** @example DH-7K3M9QX2 */
+            bookingReference: string;
+            /** @example Toyota RAV4 */
+            vehicle: string;
+            /**
+             * @description DEPARTURE : départ confirmé ; LATE_CANCELLATION : annulation tardive du locataire
+             * @enum {string}
+             */
+            reason: "DEPARTURE" | "LATE_CANCELLATION";
+            /**
+             * @description WAITING : en attente du compte de versement ; READY : à envoyer ; SENT : envoyé ; SUCCEEDED : versé ; ACTION_REQUIRED : refusé, compte à corriger
+             * @enum {string}
+             */
+            status: "WAITING" | "READY" | "SENT" | "SUCCEEDED" | "ACTION_REQUIRED";
+            /** @description Montant versé, en FCFA */
+            amount: number;
+            /** @description Montant de départ (prix ou part retenue) */
+            grossAmount: number;
+            commissionAmount: number;
+            /** @description Dette retenue */
+            withheldAmount: number;
+            /** @description Frais du virement déduits (0 si la plateforme les paie) */
+            feeAmount: number;
+            part: number;
+            network: components["schemas"]["MobileNetwork"] | null;
+            phone: string | null;
+            /**
+             * Format: date-time
+             * @description Délai de sécurité après un changement de compte
+             */
+            holdUntil: string | null;
+            waitingFor: string | null;
+            failure: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            completedAt: string | null;
+        };
+        PayoutAccountState: {
+            account: components["schemas"]["PayoutAccount"] | null;
+            /** @description Délai de sécurité après un changement de compte, en heures */
+            holdHours: number;
+            /** @description Numéro masqué qui recevra le code SMS */
+            codePhone: string | null;
+        };
+        PayoutAccount: {
+            network: components["schemas"]["MobileNetwork"];
+            /**
+             * @description Numéro masqué
+             * @example +229 01 97 •• •• 00
+             */
+            phone: string;
+            holderName: string;
+            /**
+             * Format: date-time
+             * @description Les versements partent vers ce compte à partir de cette date
+             */
+            usableFrom: string;
+            /** @description true pendant le délai de sécurité qui suit un changement */
+            pending: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PayoutAccountCodeSent: {
+            message: string;
+            /** Format: date-time */
+            expiresAt: string;
         };
         /**
          * @example {
@@ -8285,6 +8693,694 @@ export interface operations {
             };
             /** @description Authentification requise */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    PaymentsController_options_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Moyens de paiement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOptions"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    PaymentsController_start_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    method: "MOBILE_MONEY";
+                    network: components["schemas"]["MobileNetwork"];
+                    /**
+                     * @description Numéro Mobile Money qui paie
+                     * @example +2290197000000
+                     */
+                    phone: string;
+                } | {
+                    /** @enum {string} */
+                    method: "CARD";
+                };
+            };
+        };
+        responses: {
+            /** @description Tentative de paiement */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Données invalides */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    PaymentsController_findOne_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+                /** @description Identifiant de la tentative */
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tentative de paiement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    RefundsController_list_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Remboursements */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundList"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    RefundsController_chooseNetwork_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Réseau du numéro vérifié du compte */
+                    network: components["schemas"]["MobileNetwork"];
+                };
+            };
+        };
+        responses: {
+            /** @description Remboursements */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundList"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    PayoutsController_list_v1: {
+        parameters: {
+            query?: {
+                /** @description Agence dont on est titulaire ; absent : mes versements de propriétaire */
+                agencyId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versements */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutList"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    PayoutsController_account_v1: {
+        parameters: {
+            query?: {
+                /** @description Agence dont on est titulaire ; absent : mes versements de propriétaire */
+                agencyId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Compte de versement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutAccountState"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    PayoutsController_save_v1: {
+        parameters: {
+            query?: {
+                /** @description Agence dont on est titulaire ; absent : mes versements de propriétaire */
+                agencyId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    network: components["schemas"]["MobileNetwork"];
+                    /**
+                     * @description Numéro Mobile Money qui recevra les versements
+                     * @example +2290197000000
+                     */
+                    phone: string;
+                    /**
+                     * @description Nom du titulaire du compte Mobile Money
+                     * @example Cotonou Auto Location
+                     */
+                    holderName: string;
+                    /** @description Code reçu par SMS sur le numéro vérifié du compte Dohoun */
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Compte enregistré */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutAccount"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    PayoutsController_requestCode_v1: {
+        parameters: {
+            query?: {
+                /** @description Agence dont on est titulaire ; absent : mes versements de propriétaire */
+                agencyId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code envoyé */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutAccountCodeSent"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    PaymentWebhooksController_receive_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Agrégateur */
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Message reçu */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    DevCheckoutController_page_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Référence du paiement simulé */
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page HTML */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    DevCheckoutController_decide_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Référence du paiement simulé */
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    result: "SUCCEEDED" | "FAILED";
+                };
+            };
+        };
+        responses: {
+            /** @description Retour vers le site avec `ref` et `status` */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requête invalide */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -26,7 +26,15 @@ export function EmailPreferences() {
     );
   }, []);
 
+  // La case change tout de suite ; elle revient en arrière si l'enregistrement échoue.
   async function toggle(preference: Preference, enabled: boolean) {
+    const update = (value: boolean) =>
+      setFamilies((current) =>
+        (current ?? []).map((family) =>
+          family.family === preference.family ? { ...family, enabled: value } : family,
+        ),
+      );
+    update(enabled);
     setSaving(preference.family);
     setError(null);
     const result = await call(
@@ -37,6 +45,7 @@ export function EmailPreferences() {
     );
     setSaving(null);
     if (!result.ok) {
+      update(!enabled);
       setError(apiMessage(result.error));
       return;
     }

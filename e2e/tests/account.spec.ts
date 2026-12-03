@@ -20,6 +20,7 @@ test('inscription par e-mail, puis création d’une agence avec vérification d
   await expect(nav.getByRole('link')).toHaveText([
     'Mon compte',
     'Mes réservations',
+    'Avis',
     'Profil',
     'Notifications',
   ]);

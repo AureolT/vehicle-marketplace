@@ -129,8 +129,10 @@ Réponse du propriétaire ou de l'agence :
   l'étape `response` ou `payment`).
 - Avant d'enregistrer une nouvelle demande, les demandes périmées du locataire sont expirées : elles ne
   comptent plus dans sa limite de 5 ni dans la règle « une demande par véhicule et par dates ».
-- En phase 6, le paiement ne sera accepté que si `payBy` n'est pas dépassé, avec le même changement d'état
-  conditionnel : un paiement et une expiration simultanés ne peuvent pas aboutir tous les deux.
+- En phase 6, un paiement ne peut être lancé qu'avant `payBy` ; lancé avant, il a 15 minutes pour aboutir
+  (l'expiration attend son résultat). Le passage à `CONFIRMED` est un changement d'état conditionnel comme
+  l'expiration : les deux ne peuvent pas aboutir, et un paiement arrivé trop tard est remboursé
+  ([CU-PAI-01](cas-utilisation/CU-PAI-01-paiement-reservation.md)).
 
 ## Annulation
 

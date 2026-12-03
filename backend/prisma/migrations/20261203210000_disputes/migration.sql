@@ -209,6 +209,22 @@ ALTER TABLE "dispute_messages"
 ALTER TABLE "dispute_files"
   ADD CONSTRAINT "dispute_files_size_check" CHECK ("size" > 0);
 
+-- Raisons de virement ajoutées : remboursement décidé lors d'un litige ou d'un paiement mis de côté,
+-- versement au loueur pour un locataire absent.
+ALTER TABLE "transfers" DROP CONSTRAINT "transfers_kind_check";
+ALTER TABLE "transfers"
+  ADD CONSTRAINT "transfers_kind_check" CHECK (
+    ("kind" = 'REFUND'
+      AND "reason"::text IN ('CANCELLATION', 'OVERPAYMENT', 'DEPOSIT_RETURN', 'DISPUTE_REFUND', 'SET_ASIDE_REFUND')
+      AND "renter_id" IS NOT NULL AND "owner_user_id" IS NULL AND "agency_id" IS NULL
+      AND "fees_paid_by" = 'PLATFORM' AND "commission_amount" = 0 AND "withheld_amount" = 0)
+    OR ("kind" = 'PAYOUT'
+      AND "reason"::text IN ('DEPARTURE', 'LATE_CANCELLATION', 'DEPOSIT_RETENTION', 'DISPUTE_PAYOUT')
+      AND "renter_id" IS NULL AND num_nonnulls("owner_user_id", "agency_id") = 1
+      AND "fees_paid_by" IN ('PLATFORM', 'BENEFICIARY')
+      AND ("reason"::text <> 'DEPOSIT_RETENTION' OR "commission_amount" = 0))
+  );
+
 -- Un paiement mis de côté garde le montant et la devise reçus, et ne confirme jamais la réservation.
 ALTER TABLE "payments"
   ADD CONSTRAINT "payments_set_aside_check" CHECK (

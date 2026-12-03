@@ -1,16 +1,17 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-12-01 (tâche 5.7 — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-12-03 (tâche 7.8 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
 
-> **Où en est-on ?** La **phase 0 est terminée** et publiée en version
-> [v0.0.1](https://github.com/AureolT/vehicle-marketplace/releases/tag/v0.0.1) sur `main`.
-> Le socle technique est en place (infrastructure, API, application web, intégration continue)
-> et la marque **Dohoun** a son identité et son design system.
-> Aucune fonctionnalité métier n'est encore développée : comptes, véhicules et réservations
-> commencent en phase 1. Le back-office d'administration est prévu en phase 9.
+> **Où en est-on ?** Les **phases 0 à 7 sont terminées** sur `develop` : comptes et agences, vérification
+> d'identité, annonces, calendrier et recherche, réservations, paiements avec FeexPay (Mobile Money et carte,
+> remboursements, versements), contrats et états des lieux de départ et de retour avec la caution.
+> Seule la phase 0 est publiée sur `main`, en version
+> [v0.0.1](https://github.com/AureolT/vehicle-marketplace/releases/tag/v0.0.1) ; les versions v0.1.0 à v0.7.0
+> attendent l'accord pour `main`. Prochaine étape : avis et notifications (phase 8), puis l'administration et
+> les litiges (phase 9).
 
 ## Infrastructure — tâche 0.3
 
@@ -223,7 +224,7 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   miniatures dans les listes et une seule grande photo sur la fiche ; documentation relue.
 - **Phase 4 terminée sur `develop`.** À venir : versions v0.1.0 à v0.4.0, en attente de l’accord pour `main`.
 
-### Phase 5 — Réservations (en cours)
+### Phase 5 — Réservations
 
 - **5.0 — Cas d'utilisation** ✅ : demande de réservation, réponse du propriétaire ou de l'agence, annulation
   et expiration, avec leurs erreurs et 33 critères d'acceptation qui serviront de tests
@@ -267,6 +268,70 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   automatiquement à sa réservation, dates et message conservés. « Mes réservations » montre chaque demande avec
   son statut et le temps restant ; le détail explique un refus ou une annulation ; l’annulation affiche ce qui
   sera rendu avant de confirmer. 18 tests d’écran, parcours dans le navigateur mis à jour.
+- **5.8 — Écrans du propriétaire, de l’agence et du chauffeur** ✅ : « Demandes reçues » avec onglets (à traiter,
+  paiement attendu, payées, toutes) et l’échéance de chacune ; détail avec le profil vérifié du locataire, les
+  dates et le versement prévu ; accepter en un clic, refuser avec un motif, annuler avec ses conséquences,
+  affecter un chauffeur. Le chauffeur voit ses missions, jamais un montant. Les jours réservés apparaissent dans
+  le calendrier du véhicule. 15 tests d’écran.
+- **5.9 — Tests, parcours et clôture** ✅ : parcours de réservation rejoué dans le navigateur (inscription depuis
+  la fiche, vérifications, demande, acceptation, annulation, retrait). Il a révélé et fait corriger deux défauts :
+  l’envoi du code SMS depuis le récapitulatif perdait les dates, et le menu débordait sur téléphone. Critères
+  d’acceptation cochés, revue de sécurité des réservations.
+- **Phase 5 terminée sur `develop`.** À venir : version v0.5.0, en attente de l’accord pour `main`.
+
+### Phase 6 — Paiements
+
+- **6.0 — Cas d’utilisation** ✅ : paiement, remboursement, versement et compte de versement, avec leurs critères
+  d’acceptation ([`PAIEMENTS.md`](../documentation/PAIEMENTS.md)). Agrégateur **FeexPay** (MTN, Moov, Celtiis et
+  carte) ; qui paie les frais, taux, plafonds et délais se règlent sans code.
+- **6.1 — Modèle de données** ✅ : paiements, virements (remboursements et versements), comptes de versement et
+  journal des mouvements ; la base garantit un seul paiement qui confirme une réservation et un seul compte en
+  service par bénéficiaire. 9 tests en base.
+- **6.2 — Agrégateur** ✅ : FeexPay derrière une interface, avec un simulateur pour le développement et les tests
+  (mêmes numéros de test que FeexPay) ; messages de FeexPay vérifiés par leur signature et traités une seule fois.
+- **6.3 — Paiement d’une réservation (API)** ✅ : Mobile Money ou carte, une seule tentative à la fois, état
+  toujours redemandé à FeexPay ; la réservation passe « confirmée ». Un paiement arrivé trop tard ou en double
+  est remboursé automatiquement. 9 tests de bout en bout.
+- **6.4 — Remboursements** ✅ : remboursement créé avec l’annulation, vers le numéro qui a payé ; file des
+  virements avec nouveaux essais, attente quand le solde de FeexPay manque, et « À corriger » quand le numéro est
+  refusé. 8 tests de bout en bout.
+- **6.5 — Compte de versement et versements** ✅ : le propriétaire ou le titulaire de l’agence enregistre son
+  compte Mobile Money avec un code SMS reçu sur son numéro vérifié ; 24 h d’attente après un changement. Versements
+  calculés par le serveur (commission, dette éventuelle, frais). 7 tests de bout en bout.
+- **6.6 — Écrans du locataire** ✅ : page de paiement (réseau, numéro prérempli, montant, délai), attente de la
+  validation sur le téléphone, confirmation ou échec expliqué, suivi d’un remboursement. 6 tests d’écran.
+- **6.7 — Écrans du propriétaire et de l’agence** ✅ : page « Versements » (totaux, historique avec commission et
+  frais) et enregistrement du compte de versement. 3 tests d’écran.
+- **6.8 — Tests, parcours et clôture** ✅ : parcours de paiement rejoué dans le navigateur (Mobile Money, carte,
+  annulation tardive, remboursement et versement). La plaque et les numéros ne sont donnés qu’une fois la
+  réservation payée. Critères cochés, revue de sécurité des paiements.
+- **Phase 6 terminée sur `develop`.** À venir : version v0.6.0, en attente de l’accord pour `main`.
+
+### Phase 7 — Contrats et états des lieux
+
+- **7.0 — Cas d’utilisation** ✅ : contrat, état des lieux de départ, état des lieux de retour et caution, avec
+  leurs critères d’acceptation ([`ETATS_DES_LIEUX.md`](../documentation/ETATS_DES_LIEUX.md)).
+- **7.1 — Modèle de données** ✅ : contrats, états des lieux, photos, dégâts et historique ; la base garantit une
+  retenue jamais supérieure à la caution et une photo par vue obligatoire.
+- **7.2 — Contrat (API)** ✅ : contrat produit à partir d’un modèle versionné, figé juste après le paiement avec son
+  empreinte SHA-256, consultable par les parties et téléchargeable en PDF ; le chauffeur le voit sans montant.
+- **7.3 — État des lieux de départ (API)** ✅ : 8 photos horodatées par le serveur, relevés et dégâts ; le
+  locataire signe dans son compte ou par un code SMS sur le téléphone du loueur. Sa signature démarre la location
+  et déclenche le versement au loueur. Véhicule non remis déclarable à midi le jour du départ.
+- **7.4 — État des lieux de retour (API)** ✅ : comparaison avec le départ, retenue sur la caution avec motif et
+  justificatif ; le locataire accepte ou conteste sous 48 h (acceptation tacite ensuite, rappel 24 h avant) ;
+  caution rendue d’office 48 h après la fin sans état des lieux. Un seul règlement même si une réponse et un délai
+  arrivent ensemble.
+- **7.5 — Écrans du contrat** ✅ : projet de contrat avant d’accepter et de payer, contrat accepté par les deux
+  parties sur la réservation, avec son PDF.
+- **7.6 — Écrans de l’état des lieux de départ** ✅ : prise des photos au téléphone vue par vue, relevés et dégâts,
+  signature du locataire dans l’application ou par code SMS.
+- **7.7 — Écrans du retour et de la caution** ✅ : photos comparées au départ, kilomètres parcourus, retenue
+  demandée, ce qui sera rendu au locataire, acceptation ou contestation.
+- **7.8 — Tests, parcours et clôture** ✅ : parcours complet rejoué dans le navigateur (contrat, départ avec une
+  différence puis une signature par code, retour avec une retenue acceptée). Critères cochés, revue de sécurité
+  des contrats et états des lieux.
+- **Phase 7 terminée sur `develop`.** À venir : version v0.7.0, en attente de l’accord pour `main`.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

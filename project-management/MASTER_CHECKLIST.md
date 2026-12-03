@@ -165,8 +165,8 @@ remboursement total, sans pénalité ; rôle Chauffeur créé avec ce module.
 - [x] 5.5 Annulation par le locataire ou le propriétaire et calcul des montants (API)
 - [x] 5.6 Rôle Chauffeur : invitation, affectation, missions (API, CU-AG-02)
 - [x] 5.7 Écrans du locataire : réserver, mes réservations, annuler
-- [ ] 5.8 Écrans du propriétaire et de l'agence : demandes, réponse, calendrier, missions
-- [ ] 5.9 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.5.0)
+- [x] 5.8 Écrans du propriétaire et de l'agence : demandes, réponse, calendrier, missions
+- [x] 5.9 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.5.0)
 
 ## PHASE 6 — PAIEMENTS
 
@@ -181,15 +181,15 @@ carte ajoutés au locataire par FeexPay) ; carte activée après validation par 
 Mobile Money réservé au titulaire, changé avec un code SMS sur son numéro vérifié, versements retenus 24 h
 après un changement ; versement au départ et restitution de la caution déclenchés en phase 7.
 
-- [ ] 6.0 Cas d'utilisation CU-PAI-01 (paiement), CU-PAI-02 (remboursement), CU-PAI-03 (versement), CU-PAI-04 (compte de versement), réglages
-- [ ] 6.1 Modèle de données : paiements, virements (remboursements et versements), comptes de versement, journal des mouvements
-- [ ] 6.2 Interface de l'agrégateur : fournisseur de développement, adaptateur FeexPay (environnement de test), webhook
-- [ ] 6.3 Paiement d'une réservation acceptée côté API (Mobile Money, carte, délai de paiement, paiement en trop)
-- [ ] 6.4 Remboursements et file des virements (envoi, vérification de l'état, nouveaux essais)
-- [ ] 6.5 Compte de versement (code SMS) et versements au bénéficiaire (solde négatif, attente de 24 h)
-- [ ] 6.6 Écrans du locataire : payer, attente, résultat, remboursement
-- [ ] 6.7 Écrans du propriétaire et de l'agence : compte de versement, mes versements
-- [ ] 6.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.6.0)
+- [x] 6.0 Cas d'utilisation CU-PAI-01 (paiement), CU-PAI-02 (remboursement), CU-PAI-03 (versement), CU-PAI-04 (compte de versement), réglages
+- [x] 6.1 Modèle de données : paiements, virements (remboursements et versements), comptes de versement, journal des mouvements
+- [x] 6.2 Interface de l'agrégateur : fournisseur de développement, adaptateur FeexPay (environnement de test), webhook
+- [x] 6.3 Paiement d'une réservation acceptée côté API (Mobile Money, carte, délai de paiement, paiement en trop)
+- [x] 6.4 Remboursements et file des virements (envoi, vérification de l'état, nouveaux essais)
+- [x] 6.5 Compte de versement (code SMS) et versements au bénéficiaire (solde négatif, attente de 24 h)
+- [x] 6.6 Écrans du locataire : payer, attente, résultat, remboursement
+- [x] 6.7 Écrans du propriétaire et de l'agence : compte de versement, mes versements
+- [x] 6.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.6.0)
 
 ## PHASE 7 — CONTRATS ET ÉTATS DES LIEUX
 
@@ -203,15 +203,15 @@ passe la réservation en cours et crée le versement ; véhicule non remis décl
 tacite ensuite, caution rendue d'office 48 h après la fin sans état des lieux ; aucune commission sur une
 retenue ; délais en réglages.
 
-- [ ] 7.0 Cas d'utilisation CU-CON-01 (contrat), CU-EDL-01 (départ), CU-EDL-02 (retour et caution), réglages
-- [ ] 7.1 Modèle de données : contrats, états des lieux, photos, dégâts, retenues
-- [ ] 7.2 Contrat côté API : génération figée, consultation, PDF
-- [ ] 7.3 État des lieux de départ côté API : photos, relevés, signature (application ou code SMS), départ et versement, véhicule non remis
-- [ ] 7.4 État des lieux de retour côté API : retenue, réponse, acceptation tacite, caution, clôture automatique
-- [ ] 7.5 Écrans du contrat
-- [ ] 7.6 Écrans de l'état des lieux de départ (loueur, chauffeur, locataire)
-- [ ] 7.7 Écrans de l'état des lieux de retour et de la caution
-- [ ] 7.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.7.0)
+- [x] 7.0 Cas d'utilisation CU-CON-01 (contrat), CU-EDL-01 (départ), CU-EDL-02 (retour et caution), réglages
+- [x] 7.1 Modèle de données : contrats, états des lieux, photos, dégâts, retenues
+- [x] 7.2 Contrat côté API : génération figée, consultation, PDF
+- [x] 7.3 État des lieux de départ côté API : photos, relevés, signature (application ou code SMS), départ et versement, véhicule non remis
+- [x] 7.4 État des lieux de retour côté API : retenue, réponse, acceptation tacite, caution, clôture automatique
+- [x] 7.5 Écrans du contrat
+- [x] 7.6 Écrans de l'état des lieux de départ (loueur, chauffeur, locataire)
+- [x] 7.7 Écrans de l'état des lieux de retour et de la caution
+- [x] 7.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.7.0)
 
 ## Journal des commits
 | Tâche | Branche | Message |
@@ -455,6 +455,53 @@ retenue ; délais en réglages.
 | 5.6 | develop | Merge pull request #60 (feature/backend-agency-drivers → develop) |
 | 5.7 | feature/frontend-bookings-renter | feat(frontend): renter booking screens, from request to cancellation |
 | 5.7 | develop | Merge pull request #61 (feature/frontend-bookings-renter → develop) |
+| 5.8 | feature/frontend-bookings-owner | feat(frontend): owner, agency and driver booking screens |
+| 5.8 | develop | Merge pull request #62 (feature/frontend-bookings-owner → develop) |
+| 5.9 | feature/devops-phase5-closure | fix(frontend): phone verification on the booking summary and page overflow on phones |
+| 5.9 | feature/devops-phase5-closure | test: phase 5 closure, booking journey in the browser |
+| 5.9 | feature/devops-phase5-closure | docs: review documentation at the end of phase 5 |
+| 5.9 | develop | Merge pull request #63 (feature/devops-phase5-closure → develop) |
+| 6.0 | feature/backend-payments-use-cases | docs: payment use cases for phase 6 |
+| 6.0 | feature/backend-payments-use-cases | docs: check payment rules against the official FeexPay documentation |
+| 6.0 | feature/backend-payments-use-cases | docs(project): tidy phase 6 decisions paragraph |
+| 6.0 | develop | Merge pull request #64 (feature/backend-payments-use-cases → develop) |
+| 6.1 | feature/backend-payments-model | feat(backend): payment data model and settings |
+| 6.1 | develop | Merge pull request #65 (feature/backend-payments-model → develop) |
+| 6.2 | feature/backend-payment-provider | feat(backend): payment provider interface, FeexPay adapter and webhook |
+| 6.2 | develop | Merge pull request #66 (feature/backend-payment-provider → develop) |
+| 6.3 | feature/backend-booking-payment | feat(backend): pay an accepted booking |
+| 6.3 | develop | Merge pull request #67 (feature/backend-booking-payment → develop) |
+| 6.4 | feature/backend-refunds | feat(backend): refunds and the transfer queue |
+| 6.4 | develop | Merge pull request #68 (feature/backend-refunds → develop) |
+| 6.5 | feature/backend-payouts | feat(backend): payout accounts and payouts |
+| 6.5 | develop | Merge pull request #69 (feature/backend-payouts → develop) |
+| 6.6 | feature/frontend-renter-payment | feat(frontend): renter payment and refund screens |
+| 6.6 | develop | Merge pull request #70 (feature/frontend-renter-payment → develop) |
+| 6.7 | feature/frontend-payouts | feat(frontend): owner and agency payouts screen |
+| 6.7 | develop | Merge pull request #71 (feature/frontend-payouts → develop) |
+| 6.8 | feature/payments-closure | feat: reveal plate and contacts once a booking is paid |
+| 6.8 | feature/payments-closure | test(e2e): payment journey in the browser |
+| 6.8 | feature/payments-closure | docs: review documentation at the end of phase 6 |
+| 6.8 | develop | Merge pull request #72 (feature/payments-closure → develop) |
+| 7.0 | feature/inspections-use-cases | docs: contract and inspection use cases for phase 7 |
+| 7.0 | develop | Merge pull request #73 (feature/inspections-use-cases → develop) |
+| 7.1 | feature/inspections-model | feat(backend): contract and inspection data model |
+| 7.1 | develop | Merge pull request #74 (feature/inspections-model → develop) |
+| 7.2 | feature/backend-contract | feat(backend): frozen rental contract and its PDF |
+| 7.2 | develop | Merge pull request #75 (feature/backend-contract → develop) |
+| 7.3 | feature/backend-departure-inspection | feat(backend): departure inspection and rental start |
+| 7.3 | develop | Merge pull request #76 (feature/backend-departure-inspection → develop) |
+| 7.4 | feature/backend-return-inspection | feat(backend): return inspection, deposit settlement and deadlines |
+| 7.4 | develop | Merge pull request #77 (feature/backend-return-inspection → develop) |
+| 7.5 | feature/frontend-contract | feat(frontend): rental contract screens |
+| 7.5 | develop | Merge pull request #78 (feature/frontend-contract → develop) |
+| 7.6 | feature/frontend-departure-inspection | feat(frontend): departure inspection screens |
+| 7.6 | develop | Merge pull request #79 (feature/frontend-departure-inspection → develop) |
+| 7.7 | feature/frontend-return-inspection | feat(frontend): return inspection and deposit screens |
+| 7.7 | develop | Merge pull request #80 (feature/frontend-return-inspection → develop) |
+| 7.8 | feature/inspections-closure | test(e2e): contract and inspections journey in the browser |
+| 7.8 | feature/inspections-closure | docs: review documentation at the end of phase 7 |
+| 7.8 | develop | Merge pull request #81 (feature/inspections-closure → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

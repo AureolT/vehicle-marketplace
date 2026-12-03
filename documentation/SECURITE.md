@@ -170,8 +170,9 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
 
 ## Contrats et états des lieux (phase 7)
 
-- **Contrat figé** : écrit une seule fois, dans la transaction du paiement qui confirme la réservation, avec
-  son empreinte SHA-256 ; à chaque lecture, un contenu qui ne correspond plus à son empreinte est refusé et
+- **Contrat figé** : écrit une seule fois, juste après le paiement qui confirme la réservation (hors de la
+  transaction du paiement, qu'il ne peut donc pas bloquer ; à la première consultation s'il manque), avec son
+  empreinte SHA-256 ; à chaque lecture, un contenu qui ne correspond plus à son empreinte est refusé et
   journalisé (testé). Les changements d'annonce, de compte ou de modèle ne le touchent pas (testé).
 - **Accès** : contrat, PDF et états des lieux réservés aux parties de la réservation (404 pour les autres) ;
   le chauffeur affecté voit le contrat sans aucun montant ; seul le locataire signe ou conteste, seuls le

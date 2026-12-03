@@ -191,7 +191,9 @@ Dans la configuration du serveur, vérifiés au démarrage comme les autres vari
 - Le **versement au départ** part quand l'état des lieux de départ est signé des deux côtés : la phase 6
   fournit le versement (`PayoutsService.departurePayout`, à appeler dans la transaction qui passe la
   réservation en cours), la phase 7 le déclenche.
-- La **restitution de la caution** part après l'état des lieux de retour : même découpage.
+- La **restitution de la caution** part après l'état des lieux de retour, moins une retenue acceptée,
+  versée au bénéficiaire sans commission (raison `DEPOSIT_RETENTION`) : voir
+  [`ETATS_DES_LIEUX.md`](ETATS_DES_LIEUX.md).
 - Dès la phase 6, les virements réels sont les remboursements d'annulation et le versement de la part retenue
   sur une annulation tardive.
 

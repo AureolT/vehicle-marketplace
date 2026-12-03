@@ -27,7 +27,8 @@ flowchart LR
    automatiquement et le locataire est prévenu.
 3. **Paiement sous 12 h après l'accord** : prix de la location et caution. Sans paiement, la réservation
    expire et les dates sont libérées.
-4. **Confirmation** : le contrat est accepté par les deux parties, reçu et contrat envoyés par e-mail.
+4. **Confirmation** : le contrat, accepté par le loueur à l'acceptation et par le locataire au paiement, est
+   figé ; l'e-mail de confirmation contient son lien ([CU-CON-01](cas-utilisation/CU-CON-01-contrat.md)).
 
 Parcours détaillés, erreurs et critères d'acceptation :
 [CU-RES-01 Demande](cas-utilisation/CU-RES-01-demande-reservation.md),
@@ -43,8 +44,8 @@ Parcours détaillés, erreurs et critères d'acceptation :
 | `EXPIRED` | Pas de réponse sous 24 h, ou pas de paiement sous 12 h après l'accord | Non |
 | `ACCEPTED` | Acceptée, en attente de paiement | Oui |
 | `CONFIRMED` | Payée (phase 6) | Oui |
-| `IN_PROGRESS` | État des lieux de départ signé par les deux parties (phase 7) | Oui |
-| `COMPLETED` | État des lieux de retour fait (phase 7) | Non |
+| `IN_PROGRESS` | État des lieux de départ signé par les deux parties ([CU-EDL-01](cas-utilisation/CU-EDL-01-etat-des-lieux-depart.md)) | Oui |
+| `COMPLETED` | État des lieux de retour accepté, contesté ou clos d'office ([CU-EDL-02](cas-utilisation/CU-EDL-02-etat-des-lieux-retour.md)) | Non |
 | `CANCELLED` | Annulée, avec son auteur (locataire ou propriétaire) | Non |
 
 Décisions du 30 novembre 2026 pour la phase 5 :

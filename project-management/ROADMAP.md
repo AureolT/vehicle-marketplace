@@ -13,7 +13,7 @@ Une phase n'est terminée que lorsque tous ses critères de validation sont remp
 | 5 | Réservations | Demande, validation du propriétaire, annulation, expiration | 🟢 Terminée sur develop (v0.5.0 à publier) |
 | 6 | Paiements | Mobile Money et carte, caution, commissions, versements aux propriétaires | 🟢 Terminée sur develop (v0.6.0 à publier) |
 | 7 | Contrats & états des lieux | Contrat numérique, état des lieux photo avant/après | 🟢 Terminée sur develop (v0.7.0 à publier) |
-| 8 | Avis & notifications | Avis croisés, notifications email / SMS / in-app | ⚪ À venir |
+| 8 | Avis & notifications | Avis croisés, notifications email / SMS / in-app | 🟡 En cours |
 | 9 | Administration & litiges | Tableau de bord admin, modération, gestion des incidents et litiges | ⚪ À venir |
 | 10 | Pré-production | Audit sécurité, performances, déploiement, version bêta | ⚪ À venir |
 
@@ -21,6 +21,8 @@ Légende : ⚪ À venir · 🟡 En cours · 🟢 Terminée
 
 ## Après le MVP
 
+- **Réponse publique à un avis** (décision du 3 décembre 2026) : la personne notée pourrait répondre une fois,
+  sous l'avis. Écartée du MVP : la publication à l'aveugle et le signalement couvrent l'essentiel.
 - **Courses à l’heure ou à la demi-journée** (idée du 30 novembre 2026) : offre à part, probablement avec
   chauffeur d’abord. À décider : prix à l’heure ou forfaits, durée minimale, réservation immédiate, délais de
   réponse et d’annulation, état des lieux simplifié. Impact technique : réservations et indisponibilités en

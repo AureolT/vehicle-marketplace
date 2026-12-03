@@ -230,6 +230,8 @@ Parcours, erreurs et critères : [CU-AG-02](cas-utilisation/CU-AG-02-chauffeur.m
 
 ## Avis
 
+Détail et décisions de la phase 8 dans [`AVIS.md`](AVIS.md) ([CU-AVI-01](cas-utilisation/CU-AVI-01-laisser-avis.md) à [CU-AVI-03](cas-utilisation/CU-AVI-03-signaler-avis.md)).
+
 - Seul un locataire ou un propriétaire ayant **réellement effectué la location** (état des lieux de départ
   signé) peut laisser un avis.
 - Les avis sont **croisés** : le locataire note le véhicule et le propriétaire, le propriétaire note le

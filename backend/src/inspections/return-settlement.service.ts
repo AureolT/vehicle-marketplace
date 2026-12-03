@@ -6,6 +6,7 @@ import type { Inspection, InspectionAnswerMethod, Prisma } from '../generated/pr
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PayoutsService } from '../payments/payouts.service.js';
 import { TransfersService } from '../payments/transfers.service.js';
+import { DisputesService, type ReturnEffect } from '../disputes/disputes.service.js';
 import { depositSettlement } from './inspection-rules.js';
 import { ReviewsService } from '../reviews/reviews.service.js';
 
@@ -39,6 +40,8 @@ export interface Settlement {
   refundIds: string[];
   payoutIds: string[];
   holdUntil: Date | null;
+  // Litige ouvert sur la réservation, ou ouvert par la contestation.
+  disputeReference: string | null;
   completedAt: Date;
   notificationIds: string[];
 }
@@ -57,7 +60,8 @@ const managerLink = (bookingId: string) => `/compte/demandes/${bookingId}/etat-d
 // caution moins la retenue est remboursée au locataire (DEPOSIT_RETURN) ; la retenue acceptée est
 // versée au bénéficiaire sans commission (DEPOSIT_RETENTION) ; contestée, elle reste conservée par la
 // plateforme jusqu'au litige (phase 9). Appelé sous le verrou de la réservation ; les clés uniques des
-// virements empêchent un second règlement.
+// virements empêchent un second règlement. La contestation ouvre un litige (ou rejoint celui qui est
+// ouvert) ; un litige ouvert par le loueur fait attendre toute la caution jusqu'à la décision.
 @Injectable()
 export class ReturnSettlementService {
   constructor(
@@ -66,6 +70,7 @@ export class ReturnSettlementService {
     private readonly payouts: PayoutsService,
     private readonly audit: AuditService,
     private readonly reviews: ReviewsService,
+    private readonly disputes: DisputesService,
   ) {}
 
   async settle(
@@ -105,20 +110,27 @@ export class ReturnSettlementService {
       },
     });
 
+    const dispute = await this.disputes.onReturn(tx, booking, {
+      contested: outcome === 'CONTESTED',
+      retentionAmount,
+      comment: input.comment ?? null,
+      now,
+    });
     const payment = await tx.payment.findFirst({ where: { bookingId: booking.id, applied: true } });
-    const refund = payment
-      ? await this.transfers.createRefund(tx, {
-          bookingId: booking.id,
-          renterId: booking.renterId,
-          renterPhone: booking.renter.phoneVerifiedAt ? booking.renter.phone : null,
-          reason: 'DEPOSIT_RETURN',
-          amount: refundAmount,
-          source: payment,
-          key: booking.id,
-        })
-      : null;
+    const refund =
+      payment && !dispute.holdDeposit
+        ? await this.transfers.createRefund(tx, {
+            bookingId: booking.id,
+            renterId: booking.renterId,
+            renterPhone: booking.renter.phoneVerifiedAt ? booking.renter.phone : null,
+            reason: 'DEPOSIT_RETURN',
+            amount: refundAmount,
+            source: payment,
+            key: booking.id,
+          })
+        : null;
     const payout =
-      retentionAmount > 0 && outcome !== 'CONTESTED'
+      retentionAmount > 0 && outcome !== 'CONTESTED' && !dispute.holdDeposit
         ? await this.payouts.createPayout(tx, {
             booking,
             reason: 'DEPOSIT_RETENTION',
@@ -131,6 +143,7 @@ export class ReturnSettlementService {
       refundAmount,
       retentionAmount,
       destination: refund?.destination ?? '',
+      dispute,
     });
     const managers = await bookingManagers(tx, booking);
     const notifications = await Promise.all([
@@ -156,6 +169,7 @@ export class ReturnSettlementService {
       refundIds: refund?.ids ?? [],
       payoutIds: payout?.ids ?? [],
       holdUntil: payout?.holdUntil ?? null,
+      disputeReference: dispute.reference,
       completedAt: now,
       notificationIds: [
         ...notifications.map(({ id }) => id),
@@ -185,6 +199,7 @@ export class ReturnSettlementService {
         method: settlement.method,
         refundAmount: settlement.refundAmount,
         retentionAmount: settlement.retentionAmount,
+        dispute: settlement.disputeReference,
       },
     });
   }
@@ -192,13 +207,40 @@ export class ReturnSettlementService {
   private messages(
     booking: SettlementBooking,
     input: SettlementInput,
-    money: { refundAmount: number; retentionAmount: number; destination: string },
+    money: {
+      refundAmount: number;
+      retentionAmount: number;
+      destination: string;
+      dispute: ReturnEffect;
+    },
   ) {
     const vehicle = `${booking.vehicle.make} ${booking.vehicle.model}`;
     const dates = period(booking);
     const renter = shortName(booking.renter);
-    const { refundAmount, retentionAmount, destination } = money;
+    const { refundAmount, retentionAmount, destination, dispute } = money;
     const deposit = formatFcfa(booking.depositAmount);
+    if (dispute.holdDeposit) {
+      // Litige du loueur ouvert : la caution attend la décision, quelle que soit la réponse.
+      const contested =
+        input.outcome === 'CONTESTED'
+          ? ` Votre contestation de la retenue de ${formatFcfa(retentionAmount)} rejoint le litige ${dispute.reference}.`
+          : '';
+      return {
+        renter: {
+          type: 'RENTAL_COMPLETED' as const,
+          title: 'Location terminée',
+          body: `La location de la ${vehicle} ${dates} est terminée.${contested} Votre caution de ${deposit} reste conservée par Dohoun jusqu’à la décision sur le litige ${dispute.reference}.`,
+        },
+        managers: {
+          type:
+            input.outcome === 'CONTESTED'
+              ? ('RETENTION_CONTESTED' as const)
+              : ('RENTAL_COMPLETED' as const),
+          title: input.outcome === 'CONTESTED' ? 'Retenue contestée' : 'Location terminée',
+          body: `La location de la ${vehicle} ${dates} est terminée.${input.outcome === 'CONTESTED' ? ` ${renter} conteste la retenue de ${formatFcfa(retentionAmount)}${input.comment ? ` : « ${input.comment} »` : ''}.` : ''} La caution reste conservée par Dohoun jusqu’à la décision sur le litige ${dispute.reference}.`,
+        },
+      };
+    }
     const refunded =
       refundAmount > 0
         ? ` ${formatFcfa(refundAmount)} de votre caution vous sont rendus ${destination}.`
@@ -209,12 +251,12 @@ export class ReturnSettlementService {
           renter: {
             type: 'RENTAL_COMPLETED' as const,
             title: 'Contestation enregistrée',
-            body: `La location de la ${vehicle} ${dates} est terminée.${refunded} La retenue contestée de ${formatFcfa(retentionAmount)} reste conservée par Dohoun jusqu’à la décision de l’équipe, qui vous contactera.`,
+            body: `La location de la ${vehicle} ${dates} est terminée.${refunded} La retenue contestée de ${formatFcfa(retentionAmount)} reste conservée par Dohoun jusqu’à la décision sur le litige ${dispute.reference}, où vous pouvez ajouter vos explications et photos.`,
           },
           managers: {
             type: 'RETENTION_CONTESTED' as const,
             title: 'Retenue contestée',
-            body: `${renter} conteste la retenue de ${formatFcfa(retentionAmount)} sur la location de la ${vehicle} ${dates} : « ${input.comment} ». La somme reste conservée par Dohoun ; l’équipe vous contactera pour trancher.`,
+            body: `${renter} conteste la retenue de ${formatFcfa(retentionAmount)} sur la location de la ${vehicle} ${dates} : « ${input.comment} ». La somme reste conservée par Dohoun jusqu’à la décision sur le litige ${dispute.reference}, où vous pouvez répondre sous 48 heures.`,
           },
         };
       case 'NO_RETURN':

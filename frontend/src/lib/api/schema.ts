@@ -2207,6 +2207,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/{id}/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Litiges d’une réservation
+         * @description Parties de la réservation : le locataire, le propriétaire, le titulaire ou un gérant de l’agence (404 pour les autres comptes, chauffeur compris). Litiges du plus récent au plus ancien, avec leurs messages, et les motifs que ce compte peut choisir pour en ouvrir un.
+         */
+        get: operations["DisputesController_forBooking_v1"];
+        put?: never;
+        /**
+         * Ouvrir un litige
+         * @description Parties de la réservation : le locataire, le propriétaire, le titulaire ou un gérant de l’agence (404 pour les autres comptes, chauffeur compris). Pendant la location ou jusqu’à 7 jours après sa fin (réglage `DISPUTE_WINDOW_DAYS`) ; le loueur signale un locataire absent (`RENTER_NO_SHOW`) après l’heure du départ d’une réservation confirmée. Un seul litige ouvert par réservation (409 `DISPUTE_ALREADY_OPEN`). Un litige du locataire fait attendre les versements pas encore partis. 30 messages par heure (429).
+         */
+        post: operations["DisputesController_open_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire un litige
+         * @description Parties de la réservation : le locataire, le propriétaire, le titulaire ou un gérant de l’agence (404 pour les autres comptes, chauffeur compris). L’opératrice (rôle ADMIN) lit tous les litiges. Liens des pièces signés, valables 5 minutes.
+         */
+        get: operations["DisputesController_read_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Écrire dans un litige
+         * @description Parties de la réservation : le locataire, le propriétaire, le titulaire ou un gérant de l’agence (404 pour les autres comptes, chauffeur compris). Et l’opératrice. Tant que le litige est ouvert (409 `DISPUTE_CLOSED` ensuite). La première réponse de l’autre partie met le litige en analyse ; les autres participants sont prévenus. 30 messages par heure (429).
+         */
+        post: operations["DisputesController_write_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirer un litige
+         * @description Par le côté qui l’a ouvert (403 sinon), avant la décision (409 ensuite). Les versements retenus repartent. Le locataire qui retire accepte la retenue contestée ; le loueur ne retire pas un litige qui porte une retenue contestée (409).
+         */
+        post: operations["DisputesController_withdraw_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * File des litiges
+         * @description Rôle requis : ADMIN. Litiges ouverts par date de décision visée (`state=open`), ou tranchés et retirés, les plus récents en tête (`state=closed`). 20 par page.
+         */
+        get: operations["AdminDisputesController_list_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/disputes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dossier d’un litige
+         * @description Rôle requis : ADMIN. Litige et échanges, réservation, contrat, états des lieux avec leurs photos (liens signés, 5 minutes), paiements, virements, historique, et les limites de la décision.
+         */
+        get: operations["AdminDisputesController_dossier_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/disputes/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aperçu d’une décision
+         * @description Rôle requis : ADMIN. Ce que la décision verserait et rendrait, sans rien enregistrer. 400 au-delà des limites.
+         */
+        post: operations["AdminDisputesController_preview_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/disputes/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trancher un litige
+         * @description Rôle requis : ADMIN. Part de la caution versée au loueur (le reste rendu au locataire), remboursement au locataire sur le prix (commission rendue sur cette part, versement retenu réduit ou dette du loueur), explication obligatoire. Locataire absent : la réservation est annulée et le reste du prix versé au loueur. Une seule décision (409 `DISPUTE_CLOSED`).
+         */
+        post: operations["AdminDisputesController_decide_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bookings/{id}/reviews": {
         parameters: {
             query?: never;
@@ -4601,6 +4765,271 @@ export interface components {
         InspectionContest: {
             version: number;
             comment: string;
+        };
+        BookingDisputes: {
+            canOpen: {
+                /** @description Motifs ouverts à ce compte, vide si un litige ne peut pas être ouvert */
+                reasons: ("VEHICLE_PROBLEM" | "RENTER_NO_SHOW" | "LATE_RETURN" | "OTHER")[];
+                /** @description Pourquoi aucun litige ne peut être ouvert */
+                refusal: string | null;
+            };
+            /** @description Du plus récent au plus ancien */
+            disputes: components["schemas"]["Dispute"][];
+        };
+        Dispute: {
+            /** Format: uuid */
+            id: string;
+            /** @example LIT-7Q2K9M */
+            reference: string;
+            /** Format: uuid */
+            bookingId: string;
+            reason: components["schemas"]["DisputeReason"];
+            status: components["schemas"]["DisputeStatus"];
+            /** @enum {string} */
+            openedBy: "RENTER" | "OWNER";
+            /** @description Ouvert par la contestation d’une retenue */
+            automatic: boolean;
+            description: string;
+            contestedAmount: number;
+            /** Format: date-time */
+            respondBy: string;
+            /** Format: date-time */
+            decideBy: string;
+            /** Format: date-time */
+            respondedAt: string | null;
+            /** Format: date-time */
+            reviewStartedAt: string | null;
+            /** Format: date-time */
+            withdrawnAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            canWrite: boolean;
+            canWithdraw: boolean;
+            decision: components["schemas"]["DisputeDecision"] | null;
+            messages: components["schemas"]["DisputeMessage"][];
+        };
+        /**
+         * @description DEPOSIT : désaccord sur la caution (ouvert par la contestation d’une retenue) ; VEHICLE_PROBLEM : véhicule non conforme ou en panne ; RENTER_NO_SHOW : locataire absent au départ ; LATE_RETURN : retard ou véhicule non rendu ; OTHER : autre
+         * @enum {string}
+         */
+        DisputeReason: "DEPOSIT" | "VEHICLE_PROBLEM" | "RENTER_NO_SHOW" | "LATE_RETURN" | "OTHER";
+        /**
+         * @description OPEN : en attente de la réponse de l’autre partie ; IN_REVIEW : en analyse par Dohoun ; RESOLVED : tranché ; WITHDRAWN : retiré
+         * @enum {string}
+         */
+        DisputeStatus: "OPEN" | "IN_REVIEW" | "RESOLVED" | "WITHDRAWN";
+        DisputeDecision: {
+            text: string;
+            /** @description Part de la caution versée au loueur */
+            depositToOwnerAmount: number;
+            /** @description Part de la caution rendue au locataire */
+            depositToRenterAmount: number;
+            /** @description Remboursement au locataire sur le prix */
+            renterRefundAmount: number;
+            /** @description Commission rendue par Dohoun (loueur et opératrice seulement) */
+            commissionRefundAmount: number | null;
+            /** @description Retiré des versements retenus (loueur et opératrice seulement) */
+            payoutReductionAmount: number | null;
+            /** @description Dette du loueur, retenue sur ses versements suivants */
+            ownerDebtAmount: number | null;
+            /** @description Locataire absent : versé au loueur, commission déduite */
+            ownerPayoutAmount: number | null;
+            /** Format: date-time */
+            resolvedAt: string;
+        };
+        DisputeMessage: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            authorRole: "RENTER" | "OWNER" | "OPERATOR";
+            /** @description Prénom et initiale, ou « Dohoun » pour l’opératrice */
+            author: string;
+            mine: boolean;
+            body: string;
+            files: {
+                /** Format: uuid */
+                id: string;
+                contentType: string;
+                /** @description Lien de lecture signé, valable 5 minutes */
+                url: string;
+            }[];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        OpenDispute: {
+            /** @enum {string} */
+            reason: "VEHICLE_PROBLEM" | "RENTER_NO_SHOW" | "LATE_RETURN" | "OTHER";
+            description: string;
+        };
+        NewDisputeMessage: {
+            body: string;
+        };
+        DisputePage: {
+            data: components["schemas"]["DisputeSummary"][];
+            page: number;
+            pageSize: number;
+            total: number;
+        };
+        DisputeSummary: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            reason: components["schemas"]["DisputeReason"];
+            status: components["schemas"]["DisputeStatus"];
+            /** @enum {string} */
+            openedBy: "RENTER" | "OWNER";
+            automatic: boolean;
+            /** Format: uuid */
+            bookingId: string;
+            bookingReference: string;
+            vehicle: string;
+            renter: string;
+            owner: string;
+            contestedAmount: number;
+            /** Format: date-time */
+            respondBy: string;
+            /** Format: date-time */
+            decideBy: string;
+            /** @description Date de décision visée dépassée */
+            overdue: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            closedAt: string | null;
+        };
+        DisputeDossier: {
+            dispute: components["schemas"]["Dispute"];
+            booking: {
+                /** Format: uuid */
+                id: string;
+                reference: string;
+                status: string;
+                vehicle: string;
+                startsOn: string;
+                endsOn: string;
+                days: number;
+                withDriver: boolean;
+                totalAmount: number;
+                depositAmount: number;
+                commissionRateBps: number;
+                /** Format: date-time */
+                startedAt: string | null;
+                /** Format: date-time */
+                completedAt: string | null;
+                renter: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    email: string;
+                    phone: string | null;
+                };
+                owner: {
+                    name: string;
+                    agency: boolean;
+                    /**
+                     * Format: uuid
+                     * @description Compte du propriétaire ou agence
+                     */
+                    profileId: string;
+                };
+            };
+            contract: {
+                templateVersion: number;
+                sha256: string;
+                /** Format: date-time */
+                createdAt: string;
+            } | null;
+            inspections: {
+                /** @enum {string} */
+                kind: "DEPARTURE" | "RETURN";
+                status: string;
+                odometerKm: number | null;
+                fuelLevel: string | null;
+                cleanliness: string | null;
+                notes: string | null;
+                /** Format: date-time */
+                submittedAt: string | null;
+                /** Format: date-time */
+                answeredAt: string | null;
+                retentionAmount: number;
+                retentionReason: string | null;
+                retentionComment: string | null;
+                renterComment: string | null;
+                photos: {
+                    kind: string;
+                    url: string;
+                    /** Format: date-time */
+                    takenAt: string;
+                }[];
+                damages: {
+                    area: string;
+                    description: string;
+                    photos: {
+                        kind: string;
+                        url: string;
+                        /** Format: date-time */
+                        takenAt: string;
+                    }[];
+                }[];
+            }[];
+            payments: {
+                /** Format: uuid */
+                id: string;
+                status: string;
+                method: string;
+                amount: number;
+                applied: boolean;
+                /** Format: date-time */
+                completedAt: string | null;
+            }[];
+            transfers: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "REFUND" | "PAYOUT";
+                reason: string;
+                status: string;
+                waitingFor: string | null;
+                amount: number;
+                grossAmount: number;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
+            history: {
+                toStatus: string;
+                fromStatus: string | null;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
+            limits: {
+                noShow: boolean;
+                depositHeld: number;
+                maxRenterRefund: number;
+                heldPayoutAmount: number;
+                suggested: {
+                    depositToOwnerAmount: number;
+                    renterRefundAmount: number;
+                };
+            };
+        };
+        DisputeDecisionPreviewInput: {
+            depositToOwnerAmount: number;
+            renterRefundAmount: number;
+        };
+        DisputeDecisionPreview: {
+            depositToOwnerAmount: number;
+            depositToRenterAmount: number;
+            renterRefundAmount: number;
+            commissionRefundAmount: number;
+            payoutReductionAmount: number;
+            ownerDebtAmount: number;
+            ownerPayoutAmount: number;
+        };
+        DisputeDecisionInput: {
+            depositToOwnerAmount: number;
+            renterRefundAmount: number;
+            /** @description Explication, lue par les deux parties */
+            decision: string;
         };
         BookingReviews: {
             /** @description Côté du compte qui consulte */
@@ -11563,6 +11992,566 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InspectionState"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    DisputesController_forBooking_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Litiges */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingDisputes"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    DisputesController_open_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["OpenDispute"];
+            };
+        };
+        responses: {
+            /** @description Litige ouvert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dispute"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Fichier trop volumineux */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    DisputesController_read_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Litige */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dispute"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    DisputesController_write_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["NewDisputeMessage"];
+            };
+        };
+        responses: {
+            /** @description Litige */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dispute"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Fichier trop volumineux */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    DisputesController_withdraw_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Litige retiré */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dispute"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AdminDisputesController_list_v1: {
+        parameters: {
+            query?: {
+                /** @description open : à traiter, par échéance ; closed : tranchés ou retirés */
+                state?: "open" | "closed";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Litiges */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputePage"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AdminDisputesController_dossier_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dossier */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeDossier"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AdminDisputesController_preview_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisputeDecisionPreviewInput"];
+            };
+        };
+        responses: {
+            /** @description Montants */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeDecisionPreview"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AdminDisputesController_decide_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisputeDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description Dossier après la décision */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeDossier"];
                 };
             };
             /** @description Requête invalide */

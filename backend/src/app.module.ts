@@ -15,6 +15,7 @@ import { HealthModule } from './health/health.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
 import { ContractsModule } from './contracts/contracts.module.js';
+import { DisputesModule } from './disputes/disputes.module.js';
 import { InspectionsModule } from './inspections/inspections.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -48,6 +49,7 @@ import { UsersModule } from './users/users.module.js';
     PaymentsModule,
     ContractsModule,
     InspectionsModule,
+    DisputesModule,
     ReviewsModule,
     ProfilesModule,
     RemindersModule,

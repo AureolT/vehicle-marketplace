@@ -82,6 +82,25 @@ revoir avec l'usage.
 
 L'opératrice n'est pas prévenue par e-mail : les files du tableau de bord lui montrent ce qui attend.
 
+## API des litiges (tâche 9.2)
+
+| Route | Qui | Rôle |
+| --- | --- | --- |
+| `GET /api/v1/bookings/{id}/disputes` | Parties (locataire ; propriétaire, titulaire ou gérant) | Litiges de la réservation, du plus récent au plus ancien, avec leurs messages, et `canOpen` : les motifs que ce compte peut choisir, ou la raison du refus. 404 pour les autres comptes, chauffeur compris |
+| `POST /api/v1/bookings/{id}/disputes` | Parties | Multipart : `reason` (`VEHICLE_PROBLEM`, `LATE_RETURN`, `OTHER` pendant la location et 7 jours après ; `RENTER_NO_SHOW` pour le loueur, après l'heure du départ d'une réservation confirmée), `description`, jusqu'à 5 pièces `files`. 409 hors délai ou motif, `DISPUTE_ALREADY_OPEN` si un litige est ouvert. Un litige du locataire fait attendre les versements pas encore partis |
+| `GET /api/v1/disputes/{id}` | Parties, opératrice | Litige, échanges, pièces (liens signés, 5 minutes), décision. Le locataire ne voit pas la part de la commission, la dette ni le versement du loueur |
+| `POST /api/v1/disputes/{id}/messages` | Parties, opératrice | Multipart : `body`, jusqu'à 5 `files`. La première réponse de l'autre partie met le litige en analyse. 409 `DISPUTE_CLOSED` une fois tranché ou retiré. 30 messages par heure |
+| `POST /api/v1/disputes/{id}/withdraw` | Qui a ouvert le litige | Les versements retenus repartent (ou attendent le compte de versement). Le locataire accepte la retenue contestée ; le loueur ne retire pas un litige qui porte une retenue contestée (409) et la caution retenue est réglée selon l'état des lieux de retour |
+| `GET /api/v1/admin/disputes?state=open\|closed&page=` | ADMIN | File par date de décision visée (`overdue` si dépassée), ou litiges clos, 20 par page |
+| `GET /api/v1/admin/disputes/{id}` | ADMIN | Dossier : litige, réservation, contrat, états des lieux et photos, paiements, virements, historique, et `limits` (caution encore conservée, remboursement maximal, versements retenus, proposition) |
+| `POST /api/v1/admin/disputes/{id}/preview` | ADMIN | Montants d'une décision sans l'enregistrer ; 400 au-delà des limites |
+| `POST /api/v1/admin/disputes/{id}/decision` | ADMIN | `depositToOwnerAmount`, `renterRefundAmount`, `decision` (explication). Crée les virements et les mouvements ; 409 `DISPUTE_CLOSED` pour une seconde décision |
+
+Le règlement du retour appelle le litige avant de rendre la caution : une contestation ouvre un litige
+automatique « Désaccord sur la caution » (ou s'ajoute au litige ouvert) et retient les versements ; un
+litige ouvert par le loueur fait attendre toute la caution, quelle que soit la réponse du locataire. Sans
+réponse dans le délai (48 h), la tâche de fond met le litige en analyse.
+
 ## Tâches
 
 | Tâche | Contenu |

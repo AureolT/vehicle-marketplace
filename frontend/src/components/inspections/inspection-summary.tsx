@@ -152,5 +152,11 @@ export function InspectionSummary({ inspection }: { inspection: Inspection }) {
 
 export function signedLine(inspection: Inspection): string | null {
   if (!inspection.answeredAt || !inspection.answerMethod) return null;
-  return `${inspection.status === 'CONTESTED' ? 'Retenue contestée' : 'Signé'} le ${formatDateTime(inspection.answeredAt)}, ${answerMethodLabels[inspection.answerMethod]}.`;
+  const what =
+    inspection.status === 'CONTESTED'
+      ? 'Retenue contestée'
+      : inspection.kind === 'RETURN'
+        ? 'Accepté'
+        : 'Signé';
+  return `${what} le ${formatDateTime(inspection.answeredAt)}, ${answerMethodLabels[inspection.answerMethod]}.`;
 }

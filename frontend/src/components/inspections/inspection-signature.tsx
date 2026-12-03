@@ -9,8 +9,10 @@ import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
 import { api, call } from '@/lib/api/client';
 import { apiMessage, toFormErrors } from '@/lib/api/errors';
+import { formatDeadline } from '@/lib/bookings';
 import { formatDateTime } from '@/lib/labels';
 import type { InspectionSlug, InspectionState } from '@/lib/inspections';
+import { formatFcfa } from '@/lib/vehicles';
 
 const textareaClasses =
   'rounded-md border border-strong bg-surface px-3 py-2 text-body text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus';
@@ -278,6 +280,108 @@ export function RenterDeparturePanel({
           Pas de connexion ? Le loueur peut vous faire signer sur son téléphone avec un code reçu
           par SMS.
         </p>
+      </form>
+    </div>
+  );
+}
+
+// Locataire, retour : il accepte (avec ou sans retenue), ou conteste la retenue avec une explication.
+export function RenterReturnPanel({
+  bookingId,
+  state,
+  onChange,
+}: {
+  bookingId: string;
+  state: InspectionState;
+  onChange: (state: InspectionState) => void;
+}) {
+  const toast = useToast();
+  const path = { params: { path: { id: bookingId, kind: 'return' as const } } };
+  const inspection = state.inspection!;
+  const retained = inspection.retention?.amount ?? 0;
+  const [contesting, setContesting] = useState(false);
+  const [comment, setComment] = useState('');
+  const [commentError, setCommentError] = useState<string | undefined>();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    const text = comment.trim();
+    if (contesting && text.length < 3) {
+      return setCommentError('Expliquez pourquoi vous contestez (au moins 3 caractères).');
+    }
+    setBusy(true);
+    setCommentError(undefined);
+    setError(null);
+    const result = await call(
+      contesting
+        ? api.POST('/api/v1/bookings/{id}/inspections/{kind}/contest', {
+            ...path,
+            body: { version: inspection.version, comment: text },
+          })
+        : api.POST('/api/v1/bookings/{id}/inspections/{kind}/sign', {
+            ...path,
+            body: { version: inspection.version },
+          }),
+    );
+    setBusy(false);
+    if (!result.ok) {
+      const errors = toFormErrors(result.error, ['comment']);
+      if (errors.fields.comment) return setCommentError(errors.fields.comment);
+      return setError(errors.form ?? null);
+    }
+    toast(
+      contesting
+        ? 'Contestation enregistrée : la part non contestée de votre caution vous est rendue.'
+        : 'Location terminée : votre caution vous est rendue.',
+      contesting ? 'info' : 'success',
+    );
+    onChange(result.data);
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {inspection.respondBy && (
+        <p className="text-small text-secondary">
+          Répondez avant le {formatDeadline(inspection.respondBy)} : sans réponse, l’état des lieux
+          sera accepté{retained > 0 ? ', avec la retenue' : ''}.
+        </p>
+      )}
+      {error && <FormAlert>{error}</FormAlert>}
+      <form onSubmit={send} noValidate className="flex flex-col gap-3">
+        {contesting && (
+          <Comment
+            label="Pourquoi contestez-vous la retenue ?"
+            value={comment}
+            required
+            error={commentError}
+            onChange={setComment}
+          />
+        )}
+        <Button type="submit" fullWidth loading={busy}>
+          {contesting ? 'Envoyer ma contestation' : 'J’accepte et je signe'}
+        </Button>
+        {state.contestable && (
+          <Button
+            variant="secondary"
+            fullWidth
+            onClick={() => {
+              setContesting(!contesting);
+              setCommentError(undefined);
+            }}
+            disabled={busy}
+          >
+            {contesting ? 'Retour' : 'Je conteste la retenue'}
+          </Button>
+        )}
+        {retained > 0 && (
+          <p className="text-center text-caption text-secondary">
+            Si vous contestez, {formatFcfa(inspection.depositAmount - retained)} vous sont rendus
+            tout de suite ; les {formatFcfa(retained)} restent bloqués jusqu’à la décision de
+            Dohoun.
+          </p>
+        )}
       </form>
     </div>
   );

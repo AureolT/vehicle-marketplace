@@ -51,9 +51,24 @@ function Steps({ booking }: { booking: Booking }) {
       state: paid ? 'done' : answered ? 'current' : 'todo',
     },
     {
-      title: 'Contrat et état des lieux',
-      detail: `Le ${dayLabel(booking.startsOn)}`,
-      state: booking.status === 'IN_PROGRESS' || booking.status === 'COMPLETED' ? 'done' : 'todo',
+      title: 'État des lieux de départ',
+      detail: `Le ${dayLabel(booking.startsOn)}, à la remise du véhicule : la location démarre à votre signature`,
+      state:
+        booking.status === 'IN_PROGRESS' || booking.status === 'COMPLETED'
+          ? 'done'
+          : booking.status === 'CONFIRMED'
+            ? 'current'
+            : 'todo',
+    },
+    {
+      title: 'Retour et caution',
+      detail: `Le ${dayLabel(booking.endsOn)} : état des lieux de retour, puis caution rendue`,
+      state:
+        booking.status === 'COMPLETED'
+          ? 'done'
+          : booking.status === 'IN_PROGRESS'
+            ? 'current'
+            : 'todo',
     },
   ];
   return (

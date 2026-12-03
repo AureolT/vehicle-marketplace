@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../audit/audit.service.js';
-import { bookingManagers, formatFcfa } from '../bookings/booking-messages.js';
+import { formatFcfa } from '../bookings/booking-messages.js';
 import type { Env } from '../config/env.schema.js';
 import type {
   MobileNetwork,
@@ -13,6 +13,7 @@ import type {
 } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { activeAccount, beneficiaryHolders, payoutsLink } from './beneficiary.js';
 import { destinationOf } from './payment-labels.js';
 import { PaymentJobs } from './payment-jobs.js';
 import {
@@ -81,6 +82,10 @@ export class TransfersService implements OnModuleInit {
   private readonly logger = new Logger(TransfersService.name);
   readonly settings: PaymentSettings;
 
+  get providerName(): string {
+    return this.provider.name;
+  }
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly provider: PaymentProvider,
@@ -148,10 +153,20 @@ export class TransfersService implements OnModuleInit {
     return { ids, waiting, destination };
   }
 
-  // Après validation de la transaction qui a créé ou débloqué les virements.
-  async schedule(transferIds: string[]): Promise<void> {
+  // Après validation de la transaction qui a créé ou débloqué les virements ; `at` : fin d'un délai de
+  // sécurité (compte de versement changé), avant laquelle le virement ne part pas.
+  async schedule(transferIds: string[], at: Date | null = null): Promise<void> {
+    const delayMs = at ? at.getTime() - Date.now() + 1000 : 0;
     await Promise.all(
-      transferIds.map((transferId) => this.jobs.add('transfer-send', { transferId })),
+      transferIds.map((transferId) =>
+        at
+          ? this.jobs.add(
+              'transfer-send',
+              { transferId },
+              { delayMs, jobId: `transfer-hold-${transferId}-${at.getTime()}` },
+            )
+          : this.jobs.add('transfer-send', { transferId }),
+      ),
     );
   }
 
@@ -168,7 +183,12 @@ export class TransfersService implements OnModuleInit {
       data: { attempts: { increment: 1 }, nextAttemptAt: claimUntil, waitingFor: null },
     });
     if (count === 0) return;
-    const transfer = await this.load(transferId);
+    let transfer = await this.load(transferId);
+    if (transfer.kind === 'PAYOUT' && transfer.amount > 0) {
+      const ready = await this.payoutDestination(transfer, now);
+      if (!ready) return;
+      transfer = ready;
+    }
 
     if (transfer.amount === 0) {
       await this.succeed(transfer, null, now);
@@ -401,7 +421,7 @@ export class TransfersService implements OnModuleInit {
         );
         return [notification.id];
       }
-      const managers = await bookingManagers(tx, transfer.booking);
+      const managers = await beneficiaryHolders(tx, transfer);
       const notifications = await Promise.all(
         managers.map((userId) =>
           this.notifications.record(
@@ -410,7 +430,7 @@ export class TransfersService implements OnModuleInit {
               type: 'PAYOUT_SENT',
               title: 'Versement envoyé',
               body: `Versement envoyé : ${what}, pour la réservation ${transfer.booking.reference}.`,
-              link: '/compte/versements',
+              link: payoutsLink(transfer),
             },
             tx,
           ),
@@ -460,7 +480,7 @@ export class TransfersService implements OnModuleInit {
         );
         return [notification.id];
       }
-      const managers = await bookingManagers(tx, transfer.booking);
+      const managers = await beneficiaryHolders(tx, transfer);
       const notifications = await Promise.all(
         managers.map((userId) =>
           this.notifications.record(
@@ -469,7 +489,7 @@ export class TransfersService implements OnModuleInit {
               type: 'PAYOUT_ACTION_REQUIRED',
               title: 'Versement à corriger',
               body: `Le versement de ${amount} pour la réservation ${transfer.booking.reference} n’a pas pu être envoyé ${destinationOf(transfer.network!, transfer.phone)}. Vérifiez le compte de versement : il repartira vers le compte corrigé.`,
-              link: '/compte/versements',
+              link: payoutsLink(transfer),
             },
             tx,
           ),
@@ -485,6 +505,54 @@ export class TransfersService implements OnModuleInit {
       targetId: transfer.id,
       metadata: { kind: transfer.kind, reason, attempts: transfer.attempts },
     });
+  }
+
+  // Versement : il part vers le compte de versement en service au moment de l'envoi (CU-PAI-04). Un
+  // compte changé depuis la création du versement le remplace, après son délai de sécurité. Rend null
+  // et libère le virement s'il doit encore attendre.
+  private async payoutDestination(
+    transfer: TransferWithBooking,
+    now: Date,
+  ): Promise<TransferWithBooking | null> {
+    const account = await activeAccount(this.prisma, transfer);
+    const release = { attempts: { decrement: 1 }, nextAttemptAt: null };
+    if (!account) {
+      await this.prisma.transfer.updateMany({
+        where: { id: transfer.id, status: 'READY' },
+        data: { ...release, status: 'WAITING', waitingFor: 'PAYOUT_ACCOUNT' },
+      });
+      return null;
+    }
+    // Un envoi resté sans réponse garde sa destination et sa clé : il a peut-être abouti.
+    const uncertain = transfer.failureReason === 'PROVIDER_UNAVAILABLE';
+    if (account.id !== transfer.payoutAccountId && !uncertain) {
+      transfer = await this.prisma.transfer.update({
+        where: { id: transfer.id },
+        data: {
+          payoutAccountId: account.id,
+          network: account.network,
+          phone: account.phone,
+          idempotencyKey: randomUUID(),
+        },
+        include: { booking: { select: { reference: true, ownerUserId: true, agencyId: true } } },
+      });
+    }
+    if (account.usableFrom > now && transfer.payoutAccountId === account.id) {
+      await this.prisma.transfer.update({
+        where: { id: transfer.id },
+        data: { ...release, holdUntil: account.usableFrom },
+      });
+      await this.jobs.add(
+        'transfer-send',
+        { transferId: transfer.id },
+        {
+          delayMs: account.usableFrom.getTime() - now.getTime() + 1000,
+          jobId: `transfer-hold-${transfer.id}-${account.usableFrom.getTime()}`,
+        },
+      );
+      return null;
+    }
+    return transfer;
   }
 
   private async scheduleCheck(transfer: Pick<Transfer, 'id' | 'sentAt'>, now: Date) {

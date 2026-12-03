@@ -70,9 +70,12 @@ describe('Vérifications (administration)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('montre l’onglet Vérifications aux seuls administrateurs', async () => {
+  it('montre l’onglet Administration aux seuls administrateurs', async () => {
     await renderWithUser(<AccountNav />, { user: admin });
-    expect(screen.getByRole('link', { name: 'Vérifications' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Administration' })).toHaveAttribute(
+      'href',
+      '/compte/administration',
+    );
   });
 
   it('cache l’onglet et la page à un compte sans rôle administrateur', async () => {
@@ -84,7 +87,7 @@ describe('Vérifications (administration)', () => {
         </AdminOnly>
       </>,
     );
-    expect(screen.queryByRole('link', { name: 'Vérifications' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Administration' })).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('réservée aux administrateurs');
     expect(screen.queryByText('contenu')).not.toBeInTheDocument();
   });

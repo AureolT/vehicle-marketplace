@@ -1,0 +1,72 @@
+import type { components } from './api/schema';
+
+type Schemas = components['schemas'];
+
+export type AdminDashboard = Schemas['AdminDashboard'];
+export type DisputeSummary = Schemas['DisputeSummary'];
+export type DisputePage = Schemas['DisputePage'];
+export type DisputeDossier = Schemas['DisputeDossier'];
+export type DecisionPreview = Schemas['DisputeDecisionPreview'];
+
+export const ADMIN_HOME = '/compte/administration';
+export const adminDisputePath = (id: string) => `/compte/administration/litiges/${id}`;
+
+// Les valeurs de l'API arrivent en texte libre dans le dossier : une valeur inconnue reste affichée.
+export const labelOf = (labels: Record<string, string>, value: string) => labels[value] ?? value;
+
+export const transferReasonLabels: Record<string, string> = {
+  CANCELLATION: 'Annulation',
+  OVERPAYMENT: 'Paiement en trop',
+  DEPOSIT_RETURN: 'Caution rendue',
+  DEPARTURE: 'Versement au départ',
+  LATE_CANCELLATION: 'Annulation tardive',
+  DEPOSIT_RETENTION: 'Retenue sur la caution',
+  DISPUTE_REFUND: 'Remboursement décidé',
+  DISPUTE_PAYOUT: 'Versement décidé',
+  SET_ASIDE_REFUND: 'Paiement mis de côté rendu',
+};
+
+export const transferStatusLabels: Record<string, string> = {
+  WAITING: 'En attente',
+  READY: 'À envoyer',
+  SENT: 'Envoyé',
+  SUCCEEDED: 'Réussi',
+  ACTION_REQUIRED: 'À corriger',
+};
+
+export const waitingForLabels: Record<string, string> = {
+  DISPUTE: 'retenu par le litige',
+  PAYOUT_ACCOUNT: 'compte de versement à renseigner',
+};
+
+export const paymentStatusLabels: Record<string, string> = {
+  PENDING: 'En attente',
+  SUCCEEDED: 'Reçu',
+  FAILED: 'Échoué',
+  SET_ASIDE: 'Mis de côté',
+};
+
+export const paymentMethodLabels: Record<string, string> = {
+  MOBILE_MONEY: 'Mobile Money',
+  CARD: 'Carte',
+};
+
+export const inspectionStatusLabels: Record<string, string> = {
+  DRAFT: 'Brouillon',
+  SUBMITTED: 'En attente de signature',
+  SIGNED: 'Signé',
+  CONTESTED: 'Retenue contestée',
+};
+
+// « 12 min », « 5 h », « 3 j » : ancienneté d'un élément en file.
+export function age(iso: string, now = new Date()): string {
+  const minutes = Math.max(Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000), 0);
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours} h`;
+  return `${Math.floor(hours / 24)} j`;
+}
+
+// 1 000 → « 10 % » ; 1 250 → « 12,5 % ».
+export const percentOf = (bps: number) =>
+  `${(bps / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %`;

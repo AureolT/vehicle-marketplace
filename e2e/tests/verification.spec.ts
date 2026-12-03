@@ -63,7 +63,7 @@ test('l’espace des vérifications reste fermé à un compte sans rôle adminis
 }) => {
   await signUpAndConfirm(page, newPerson('Brice'));
   const nav = page.getByRole('navigation', { name: 'Espace compte' });
-  await expect(nav.getByRole('link', { name: 'Vérifications' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Administration' })).toHaveCount(0);
   await page.goto('/compte/administration/verifications');
   await expect(page.getByText('Cette page est réservée aux administrateurs.')).toBeVisible();
 });

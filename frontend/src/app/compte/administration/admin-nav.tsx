@@ -1,0 +1,41 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { ADMIN_HOME } from '@/lib/admin';
+import { cx } from '@/lib/cx';
+
+const LINKS = [
+  { href: ADMIN_HOME, label: 'Tableau de bord', exact: true },
+  { href: `${ADMIN_HOME}/verifications`, label: 'Vérifications' },
+  { href: `${ADMIN_HOME}/litiges`, label: 'Litiges' },
+];
+
+// Rubriques de l'administration, sous la navigation du compte.
+export function AdminNav() {
+  const pathname = usePathname();
+  return (
+    <nav
+      aria-label="Administration"
+      className="-mx-1 flex gap-1 overflow-x-auto border-b border-default pb-2"
+    >
+      {LINKS.map(({ href, label, exact }) => {
+        const active = exact ? pathname === href : pathname.startsWith(href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? 'page' : undefined}
+            className={cx(
+              'shrink-0 rounded-md px-3 py-1.5 text-small font-medium',
+              'focus-visible:outline-2 focus-visible:outline-focus',
+              active ? 'bg-subtle text-primary' : 'text-secondary hover:bg-subtle',
+            )}
+          >
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

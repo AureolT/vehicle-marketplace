@@ -78,3 +78,27 @@ export function age(iso: string, now = new Date()): string {
 // 1 000 → « 10 % » ; 1 250 → « 12,5 % ».
 export const percentOf = (bps: number) =>
   `${(bps / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %`;
+
+export type AdminUser = Schemas['AdminUser'];
+export type AdminUserDetail = Schemas['AdminUserDetail'];
+export type AdminVehicle = Schemas['AdminVehicle'];
+export type AdminVehiclePage = Schemas['AdminVehiclePage'];
+export type AdminCity = Schemas['AdminCity'];
+export type AdminSetting = Schemas['AdminSettingList'][number];
+export type AuditPage = Schemas['AuditPage'];
+export type AuditEntry = AuditPage['data'][number];
+
+export const adminAccountPath = (id: string) => `/compte/administration/comptes/${id}`;
+export const auditPath = (filters: Record<string, string>) =>
+  `/compte/administration/journal?${new URLSearchParams(filters).toString()}`;
+
+export const accountStatusLabels: Record<AdminUser['status'], string> = {
+  ACTIVE: 'Actif',
+  SUSPENDED: 'Suspendu',
+};
+
+export const reviewStatusLabels: Record<'PENDING' | 'APPROVED' | 'REJECTED', string> = {
+  PENDING: 'À examiner',
+  APPROVED: 'Vérifiée',
+  REJECTED: 'Refusée',
+};

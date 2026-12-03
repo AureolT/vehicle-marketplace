@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { DisputeStatusBadge } from '@/components/disputes/dispute-thread';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
 import { adminDisputePath, type DisputePage, type DisputeSummary } from '@/lib/admin';
@@ -13,6 +12,7 @@ import { cx } from '@/lib/cx';
 import { disputeReasonLabels } from '@/lib/disputes';
 import { formatDateTime } from '@/lib/labels';
 import { formatFcfa } from '@/lib/vehicles';
+import { Pager } from '../pager';
 
 type State = 'open' | 'closed';
 
@@ -60,8 +60,6 @@ export function DisputeQueue() {
       current = false;
     };
   }, [state, page]);
-
-  const pages = data ? Math.max(Math.ceil(data.total / data.pageSize), 1) : 1;
 
   return (
     <div className="flex flex-col gap-6">
@@ -139,28 +137,8 @@ export function DisputeQueue() {
               })}
             </ul>
           )}
-          {pages > 1 && (
-            <div className="flex items-center justify-between gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage(page - 1)}
-              >
-                Page précédente
-              </Button>
-              <span className="text-small text-secondary">
-                Page {page} sur {pages}
-              </span>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={page >= pages}
-                onClick={() => setPage(page + 1)}
-              >
-                Page suivante
-              </Button>
-            </div>
+          {data && (
+            <Pager page={page} total={data.total} pageSize={data.pageSize} onPage={setPage} />
           )}
         </Card>
       )}

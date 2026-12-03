@@ -93,6 +93,34 @@ describe('Calendrier d’une annonce', () => {
     expect(within(card).getByRole('button', { name: 'Mois précédent' })).toBeDisabled();
   });
 
+  it('montre une réservation acceptée avec un lien vers elle, sans « Débloquer »', async () => {
+    const day = Math.min(today + 1, lastDay);
+    const bookingId = '0196a0f8-0000-7000-8000-00000000b001';
+    await render({
+      [`GET ${detailPath}/unavailabilities`]: {
+        status: 200,
+        body: [
+          {
+            id: '0196a0f8-0000-7000-8000-0000000000u2',
+            startsOn: iso(day),
+            endsOn: iso(day),
+            note: null,
+            bookingId,
+            createdAt: '2026-11-29T08:00:00.000Z',
+          },
+        ],
+      },
+    });
+    const card = await screen.findByRole('region', { name: 'Calendrier' });
+    expect(await within(card).findByRole('button', { name: /: réservé$/ })).toBeDisabled();
+    const periods = within(card).getByRole('list', { name: 'Périodes bloquées' });
+    expect(within(periods).getByRole('link', { name: 'Voir la réservation' })).toHaveAttribute(
+      'href',
+      `/compte/demandes/${bookingId}`,
+    );
+    expect(within(periods).queryByRole('button', { name: 'Débloquer' })).toBeNull();
+  });
+
   it('bloque une période choisie en cliquant sur deux jours, avec une note privée', async () => {
     const start = today;
     const end = Math.min(today + 2, lastDay);

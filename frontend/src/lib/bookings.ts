@@ -8,6 +8,11 @@ export type BookingStatus = Booking['status'];
 export type BookingEligibility = Schemas['BookingEligibility'];
 export type CancellationPreview = Schemas['BookingCancellationPreview'];
 export type RenterCancelReason = NonNullable<Schemas['Booking']['cancellation']>['reason'];
+export type ReceivedBooking = Schemas['ReceivedBooking'];
+export type ReceivedBookingSummary = Schemas['ReceivedBookingSummary'];
+export type DriverCandidate = Schemas['DriverCandidateList'][number];
+export type Mission = Schemas['Mission'];
+export type DeclineReason = Schemas['BookingDeclineReason'];
 
 export const bookingStatusLabels: Record<BookingStatus, string> = {
   PENDING: 'En attente de réponse',
@@ -55,6 +60,33 @@ export const RENTER_CANCEL_REASONS = [
   'OWNER_PROBLEM',
   'OTHER',
 ] as const;
+
+// Motifs proposés au propriétaire ou à l'agence qui annule une réservation acceptée ou payée.
+export const OWNER_CANCEL_REASONS = [
+  'VEHICLE_UNAVAILABLE',
+  'BREAKDOWN_OR_ACCIDENT',
+  'OTHER',
+] as const;
+
+export const DECLINE_REASONS: DeclineReason[] = ['VEHICLE_UNAVAILABLE', 'RENTER_PROFILE', 'OTHER'];
+
+// Les mêmes statuts, vus par celui qui loue son véhicule.
+export const receivedStatusLabels: Record<BookingStatus, string> = {
+  ...bookingStatusLabels,
+  PENDING: 'À traiter',
+  ACCEPTED: 'Paiement attendu',
+  CONFIRMED: 'Payée',
+};
+
+type AgencyRoles = { myRoles: ('OWNER' | 'MANAGER' | 'DRIVER')[] }[];
+
+// Reçoit des demandes : un propriétaire particulier, ou le titulaire et les gérants d'une agence.
+export const receivesBookings = (roles: string[], agencies: AgencyRoles) =>
+  roles.includes('OWNER') ||
+  agencies.some((agency) => agency.myRoles.some((role) => role !== 'DRIVER'));
+
+export const drivesForAnAgency = (agencies: AgencyRoles) =>
+  agencies.some((agency) => agency.myRoles.includes('DRIVER'));
 
 const deadlineFormat = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',

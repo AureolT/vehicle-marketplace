@@ -3,7 +3,7 @@
 Règles métier validées le 30 novembre 2026, à appliquer en phase 5 (réservations) et en phase 8 (avis).
 Côté API : demande (tâche 5.2), réponse du propriétaire ou de l'agence (tâche 5.3), expirations
 automatiques (tâche 5.4), annulation (tâche 5.5) et chauffeurs d'agence (tâche 5.6). Écrans du locataire : tâche 5.7 ;
-écrans du propriétaire et de l'agence : tâche 5.8 (maquettes sur `/maquettes`, en développement).
+écrans du propriétaire, de l'agence et du chauffeur : tâche 5.8.
 Les montants, la caution et l'annulation sont décrits dans [`PAIEMENTS.md`](PAIEMENTS.md).
 
 ## Déroulé d'une réservation
@@ -171,6 +171,29 @@ Réponse du propriétaire ou de l'agence :
 - **Prix changé ou dates prises entre-temps** : le récapitulatif se recharge et affiche le nouveau prix ou
   l'indisponibilité, sans rien envoyer.
 - Onglet « Mes réservations » pour tout compte (chacun est locataire).
+
+## Écrans du propriétaire, de l'agence et du chauffeur (tâche 5.8)
+
+| Écran | Adresse | Contenu |
+| --- | --- | --- |
+| Demandes reçues | `/compte/demandes[?statut=…&agence=…]` | Onglets « À traiter » (échéance la plus proche d'abord), « Paiement attendu », « Payées », « Toutes » ; choix d'une agence pour qui en gère ; prochaine étape (« Répondre dans 3 h », « Chauffeur à affecter ») ; 20 par page |
+| Détail | `/compte/demandes/<id>` | Délai de réponse, locataire (vérifications, ancienneté, locations terminées, message), dates et disponibilité, versement au départ (prix, commission, caution à part), réponse, chauffeur |
+| Annulation | `/compte/demandes/<id>/annuler` | Conséquences (remboursement total, dates libérées, annulation tracée), motif obligatoire, précisions internes |
+| Mes missions | `/compte/missions[?periode=passees]` | Missions à venir ou passées du chauffeur : véhicule et plaque, client, lieu de prise en charge, appel du client une fois payée ; jamais de montant |
+| Mission | `/compte/missions/<id>` | Détail d'une mission ; une mission retirée ou annulée n'est plus visible |
+
+- **Onglets du menu** : « Demandes reçues » pour un propriétaire particulier, un titulaire ou un gérant d'agence ;
+  « Mes missions » pour un chauffeur d'agence, qui ne voit jamais les demandes. Les adresses sont celles des
+  notifications envoyées par l'API.
+- **Accepter** se fait en un clic : le texte rappelle que les dates sont bloquées et que les demandes qui chevauchent
+  sont refusées. Si les dates ne sont plus libres (`available: false`), seul le refus est proposé, avec le motif
+  « Véhicule indisponible » déjà choisi.
+- **Refuser** demande un motif ; le commentaire est montré au locataire, sauf pour « Profil du locataire non adapté »
+  (l'écran le précise). Une réponse refusée par l'API (demande expirée ou retirée entre-temps) est affichée telle quelle.
+- **Chauffeur** : carte affichée pour une location avec chauffeur d'une agence, acceptée ou payée. Les chauffeurs sans
+  permis vérifié ou déjà en mission sur ces dates sont grisés, avec la raison ; affecter, changer ou retirer.
+- **Calendrier du véhicule** : les jours d'une réservation acceptée apparaissent « réservé », avec « Voir la
+  réservation » à la place de « Débloquer ».
 
 ## Chauffeurs d'agence
 

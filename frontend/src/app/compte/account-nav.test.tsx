@@ -5,7 +5,7 @@ import { renderWithUser } from '@/test/render-with-user';
 import { AccountNav } from './account-nav';
 import { AccountOverview } from './account-overview';
 
-const agency = (id: string, name: string, myRoles: ('OWNER' | 'MANAGER')[]) => ({
+const agency = (id: string, name: string, myRoles: ('OWNER' | 'MANAGER' | 'DRIVER')[]) => ({
   id,
   name,
   phone: '+2290121300000',
@@ -53,6 +53,7 @@ describe('Menu selon les rôles', () => {
     expect(tabs()).toEqual([
       'Mon compte',
       'Mes réservations',
+      'Demandes reçues',
       'Profil',
       'Notifications',
       'Bill car',
@@ -67,9 +68,42 @@ describe('Menu selon les rôles', () => {
     expect(tabs()).toEqual([
       'Mon compte',
       'Mes réservations',
+      'Demandes reçues',
       'Profil',
       'Notifications',
       'Mes agences',
+    ]);
+  });
+
+  it('montre les demandes reçues à un propriétaire particulier', async () => {
+    navigation.pathname = '/compte/demandes/0196a0f8-0000-7000-8000-00000000b001';
+    await renderWithUser(<AccountNav />, { user: { roles: ['RENTER', 'OWNER'] } });
+    expect(tabs()).toEqual([
+      'Mon compte',
+      'Mes réservations',
+      'Demandes reçues',
+      'Profil',
+      'Mes véhicules',
+      'Notifications',
+    ]);
+    expect(screen.getByRole('link', { name: 'Demandes reçues' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
+  it('montre ses missions à un chauffeur, sans les demandes reçues', async () => {
+    const drivers = agency('0196a0f8-0000-7000-8000-000000000003', 'Houénou Auto', ['DRIVER']);
+    await renderWithUser(<AccountNav />, {
+      replies: { 'GET /api/v1/agencies/mine': { status: 200, body: [drivers] } },
+    });
+    expect(tabs()).toEqual([
+      'Mon compte',
+      'Mes réservations',
+      'Mes missions',
+      'Profil',
+      'Notifications',
+      'Houénou Auto',
     ]);
   });
 

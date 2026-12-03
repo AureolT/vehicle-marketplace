@@ -27,6 +27,11 @@ export function toFormErrors(error: unknown, knownFields: readonly string[] = []
   return { form: general.length ? general.map(capitalize).join(' ') : undefined, fields };
 }
 
+// Message d'une erreur de l'API à afficher tel quel (409, 403…), ou celui d'une coupure réseau.
+export function apiMessage(error: unknown): string {
+  return toFormErrors(error).form ?? NETWORK_ERROR;
+}
+
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

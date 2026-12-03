@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { drivesForAnAgency, receivesBookings } from '@/lib/bookings';
 import { useCurrentUser } from '@/lib/current-user';
 import { cx } from '@/lib/cx';
 
@@ -20,6 +21,24 @@ export function AccountNav() {
       active:
         pathname.startsWith('/compte/reservations') || pathname.startsWith('/compte/reserver'),
     },
+    ...(receivesBookings(user.roles, agencies)
+      ? [
+          {
+            href: '/compte/demandes',
+            label: 'Demandes reçues',
+            active: pathname.startsWith('/compte/demandes'),
+          },
+        ]
+      : []),
+    ...(drivesForAnAgency(agencies)
+      ? [
+          {
+            href: '/compte/missions',
+            label: 'Mes missions',
+            active: pathname.startsWith('/compte/missions'),
+          },
+        ]
+      : []),
     { href: '/compte/profil', label: 'Profil', active: pathname.startsWith('/compte/profil') },
     ...(user.roles.includes('OWNER')
       ? [

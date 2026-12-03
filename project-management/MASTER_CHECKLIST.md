@@ -234,6 +234,29 @@ jamais par SMS ; e-mails mis en forme ; familles « rappels » et « avis » dé
 - [x] 8.7 Écrans des notifications : choix des e-mails, désinscription en un clic
 - [x] 8.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.8.0)
 
+## PHASE 9 — ADMINISTRATION ET LITIGES
+
+Décisions (3 décembre 2026, détail dans `documentation/ADMINISTRATION.md` et les cas d'utilisation CU-LIT-01
+et 02, CU-ADM-01 à 04) : l'opératrice a le rôle `ADMIN`, chacune de ses actions est journalisée ; les parties
+ouvrent un litige pendant la location et jusqu'à 7 jours après, le loueur signale un locataire absent ; une
+retenue contestée ouvre un litige d'elle-même ; un litige à la fois par réservation, réponse sous 48 h,
+décision visée sous 5 jours ; l'argent concerné attend la décision ; la décision partage la caution et peut
+rembourser une part du prix (commission rendue sur cette part, versement réduit ou dette du loueur) ; pas
+d'appel dans l'application ; avis signalés conservés, en partie masqués ou masqués, et rétablissables ;
+virements à corriger et en attente de solde relancés sans changer leur destination ; paiements au montant
+inattendu mis de côté et remboursés ; suspension d'un compte ou d'une annonce avec un motif ; villes gérées
+depuis l'espace ; réglages en lecture seule ; journal d'audit consultable, jamais modifiable.
+
+- [ ] 9.0 Cas d'utilisation CU-LIT-01 (ouvrir et suivre un litige), CU-LIT-02 (trancher), CU-ADM-01 (tableau de bord), CU-ADM-02 (avis signalés), CU-ADM-03 (versements et paiements), CU-ADM-04 (comptes, annonces, villes, journal), réglages
+- [ ] 9.1 Modèle de données : litiges, messages et pièces, décisions ; motifs de suspension ; mouvements d'un remboursement décidé
+- [ ] 9.2 Litiges côté API : ouverture (dont la retenue contestée), échanges, argent bloqué, retrait, décision et ses virements
+- [ ] 9.3 Administration côté API : tableau de bord, avis signalés, versements et paiements à traiter (avec le contrôle du montant reçu), comptes, annonces, villes, réglages, journal d'audit
+- [ ] 9.4 Écrans des litiges pour les parties : ouvrir depuis la réservation, suivre et échanger
+- [ ] 9.5 Écrans de l'opératrice : tableau de bord, litiges et décision
+- [ ] 9.6 Écrans de l'opératrice : avis signalés, versements et paiements à traiter
+- [ ] 9.7 Écrans de l'opératrice : comptes, annonces, villes, réglages, journal d'audit
+- [ ] 9.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.9.0)
+
 ## Journal des commits
 | Tâche | Branche | Message |
 |-------|---------|---------|

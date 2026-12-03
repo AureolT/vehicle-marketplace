@@ -12,15 +12,23 @@ import { PaymentProvider } from './payment-provider.js';
 import { PaymentWebhooksController } from './payment-webhooks.controller.js';
 import { PaymentsController } from './payments.controller.js';
 import { PaymentsService } from './payments.service.js';
+import { RefundsController } from './refunds.controller.js';
+import { RefundsService } from './refunds.service.js';
 import { TransfersService } from './transfers.service.js';
 
 @Module({
   imports: [NotificationsModule],
-  controllers: [PaymentsController, PaymentWebhooksController, DevCheckoutController],
+  controllers: [
+    PaymentsController,
+    RefundsController,
+    PaymentWebhooksController,
+    DevCheckoutController,
+  ],
   providers: [
     PaymentJobs,
     PaymentsService,
     TransfersService,
+    RefundsService,
     {
       provide: PaymentProvider,
       inject: [ConfigService, REDIS],

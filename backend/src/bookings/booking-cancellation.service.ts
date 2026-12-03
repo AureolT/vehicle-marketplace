@@ -8,6 +8,7 @@ import type {
   BookingStatus,
 } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { TransfersService } from '../payments/transfers.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { toPublisher } from '../vehicles/listings.service.js';
 import {
@@ -51,6 +52,7 @@ export class BookingCancellationService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly transfers: TransfersService,
   ) {}
 
   // Ce que l'annulation donnerait maintenant ; `problem` explique pourquoi elle est impossible.
@@ -76,7 +78,9 @@ export class BookingCancellationService {
         where: { id: input.bookingId },
         include: {
           vehicle: { select: { make: true, model: true } },
-          renter: { select: { firstName: true, lastName: true } },
+          renter: {
+            select: { firstName: true, lastName: true, phone: true, phoneVerifiedAt: true },
+          },
           ownerUser: { select: { firstName: true, lastName: true } },
           agency: { select: { name: true } },
         },
@@ -90,6 +94,20 @@ export class BookingCancellationService {
         departure,
         now,
       );
+      const paid = booking.status === 'CONFIRMED';
+      // Frais Mobile Money payés par le locataire : rendus en plus si le loueur annule (PAIEMENTS.md,
+      // « Frais »). Les montants de la réservation restent ceux de la politique d'annulation.
+      const payment = paid
+        ? await tx.payment.findFirst({ where: { bookingId: booking.id, applied: true } })
+        : null;
+      const refundAmount =
+        amounts.renterRefundAmount +
+        (payment &&
+        input.by === 'OWNER' &&
+        payment.method === 'MOBILE_MONEY' &&
+        payment.feesPaidBy === 'RENTER'
+          ? payment.feeAmount
+          : 0);
 
       await tx.booking.update({
         where: { id: booking.id },
@@ -115,9 +133,22 @@ export class BookingCancellationService {
         },
       });
 
+      // Remboursement créé dans la même opération que l'annulation, une seule fois (CU-PAI-02).
+      const refund = payment
+        ? await this.transfers.createRefund(tx, {
+            bookingId: booking.id,
+            renterId: booking.renterId,
+            renterPhone: booking.renter.phoneVerifiedAt ? booking.renter.phone : null,
+            reason: 'CANCELLATION',
+            amount: refundAmount,
+            source: payment,
+            key: booking.id,
+          })
+        : null;
+      const destination = refund ? ` ${refund.destination}` : '';
+
       const vehicle = `${booking.vehicle.make} ${booking.vehicle.model}`;
       const dates = period(booking);
-      const paid = booking.status === 'CONFIRMED';
       const reason = input.reason ? ` Motif : ${CANCEL_REASON_LABELS[input.reason]}.` : '';
       const managers = await bookingManagers(tx, booking);
       const messages: { userId: string; title: string; body: string; link: string }[] = [];
@@ -138,7 +169,7 @@ export class BookingCancellationService {
         messages.push({
           userId: booking.renterId,
           title: 'Annulation confirmée',
-          body: `Votre ${withdrawn ? 'demande' : 'réservation'} pour la ${vehicle} ${dates} est annulée.${paid ? ` ${formatFcfa(amounts.renterRefundAmount)} vous seront remboursés sur le moyen de paiement utilisé.` : ' Aucun montant n’a été prélevé.'}`,
+          body: `Votre ${withdrawn ? 'demande' : 'réservation'} pour la ${vehicle} ${dates} est annulée.${paid ? ` ${formatFcfa(refundAmount)} vous seront remboursés${destination}.` : ' Aucun montant n’a été prélevé.'}`,
           link: renterLink,
         });
       } else {
@@ -149,7 +180,7 @@ export class BookingCancellationService {
         messages.push({
           userId: booking.renterId,
           title: 'Réservation annulée par le loueur',
-          body: `${publisher} a annulé votre réservation de la ${vehicle} ${dates}.${reason}${paid ? ` Vous serez remboursé en totalité (${formatFcfa(amounts.renterRefundAmount)}).` : ' Aucun montant n’a été prélevé.'} Vous pouvez réserver un autre véhicule sur les mêmes dates.`,
+          body: `${publisher} a annulé votre réservation de la ${vehicle} ${dates}.${reason}${paid ? ` Vous serez remboursé en totalité (${formatFcfa(refundAmount)})${destination}.` : ' Aucun montant n’a été prélevé.'} Vous pouvez réserver un autre véhicule sur les mêmes dates.`,
           link: renterLink,
         });
         for (const userId of managers.filter((id) => id !== input.actorId)) {
@@ -169,6 +200,7 @@ export class BookingCancellationService {
       return {
         fromStatus: booking.status,
         amounts,
+        transferIds: refund?.ids ?? [],
         notificationIds: [
           ...notifications.map(({ id }) => id),
           ...(await notifyMissionRemoved(this.notifications, tx, booking, 'est annulée')),
@@ -177,6 +209,7 @@ export class BookingCancellationService {
     });
 
     await Promise.all(result.notificationIds.map((id) => this.notifications.scheduleEmail(id)));
+    await this.transfers.schedule(result.transferIds);
     await this.audit.record({
       action: 'booking.cancelled',
       actorId: input.actorId,

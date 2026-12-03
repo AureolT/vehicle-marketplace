@@ -82,3 +82,35 @@ export const paymentOptionsSchema = z
   .meta({ id: 'PaymentOptions' });
 
 export type StartPayment = z.output<typeof startPaymentSchema>;
+
+export const refundSchema = z
+  .object({
+    id: z.uuid(),
+    reason: z.enum(['CANCELLATION', 'OVERPAYMENT', 'DEPOSIT_RETURN']).meta({
+      description:
+        'CANCELLATION : annulation ; OVERPAYMENT : paiement arrivé trop tard ou en double ; DEPOSIT_RETURN : caution',
+    }),
+    status: z.enum(['WAITING', 'READY', 'SENT', 'SUCCEEDED', 'ACTION_REQUIRED']).meta({
+      description:
+        'WAITING : attend le choix du réseau ; READY : à envoyer ; SENT : envoyé, en attente de confirmation ; SUCCEEDED : reçu ; ACTION_REQUIRED : refusé, choisir un réseau',
+    }),
+    amount: z.int().meta({ description: 'Montant rendu, en FCFA (frais payés par la plateforme)' }),
+    part: z.int().meta({ description: 'Numéro du virement quand le montant est découpé' }),
+    network: mobileNetworkSchema.nullable(),
+    phone: z.string().nullable().meta({ description: 'Numéro masqué' }),
+    waitingFor: z.string().nullable().meta({
+      description: 'RENTER_NETWORK : le locataire doit choisir le réseau ; sinon attente interne',
+    }),
+    failure: z.string().nullable().meta({ description: 'Pourquoi le virement a été refusé' }),
+    createdAt: z.iso.datetime(),
+    completedAt: z.iso.datetime().nullable(),
+  })
+  .meta({ id: 'Refund' });
+
+export const refundListSchema = z.array(refundSchema).meta({ id: 'RefundList' });
+
+export const refundNetworkSchema = z.object({
+  network: mobileNetworkSchema.meta({ description: 'Réseau du numéro vérifié du compte' }),
+});
+
+export type RefundNetwork = z.output<typeof refundNetworkSchema>;

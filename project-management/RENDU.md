@@ -1,17 +1,17 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-12-03 (tâche 7.8 — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-12-03 (tâche 8.8 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
 
-> **Où en est-on ?** Les **phases 0 à 7 sont terminées** sur `develop` : comptes et agences, vérification
+> **Où en est-on ?** Les **phases 0 à 8 sont terminées** sur `develop` : comptes et agences, vérification
 > d'identité, annonces, calendrier et recherche, réservations, paiements avec FeexPay (Mobile Money et carte,
-> remboursements, versements), contrats et états des lieux de départ et de retour avec la caution.
+> remboursements, versements), contrats et états des lieux de départ et de retour avec la caution, avis croisés
+> publiés à l'aveugle, profils publics, rappels et e-mails mis en forme avec le choix des e-mails.
 > Seule la phase 0 est publiée sur `main`, en version
-> [v0.0.1](https://github.com/AureolT/vehicle-marketplace/releases/tag/v0.0.1) ; les versions v0.1.0 à v0.7.0
-> attendent l'accord pour `main`. Prochaine étape : avis et notifications (phase 8), puis l'administration et
-> les litiges (phase 9).
+> [v0.0.1](https://github.com/AureolT/vehicle-marketplace/releases/tag/v0.0.1) ; les versions v0.1.0 à v0.8.0
+> attendent l'accord pour `main`. Prochaine étape : l'administration et les litiges (phase 9).
 
 ## Infrastructure — tâche 0.3
 
@@ -332,6 +332,30 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   différence puis une signature par code, retour avec une retenue acceptée). Critères cochés, revue de sécurité
   des contrats et états des lieux.
 - **Phase 7 terminée sur `develop`.** À venir : version v0.7.0, en attente de l’accord pour `main`.
+
+### Phase 8 — Avis et notifications
+
+- **8.0 — Cas d’utilisation** ✅ : laisser un avis, consulter les avis, signaler un avis, rappels et choix des
+  e-mails, avec leurs critères d’acceptation et les décisions ([`AVIS.md`](../documentation/AVIS.md)).
+- **8.1 — Modèle de données** ✅ : avis (une note générale et trois critères par côté), signalements, rappels
+  envoyés et e-mails coupés par famille.
+- **8.2 — Avis (API)** ✅ : avis croisés dans les 14 jours après une location terminée, publiés à l’aveugle (les
+  deux ensemble, ou l’avis seul à la fin du délai), coordonnées et liens refusés dans un commentaire ; invitation
+  à la fin de la location et rappel au 7e jour ; moyennes à partir de 3 avis.
+- **8.3 — Profils publics et signalement (API)** ✅ : note sur les annonces, profils publics des propriétaires et
+  des agences vérifiées sans coordonnées, avis sur un locataire réservés à ses loueurs, signalement avec motif
+  (un par compte, 20 par heure au plus).
+- **8.4 — Notifications (API)** ✅ : rappels de réponse, de paiement, de départ et de retour (heure du Bénin, une
+  seule fois par échéance), e-mails mis en forme avec un bouton, familles « rappels » et « avis » désactivables
+  depuis le compte ou par un lien signé. Aucun SMS.
+- **8.5 — Écrans pour laisser un avis** ✅ : notes en étoiles et commentaire, pour le locataire et le loueur, et
+  l’avancement sur la réservation.
+- **8.6 — Écrans des avis** ✅ : note et avis sur la fiche de l’annonce et dans la recherche, profils publics,
+  avis sur le locataire pour le loueur, « Mes avis » et signalement.
+- **8.7 — Écrans des notifications** ✅ : choix des e-mails dans le compte et désinscription en un clic.
+- **8.8 — Tests, parcours et clôture** ✅ : parcours rejoué dans le navigateur (avis des deux côtés, publication,
+  profil public, signalement, désinscription). Critères cochés, revue de sécurité des avis et notifications.
+- **Phase 8 terminée sur `develop`.** À venir : version v0.8.0, en attente de l’accord pour `main`.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

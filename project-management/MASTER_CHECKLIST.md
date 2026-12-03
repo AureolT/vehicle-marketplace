@@ -524,15 +524,24 @@ jamais par SMS ; e-mails mis en forme ; familles « rappels » et « avis » dé
 | 7.8 | feature/inspections-closure | docs: review documentation at the end of phase 7 |
 | 7.8 | develop | Merge pull request #81 (feature/inspections-closure → develop) |
 | 8.0 | feature/reviews-use-cases | docs: review and notification use cases for phase 8 |
+| 8.0 | develop | Merge pull request #82 (feature/reviews-use-cases → develop) |
 | 8.1 | feature/reviews-model | feat(backend): review, report and email choice data model |
+| 8.1 | develop | Merge pull request #83 (feature/reviews-model → develop) |
 | 8.2 | feature/backend-reviews | feat(backend): cross reviews with blind publication |
+| 8.2 | develop | Merge pull request #84 (feature/backend-reviews → develop) |
 | 8.3 | feature/backend-review-profiles | feat(backend): public profiles, published reviews and reports |
+| 8.3 | develop | Merge pull request #85 (feature/backend-review-profiles → develop) |
 | 8.4 | feature/backend-notification-reminders | feat(backend): booking reminders, HTML emails and email choices |
+| 8.4 | develop | Merge pull request #86 (feature/backend-notification-reminders → develop) |
 | 8.5 | feature/review-screens | feat(frontend): leave a review after a rental |
+| 8.5 | develop | Merge pull request #87 (feature/review-screens → develop) |
 | 8.6 | feature/review-pages | feat(frontend): reviews on listings and public profiles, with reports |
+| 8.6 | develop | Merge pull request #88 (feature/review-pages → develop) |
 | 8.7 | feature/email-choices-screens | feat(frontend): email choices and one-click unsubscribe |
+| 8.7 | develop | Merge pull request #89 (feature/email-choices-screens → develop) |
 | 8.8 | feature/phase-8-closure | test(e2e): reviews and email choices journey in the browser |
 | 8.8 | feature/phase-8-closure | docs: review documentation at the end of phase 8 |
+| 8.8 | develop | Merge pull request #90 (feature/phase-8-closure → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

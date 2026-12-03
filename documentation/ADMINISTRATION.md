@@ -1,0 +1,97 @@
+# Administration et litiges (phase 9)
+
+L'opératrice de Dohoun dispose d'un espace pour suivre la plateforme et trancher ce que les règles
+automatiques ne règlent pas : les litiges entre locataire et loueur, les avis signalés, les virements
+bloqués, les comptes et les annonces à suspendre. Les parties d'une réservation ouvrent et suivent un
+litige depuis leur compte. Parcours détaillés, erreurs et critères d'acceptation :
+[CU-LIT-01 Ouvrir et suivre un litige](cas-utilisation/CU-LIT-01-ouvrir-litige.md),
+[CU-LIT-02 Trancher un litige](cas-utilisation/CU-LIT-02-trancher-litige.md),
+[CU-ADM-01 Tableau de bord et files de travail](cas-utilisation/CU-ADM-01-tableau-de-bord.md),
+[CU-ADM-02 Modérer les avis signalés](cas-utilisation/CU-ADM-02-moderer-avis.md),
+[CU-ADM-03 Versements et paiements à traiter](cas-utilisation/CU-ADM-03-versements.md),
+[CU-ADM-04 Comptes, annonces, villes et journal d'audit](cas-utilisation/CU-ADM-04-comptes-annonces.md).
+
+```mermaid
+flowchart LR
+    A[Location en cours<br/>ou terminée depuis moins de 7 jours] -- "une partie ouvre" --> C[Litige ouvert]
+    B[Retenue sur la caution<br/>contestée] -- automatique --> C
+    C --> D[Réponse de l'autre partie<br/>sous 48 h]
+    D --> E[Analyse par l'opératrice<br/>états des lieux, contrat, échanges]
+    C -- "48 h sans réponse" --> E
+    E --> F[Décision motivée<br/>caution, remboursement]
+    F --> G[Virements<br/>et dette éventuelle du loueur]
+    C -- "retiré par qui l'a ouvert" --> H[Clos sans décision]
+```
+
+## Décisions (3 décembre 2026)
+
+Les délais sont des **réglages** qu'on peut changer sans toucher au code ; ce sont des choix de départ, à
+revoir avec l'usage.
+
+| Sujet | Décision |
+| --- | --- |
+| Opératrice | Le rôle `ADMIN` existant (créé par la commande `create-admin`). Une seule famille de droits au lancement. Chaque action de l'opératrice est inscrite au journal d'audit avec son identité. Espace sous `/compte/administration` |
+| Qui ouvre un litige | Les parties de la réservation : le locataire ; le propriétaire, ou le titulaire ou un gérant de l'agence. Jamais le chauffeur |
+| Quand | Pendant la location (en cours) et jusqu'à **7 jours** après sa fin. Le loueur peut aussi signaler un **locataire absent**, de l'heure du départ à la fin de la période, tant que l'état des lieux de départ n'est pas signé. Avant le départ, c'est une annulation, pas un litige |
+| Retenue contestée | La contestation d'une retenue sur la caution ouvre **automatiquement** un litige « Désaccord sur la caution » ; s'il y en a déjà un ouvert sur la réservation, la retenue s'y ajoute |
+| Motifs | Désaccord sur la caution (automatique), véhicule non conforme ou en panne, locataire absent au départ, retard ou véhicule non rendu, autre. Une description est obligatoire |
+| Un litige à la fois | Un seul litige ouvert par réservation ; un nouveau peut être ouvert après la décision, dans le délai |
+| Réponse | L'autre partie a **48 h** pour répondre ; sans réponse, le litige passe quand même en analyse |
+| Décision | Visée **5 jours** après l'ouverture : l'échéance est affichée aux parties et à l'opératrice, rien n'est décidé automatiquement |
+| Échanges | Un fil de messages entre les deux parties et l'opératrice, lu par les trois ; 2 000 caractères, jusqu'à 5 photos ou PDF par message, non modifiables. Fichiers privés, liens de lecture signés valables 5 minutes |
+| Dossier de l'opératrice | Réservation, contrat, états des lieux de départ et de retour (photos comparées), paiements et virements, historique de la réservation et échanges |
+| Argent bloqué | Une retenue contestée reste conservée (déjà le cas). Un litige ouvert par le **locataire** fait attendre les versements de la réservation pas encore partis. Un litige ouvert par le **loueur** avant la restitution de la caution la fait attendre en entier |
+| Contenu de la décision | Une **part de la caution versée au loueur** (de 0 à la caution encore conservée ; le reste est rendu au locataire), un **remboursement au locataire sur le prix** (de 0 à ce qu'il a payé, moins ce qui lui a déjà été rendu) et une **explication** visible des deux parties (obligatoire) |
+| Locataire absent | La décision propose par défaut la règle de l'annulation tardive (caution et 50 % du prix rendus, le reste versé au loueur moins la commission), modifiable ; la réservation est annulée avec le motif « Locataire absent » |
+| Remboursement décidé | Versé tout de suite au locataire. Dohoun rend sa commission sur la part remboursée ; le reste est retiré du versement du loueur s'il n'est pas parti, sinon il devient une **dette** retenue sur ses versements suivants (le mécanisme existe depuis la phase 6) |
+| Retrait | Qui a ouvert le litige peut le retirer avant la décision. Retirer un désaccord sur la caution vaut acceptation de la retenue |
+| Appel | Pas d'appel dans l'application : la décision est définitive sur Dohoun ; elle rappelle que le recours hors plateforme reste possible |
+| Avis signalés | L'opératrice **conserve** l'avis, **masque un passage** (remplacé par « [passage retiré par la modération] ») ou **masque l'avis** entier. Tous les signalements de l'avis sont clos ensemble. Un avis masqué peut être rétabli. L'auteur, la personne notée et ceux qui ont signalé sont prévenus |
+| Versements à traiter | Virements « à corriger » et en attente de solde : l'opératrice voit le motif et **relance** l'envoi (les essais repartent de zéro). Elle ne change jamais le compte de destination : seul le bénéficiaire le fait, avec un code SMS |
+| Paiements mis de côté | Montant ou devise reçus différents de l'attendu ([CU-PAI-01](cas-utilisation/CU-PAI-01-paiement-reservation.md), erreur 7). Ce contrôle n'est pas encore fait : l'état redemandé à FeexPay porte le montant, la phase 9 le compare. L'opératrice voit ces paiements et les **rembourse en totalité** ; la réservation reste non confirmée |
+| Soldes négatifs | Liste des bénéficiaires qui ont une dette, avec ce qui a déjà été retenu. Lecture seule |
+| Comptes | Recherche par nom, e-mail ou téléphone ; fiche avec rôles, vérification, agence, réservations, annulations par le loueur sur 90 jours, litiges et signalements. **Suspension** avec un motif obligatoire, puis **réactivation** (l'API existe). Une suspension ferme les sessions ; les demandes en attente du compte sont refusées ou retirées ; les réservations payées se poursuivent |
+| Annonces | Suspendre une annonce publiée avec un motif visible du loueur, puis la rétablir. Les réservations déjà acceptées ne changent pas |
+| Villes | Ajouter une ville, l'activer ou la désactiver, changer l'ordre. Une ville n'est jamais supprimée |
+| Réglages | **Lecture seule** au lancement : commission, délais et plafonds tels que configurés. Les changer reste un déploiement ; un écran pour les modifier vient après le MVP |
+| Journal d'audit | Lecture seule, filtres par type d'action, compte, référence et période, 50 événements par page. Personne ne le modifie ni ne le supprime |
+| Tableau de bord | Files de travail avec leur nombre et l'ancienneté de la plus ancienne : identités, agences et véhicules à vérifier (existants), litiges (prochaine échéance), avis signalés, versements et paiements à traiter. Chiffres du mois : réservations confirmées, montants payés, commission, annonces publiées |
+| SMS | Aucun nouvel envoi : les litiges et la modération préviennent dans l'application et par e-mail |
+
+## Réglages
+
+| Variable | Défaut | Rôle |
+| --- | --- | --- |
+| `DISPUTE_WINDOW_DAYS` | 7 | Jours après la fin de la location pendant lesquels une partie peut ouvrir un litige |
+| `DISPUTE_RESPONSE_HOURS` | 48 | Heures laissées à l'autre partie pour répondre |
+| `DISPUTE_DECISION_DAYS` | 5 | Jours après l'ouverture où la décision est attendue (échéance affichée) |
+
+## Notifications ajoutées
+
+| Événement | Destinataire | Famille |
+| --- | --- | --- |
+| Litige ouvert (y compris par une retenue contestée) | L'autre partie (propriétaire, ou titulaire et gérants) | Réservations |
+| Nouveau message dans un litige | Les autres participants (pas l'auteur) | Réservations |
+| Litige retiré | L'autre partie | Réservations |
+| Décision rendue | Locataire ; propriétaire, ou titulaire et gérants | Réservations |
+| Avis modéré (passage ou avis masqué, avis rétabli) | L'auteur et la personne notée | Avis |
+| Signalement examiné | Ceux qui ont signalé l'avis | Avis |
+| Annonce suspendue ou rétablie par l'opératrice | Propriétaire, ou titulaire et gérants | Compte et sécurité |
+| Compte suspendu (avec le motif) ou réactivé | Le compte | Compte et sécurité |
+| Paiement mis de côté remboursé | Le locataire | Paiements |
+
+L'opératrice n'est pas prévenue par e-mail : les files du tableau de bord lui montrent ce qui attend.
+
+## Tâches
+
+| Tâche | Contenu |
+| --- | --- |
+| 9.0 | Cas d'utilisation, décisions et réglages (ce document) |
+| 9.1 | Modèle de données : litiges, messages et pièces, décisions ; motifs de suspension ; mouvements d'un remboursement décidé |
+| 9.2 | Litiges côté API : ouverture (dont la retenue contestée), échanges, argent bloqué, retrait, décision et ses virements |
+| 9.3 | Administration côté API : tableau de bord, avis signalés, versements et paiements à traiter (avec le contrôle du montant reçu), comptes, annonces, villes, réglages, journal d'audit |
+| 9.4 | Écrans des litiges pour les parties : ouvrir depuis la réservation, suivre et échanger |
+| 9.5 | Écrans de l'opératrice : tableau de bord, litiges et décision |
+| 9.6 | Écrans de l'opératrice : avis signalés, versements et paiements à traiter |
+| 9.7 | Écrans de l'opératrice : comptes, annonces, villes, réglages, journal d'audit |
+| 9.8 | Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.9.0) |

@@ -14,13 +14,18 @@ Une phase n'est terminée que lorsque tous ses critères de validation sont remp
 | 6 | Paiements | Mobile Money et carte, caution, commissions, versements aux propriétaires | 🟢 Terminée sur develop (v0.6.0 à publier) |
 | 7 | Contrats & états des lieux | Contrat numérique, état des lieux photo avant/après | 🟢 Terminée sur develop (v0.7.0 à publier) |
 | 8 | Avis & notifications | Avis croisés, notifications email / SMS / in-app | 🟢 Terminée sur develop (v0.8.0 à publier) |
-| 9 | Administration & litiges | Tableau de bord admin, modération, gestion des incidents et litiges | ⚪ À venir |
+| 9 | Administration & litiges | Tableau de bord admin, modération, gestion des incidents et litiges | 🟡 En cours |
 | 10 | Pré-production | Audit sécurité, performances, déploiement, version bêta | ⚪ À venir |
 
 Légende : ⚪ À venir · 🟡 En cours · 🟢 Terminée
 
 ## Après le MVP
 
+- **Réglages modifiables depuis l'administration** (décision du 3 décembre 2026) : commission, délais et
+  plafonds restent des variables d'environnement au lancement, affichées en lecture seule ; les changer depuis
+  l'écran demandera un historique des valeurs et leur prise d'effet sur les seules nouvelles réservations.
+- **Rôles d'administration distincts** (décision du 3 décembre 2026) : un seul rôle `ADMIN` au lancement ;
+  séparer plus tard la modération, les litiges et l'argent.
 - **Réponse publique à un avis** (décision du 3 décembre 2026) : la personne notée pourrait répondre une fois,
   sous l'avis. Écartée du MVP : la publication à l'aveugle et le signalement couvrent l'essentiel.
 - **Courses à l’heure ou à la demi-journée** (idée du 30 novembre 2026) : offre à part, probablement avec

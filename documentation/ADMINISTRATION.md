@@ -132,6 +132,25 @@ inférieur (les frais de la carte peuvent s'y ajouter) ou une autre devise : le 
 côté » (`SET_ASIDE`) avec le montant et la devise reçus, rien n'est confirmé ni versé, et la réservation
 attend toujours son paiement. Le locataire voit pourquoi et peut payer de nouveau.
 
+## Écrans (tâches 9.4 à 9.7)
+
+| Écran | Adresse | Contenu |
+| --- | --- | --- |
+| Signaler un problème | `/compte/reservations/<id>/litige`, `/compte/demandes/<id>/litige` | Motifs permis à ce moment (« Locataire absent » pour le loueur après l'heure du départ), description, jusqu'à 5 photos ou PDF ; un litige déjà ouvert s'affiche à la place du formulaire |
+| Suivi du litige | Mêmes adresses, et la carte « Litige » de la réservation | Référence `LIT-…`, statut, date limite de réponse, fil des échanges avec les pièces (liens de 5 minutes), réponse, retrait par celui qui l'a ouvert, décision et montants (sans la commission pour le locataire) |
+| Tableau de bord | `/compte/administration` | Files à traiter (nombre, ancienneté du plus ancien, « Rien à traiter » si vide, en avant si en retard) et chiffres du mois. Onglet « Administration » de l'espace compte, pour le rôle `ADMIN` seulement |
+| Litiges | `/compte/administration/litiges`, `…/litiges/<id>` | File triée par échéance ; dossier (réservation, contrat, états des lieux comparés, paiements, échanges, historique), message aux parties, calcul des montants puis décision avec explication ; lien vers le journal d'audit du litige |
+| Avis signalés | `/compte/administration/avis` | Avis regroupés avec leurs motifs ; conserver, masquer un passage cité ou masquer l'avis, avec un motif ; avis masqués rétablissables |
+| Argent | `/compte/administration/argent` | Virements à corriger et en attente de solde (relance), paiements mis de côté (remboursement en totalité), soldes négatifs |
+| Comptes | `/compte/administration/comptes`, `…/comptes/<id>` | Recherche par numéro, e-mail, prénom ou nom ; fiche (rôles, vérification, réservations, annulations sur 90 jours, litiges, signalements), suspension motivée et réactivation |
+| Annonces | `/compte/administration/annonces` | Recherche et filtre par statut ; suspension motivée d'une annonce publiée (motif montré au loueur) et rétablissement |
+| Villes | `/compte/administration/villes` | Ajout, renommage, masquage et ordre des villes du Bénin |
+| Réglages | `/compte/administration/reglages` | Valeurs en vigueur par groupe, en lecture seule |
+| Journal | `/compte/administration/journal` | Filtres par action, compte, cible, référence et période ; 50 événements par page |
+
+Parcours rejoués dans le navigateur : `e2e/tests/disputes.spec.ts` (litige ouvert, réponse, décision, journal,
+comptes, annonces, argent, villes, réglages) et `e2e/tests/reviews.spec.ts` (avis signalé puis masqué).
+
 ## Tâches
 
 | Tâche | Contenu |

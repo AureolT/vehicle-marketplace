@@ -110,7 +110,9 @@ réseau pour un remboursement), contrat et états des lieux (projet de contrat a
 au paiement et son PDF, état des lieux de départ pris au téléphone avec une différence signalée puis une
 signature par code SMS, retour avec une retenue sur la caution acceptée par le locataire), avis (un commentaire avec des
 coordonnées refusé, publication des deux avis ensemble, note sur la fiche et profil public du loueur,
-signalement, lien de désinscription d'un e-mail, choix des e-mails) et contrôles de sécurité. Chaque personne simulée utilise sa propre adresse de connexion
+signalement, lien de désinscription d'un e-mail, choix des e-mails), litige et administration (litige
+ouvert avec une photo, réponse du loueur, décision de l'opératrice depuis le tableau de bord, journal
+d'audit, fiche d'un compte, suspension d'une annonce, avis masqué par la modération) et contrôles de sécurité. Chaque personne simulée utilise sa propre adresse de connexion
 (`e2e/support/fixtures.ts`) : les limites par connexion restent actives sans être épuisées par la série.
 
 `pnpm test:e2e` et `pnpm test:browser` vident tous deux la base de test : n'en lancez jamais deux en même
@@ -139,13 +141,15 @@ et [`project-management/MASTER_CHECKLIST.md`](project-management/MASTER_CHECKLIS
 
 ## Statut
 
-Phases 0 à 8 terminées : comptes et agences, vérification d'identité, annonces de véhicules,
+Phases 0 à 9 terminées : comptes et agences, vérification d'identité, annonces de véhicules,
 calendrier et recherche publique, réservations (demande, réponse, annulation, expiration, chauffeurs
 d'agence), paiements avec FeexPay (Mobile Money et carte, remboursements, versements aux loueurs), contrats figés au
 paiement et états des lieux de départ et de retour (photos, signature dans l'application ou par code SMS,
 retenue sur la caution, acceptation tacite et clôture automatique), avis croisés publiés à l'aveugle (notes
 sur les annonces, profils publics, signalements), rappels de la réservation et e-mails mis en forme avec le
-choix des e-mails « rappels » et « avis ». En local, `PAYMENT_PROVIDER=development`
+choix des e-mails « rappels » et « avis », litiges tranchés par l'opératrice (caution partagée, remboursement
+sur le prix) et espace d'administration (tableau de bord, avis signalés, virements et paiements à traiter,
+comptes, annonces, villes, réglages et journal d'audit). En local, `PAYMENT_PROVIDER=development`
 simule FeexPay : un numéro qui finit par `00` est accepté, et la carte passe par une page de test. Prochaine
-étape : administration et litiges (phase 9). Détail dans la
+étape : pré-production (phase 10). Détail dans la
 [`ROADMAP`](project-management/ROADMAP.md).

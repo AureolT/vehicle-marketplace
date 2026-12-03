@@ -78,9 +78,11 @@ Exemple : pendant la location du Toyota RAV4 de « Cotonou Auto Location », le 
 
 ## Critères d'acceptation
 
-- [ ] Seules les parties d'une réservation en cours ou terminée depuis moins de 7 jours ouvrent un litige, un seul à la fois ; le chauffeur et les autres comptes reçoivent 404, les autres cas 409.
-- [ ] Le loueur signale un locataire absent après l'heure du départ tant que le départ n'est pas signé.
-- [ ] Une retenue contestée ouvre un litige « Désaccord sur la caution », ou s'ajoute au litige ouvert.
-- [ ] Un litige du locataire fait attendre les versements non partis ; un litige du loueur fait attendre la caution non rendue ; un retrait les libère.
-- [ ] L'autre partie est prévenue de l'ouverture, chaque participant des messages des autres, et le litige passe en analyse 48 h sans réponse.
-- [ ] Messages et pièces ne sont lus que par les parties et l'opératrice ; 30 messages par heure au plus.
+Vérifiés à la clôture de la phase 9 (tâche 9.8). API : `backend/test/disputes.e2e-spec.ts`, `backend/test/disputes-model.e2e-spec.ts` et `backend/src/disputes/dispute-rules.spec.ts` ; écrans : `frontend/src/components/disputes/disputes.test.tsx` ; parcours : `e2e/tests/disputes.spec.ts`.
+
+- [x] Seules les parties d'une réservation en cours ou terminée depuis moins de 7 jours ouvrent un litige, un seul à la fois ; le chauffeur et les autres comptes reçoivent 404, les autres cas 409.
+- [x] Le loueur signale un locataire absent après l'heure du départ tant que le départ n'est pas signé.
+- [x] Une retenue contestée ouvre un litige « Désaccord sur la caution », ou s'ajoute au litige ouvert.
+- [x] Un litige du locataire fait attendre les versements non partis ; un litige du loueur fait attendre la caution non rendue ; un retrait les libère.
+- [x] L'autre partie est prévenue de l'ouverture, chaque participant des messages des autres, et le litige passe en analyse 48 h sans réponse.
+- [x] Messages et pièces ne sont lus que par les parties et l'opératrice ; 30 messages par heure au plus.

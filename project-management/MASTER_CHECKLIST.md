@@ -247,15 +247,15 @@ virements à corriger et en attente de solde relancés sans changer leur destina
 inattendu mis de côté et remboursés ; suspension d'un compte ou d'une annonce avec un motif ; villes gérées
 depuis l'espace ; réglages en lecture seule ; journal d'audit consultable, jamais modifiable.
 
-- [ ] 9.0 Cas d'utilisation CU-LIT-01 (ouvrir et suivre un litige), CU-LIT-02 (trancher), CU-ADM-01 (tableau de bord), CU-ADM-02 (avis signalés), CU-ADM-03 (versements et paiements), CU-ADM-04 (comptes, annonces, villes, journal), réglages
-- [ ] 9.1 Modèle de données : litiges, messages et pièces, décisions ; motifs de suspension ; mouvements d'un remboursement décidé
-- [ ] 9.2 Litiges côté API : ouverture (dont la retenue contestée), échanges, argent bloqué, retrait, décision et ses virements
-- [ ] 9.3 Administration côté API : tableau de bord, avis signalés, versements et paiements à traiter (avec le contrôle du montant reçu), comptes, annonces, villes, réglages, journal d'audit
-- [ ] 9.4 Écrans des litiges pour les parties : ouvrir depuis la réservation, suivre et échanger
-- [ ] 9.5 Écrans de l'opératrice : tableau de bord, litiges et décision
-- [ ] 9.6 Écrans de l'opératrice : avis signalés, versements et paiements à traiter
-- [ ] 9.7 Écrans de l'opératrice : comptes, annonces, villes, réglages, journal d'audit
-- [ ] 9.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.9.0)
+- [x] 9.0 Cas d'utilisation CU-LIT-01 (ouvrir et suivre un litige), CU-LIT-02 (trancher), CU-ADM-01 (tableau de bord), CU-ADM-02 (avis signalés), CU-ADM-03 (versements et paiements), CU-ADM-04 (comptes, annonces, villes, journal), réglages
+- [x] 9.1 Modèle de données : litiges, messages et pièces, décisions ; motifs de suspension ; mouvements d'un remboursement décidé
+- [x] 9.2 Litiges côté API : ouverture (dont la retenue contestée), échanges, argent bloqué, retrait, décision et ses virements
+- [x] 9.3 Administration côté API : tableau de bord, avis signalés, versements et paiements à traiter (avec le contrôle du montant reçu), comptes, annonces, villes, réglages, journal d'audit
+- [x] 9.4 Écrans des litiges pour les parties : ouvrir depuis la réservation, suivre et échanger
+- [x] 9.5 Écrans de l'opératrice : tableau de bord, litiges et décision
+- [x] 9.6 Écrans de l'opératrice : avis signalés, versements et paiements à traiter
+- [x] 9.7 Écrans de l'opératrice : comptes, annonces, villes, réglages, journal d'audit
+- [x] 9.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.9.0)
 
 ## Journal des commits
 | Tâche | Branche | Message |
@@ -565,6 +565,18 @@ depuis l'espace ; réglages en lecture seule ; journal d'audit consultable, jama
 | 8.8 | feature/phase-8-closure | test(e2e): reviews and email choices journey in the browser |
 | 8.8 | feature/phase-8-closure | docs: review documentation at the end of phase 8 |
 | 8.8 | develop | Merge pull request #90 (feature/phase-8-closure → develop) |
+| 9.0 | feature/admin-use-cases | docs: administration and dispute use cases for phase 9 |
+| 9.1 | feature/disputes-model | feat(backend): dispute, set-aside payment and suspension data model |
+| 9.1 | feature/disputes-model | fix(backend): let a no-show decision refund from the price still held |
+| 9.1 | feature/disputes-model | fix(backend): allow dispute and set-aside transfer reasons |
+| 9.2 | feature/backend-disputes | feat(backend): disputes with holds and operator decision (9.2) |
+| 9.3 | feature/backend-admin | feat(backend): operator API for money, reviews, accounts and listings (9.3) |
+| 9.4 | feature/frontend-disputes | feat(frontend): dispute screens for renters and owners (9.4) |
+| 9.5 | feature/frontend-admin-disputes | feat(frontend): admin dashboard and dispute screens (9.5) |
+| 9.6 | feature/frontend-admin-money | feat(frontend): admin review moderation and money screens (9.6) |
+| 9.7 | feature/frontend-admin-catalog | feat(frontend): admin accounts, listings, cities, settings and audit screens (9.7) |
+| 9.8 | feature/phase-9-closure | test(e2e): disputes and administration journey in the browser |
+| 9.8 | feature/phase-9-closure | docs: review documentation at the end of phase 9 |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

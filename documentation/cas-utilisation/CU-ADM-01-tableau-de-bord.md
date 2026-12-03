@@ -48,7 +48,9 @@ flowchart LR
 
 ## Critères d'acceptation
 
-- [ ] Seul un compte `ADMIN` accède au tableau de bord et au menu de l'espace (403 sinon).
-- [ ] Chaque file donne son nombre et l'ancienneté de son plus ancien élément ; les litiges donnent la prochaine décision due.
-- [ ] Les chiffres du mois correspondent aux réservations confirmées, aux paiements reçus et aux commissions du mois.
-- [ ] Une file vide dit « Rien à traiter » ; une file en retard est mise en avant.
+Vérifiés à la clôture de la phase 9 (tâche 9.8). API : `backend/test/admin-operations.e2e-spec.ts` ; écrans : `frontend/src/app/compte/administration/litiges/admin-disputes.test.tsx` ; parcours : `e2e/tests/disputes.spec.ts`.
+
+- [x] Seul un compte `ADMIN` accède au tableau de bord et au menu de l'espace (403 sinon).
+- [x] Chaque file donne son nombre et l'ancienneté de son plus ancien élément ; les litiges donnent la prochaine décision due.
+- [x] Les chiffres du mois correspondent aux réservations confirmées, aux paiements reçus et aux commissions du mois.
+- [x] Une file vide dit « Rien à traiter » ; une file en retard est mise en avant.

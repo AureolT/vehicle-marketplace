@@ -68,8 +68,10 @@ Exemple : litige `LIT-0042`, désaccord sur la caution de 100 000 FCFA ; Cotonou
 
 ## Critères d'acceptation
 
-- [ ] Seul un compte `ADMIN` voit la file des litiges, triée par échéance, et le dossier complet (contrat, états des lieux comparés, paiements, échanges, historique).
-- [ ] La décision fixe la part de la caution versée au loueur et le remboursement au locataire dans les limites (400 sinon), avec une explication obligatoire.
-- [ ] La caution est partagée par un versement sans commission et un remboursement ; un remboursement sur le prix réduit le versement non parti ou crée une dette, commission rendue sur cette part.
-- [ ] Pour un locataire absent, la règle de l'annulation tardive est proposée et la réservation est annulée avec ce motif.
-- [ ] Une seule décision par litige, même si deux arrivent ensemble ; les deux parties sont prévenues.
+Vérifiés à la clôture de la phase 9 (tâche 9.8). API : `backend/test/disputes.e2e-spec.ts`, `backend/src/disputes/dispute-rules.spec.ts` et `backend/src/payments/payment-rules.spec.ts` ; écrans : `frontend/src/app/compte/administration/litiges/admin-disputes.test.tsx` ; parcours : `e2e/tests/disputes.spec.ts`.
+
+- [x] Seul un compte `ADMIN` voit la file des litiges, triée par échéance, et le dossier complet (contrat, états des lieux comparés, paiements, échanges, historique).
+- [x] La décision fixe la part de la caution versée au loueur et le remboursement au locataire dans les limites (400 sinon), avec une explication obligatoire.
+- [x] La caution est partagée par un versement sans commission et un remboursement ; un remboursement sur le prix réduit le versement non parti ou crée une dette, commission rendue sur cette part.
+- [x] Pour un locataire absent, la règle de l'annulation tardive est proposée et la réservation est annulée avec ce motif.
+- [x] Une seule décision par litige, même si deux arrivent ensemble ; les deux parties sont prévenues.

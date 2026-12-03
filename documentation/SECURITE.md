@@ -22,7 +22,8 @@ la mise en ligne. Les règles détaillées sont dans [`AUTHENTIFICATION.md`](AUT
 | Paiements et versements (phase 6) | ✅ | Plaque et numéros donnés seulement après le paiement |
 | Contrats et états des lieux (phase 7) | ✅ | — |
 | Avis et notifications (phase 8) | ✅ | Commentaires et profils publics sans coordonnées |
-| Dépendances | ✅ | `pnpm audit --prod` : aucune faille connue (revue du 2 décembre 2026) |
+| Administration et litiges (phase 9) | ✅ | — |
+| Dépendances | ✅ | `pnpm audit --prod` : aucune faille connue (revue du 3 décembre 2026) |
 | Avant la mise en ligne | 🔜 | Voir la dernière section |
 
 ## Authentification et sessions
@@ -218,6 +219,27 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
   notification reste dans l'application.
 - **Rappels** : décidés sous verrou de la réservation et enregistrés une fois par échéance et par
   destinataire, jamais envoyés si la réservation a changé d'état (testé). Aucun rappel ni avis ne part par SMS.
+
+## Administration et litiges (phase 9)
+
+- **Espace d'administration** : toutes les routes `/api/v1/admin/*` demandent le rôle `ADMIN` (403 pour
+  les autres comptes, 401 sans connexion), y compris le dossier d'un litige ; l'espace
+  `/compte/administration` n'est affiché qu'à ce rôle. Chaque action de l'opératrice est inscrite au journal
+  d'audit avec son identité et son motif (testé).
+- **Litiges** : seules les parties (locataire, propriétaire, titulaire ou gérant de l'agence) ouvrent et
+  lisent un litige ; le chauffeur et les autres comptes reçoivent 404 (testé). Le locataire ne voit ni la
+  commission, ni la dette, ni le versement du loueur. 30 messages par heure et par compte au plus (429)
+  (testé).
+- **Pièces jointes** : 5 fichiers par message au plus, taille limitée, type reconnu par le contenu du
+  fichier (photo ou PDF) et non par son nom ; fichiers privés, lus par des liens signés valables 5 minutes.
+- **Décision et argent** : la décision est prise sous verrou de la réservation et du litige ; une seconde
+  décision simultanée est refusée (409) et un seul remboursement est créé (testé). Les montants sont bornés
+  par l'argent encore détenu (400 au-delà). Un paiement mis de côté n'est remboursé qu'une fois ; un
+  virement reçu, en cours ou peut-être envoyé n'est pas relancé (409) (testé).
+- **Suspensions** : un motif est obligatoire ; suspendre un compte ferme ses sessions, clôt ses demandes en
+  attente et masque ses annonces. L'opératrice ne peut pas suspendre son propre compte (testé).
+- **Réglages et journal** : les réglages sont affichés en lecture seule, sans aucun secret (clés, mots de
+  passe, jetons) ; le journal d'audit se lit et se filtre, sans route pour le modifier ni le supprimer.
 
 ## Secrets et configuration
 

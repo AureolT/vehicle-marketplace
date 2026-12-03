@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { RatingBadge } from '@/components/reviews/stars';
 import type { ListingSummary } from '@/lib/api/server';
 import { categoryLabels, formatFcfa, transmissionLabels } from '@/lib/vehicles';
 
@@ -40,6 +41,7 @@ export function ListingCard({
           <p className="text-small text-secondary">
             {listing.district}, {listing.city.name}
           </p>
+          <RatingBadge rating={listing.rating} />
           <ul className="flex flex-wrap gap-1.5 text-caption">
             <li className="rounded-sm bg-subtle px-2 py-0.5">{categoryLabels[listing.category]}</li>
             <li className="rounded-sm bg-subtle px-2 py-0.5">

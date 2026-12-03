@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { ReviewList } from '@/components/reviews/review-list';
+import { RatingBadge } from '@/components/reviews/stars';
 import { buttonClasses } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { TextField } from '@/components/ui/text-field';
@@ -9,6 +11,7 @@ import { type ListingDetail, serverApi } from '@/lib/api/server';
 import { reservationHref } from '@/lib/bookings';
 import { dayLabel, todayIso } from '@/lib/calendar';
 import type { RawParams } from '@/lib/listing-search';
+import { profileHref } from '@/lib/reviews';
 import {
   categoryLabels,
   driverOptionLabels,
@@ -275,8 +278,13 @@ async function Listing({
             <h1 className="text-h1">
               {listing.make} {listing.model} {listing.year}
             </h1>
-            <p className="text-small text-secondary">
-              {listing.district}, {listing.city.name}
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-secondary">
+              <span>
+                {listing.district}, {listing.city.name}
+              </span>
+              <a href="#avis" className="hover:underline">
+                <RatingBadge rating={listing.rating} />
+              </a>
             </p>
           </div>
           <ul className="flex flex-wrap gap-2 text-small" aria-label="Caractéristiques">
@@ -311,10 +319,23 @@ async function Listing({
             <Unavailable id={listing.id} />
           </Suspense>
           <p className="rounded-lg border border-default bg-surface p-4 text-small">
-            Proposé par <span className="font-semibold">{listing.publisher.displayName}</span> ·{' '}
-            {listing.publisher.kind === 'AGENCY' ? 'Agence' : 'Particulier'} ·{' '}
+            Proposé par{' '}
+            <Link
+              href={profileHref(listing.publisher)}
+              className="font-semibold text-brand underline underline-offset-4"
+            >
+              {listing.publisher.displayName}
+            </Link>{' '}
+            · {listing.publisher.kind === 'AGENCY' ? 'Agence' : 'Particulier'} ·{' '}
             {listing.publisher.badge}
           </p>
+          <section id="avis" className="flex scroll-mt-6 flex-col gap-3">
+            <h2 className="text-h3">Avis des locataires</h2>
+            <ReviewList
+              source={{ kind: 'listing', id: listing.id }}
+              emptyText="Pas encore d’avis sur ce véhicule : les locataires notent après chaque location."
+            />
+          </section>
         </div>
         <aside aria-label="Prix et réservation">
           <BookingBox listing={listing} dates={dates} withDriver={withDriver} problem={problem} />

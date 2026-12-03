@@ -8,6 +8,7 @@ import { Button, buttonClasses } from '@/components/ui/button';
 import { ContractCard, ContractNotice } from '@/components/bookings/contract';
 import { InspectionsCard } from '@/components/inspections/inspections-card';
 import { BookingReviewsCard } from '@/components/reviews/booking-reviews-card';
+import { ReviewList } from '@/components/reviews/review-list';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
 import { SelectField } from '@/components/ui/select-field';
@@ -93,6 +94,13 @@ function RenterCard({ booking }: { booking: ReceivedBooking }) {
           « {booking.message} »
         </blockquote>
       )}
+      <div className="flex flex-col gap-2 border-t border-default pt-4">
+        <h3 className="text-small font-semibold">Avis des loueurs sur {renter.firstName}</h3>
+        <ReviewList
+          source={{ kind: 'renter', id: booking.id }}
+          emptyText="Aucun avis pour le moment : les loueurs notent leurs locataires après chaque location."
+        />
+      </div>
     </Card>
   );
 }

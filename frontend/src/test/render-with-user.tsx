@@ -62,6 +62,22 @@ export async function renderWithUser(
         latestRequest: null,
       },
     },
+    'GET /api/v1/bookings/*/renter-reviews': {
+      status: 200,
+      body: {
+        rating: {
+          count: 0,
+          average: null,
+          vehicleAverage: null,
+          punctualityAverage: null,
+          communicationAverage: null,
+        },
+        data: [],
+        page: 1,
+        pageSize: 10,
+        total: 0,
+      },
+    },
     'GET /api/v1/notifications': {
       status: 200,
       body: { data: [], nextCursor: null, unreadCount: 0 },

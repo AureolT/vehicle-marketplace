@@ -132,6 +132,10 @@ export const bookingSchema = z
       .datetime()
       .nullable()
       .meta({ description: 'Date limite de paiement, après l’accord' }),
+    paidAt: z.iso
+      .datetime()
+      .nullable()
+      .meta({ description: 'Date du paiement qui a confirmé la réservation' }),
     declineReason: z.enum(['VEHICLE_UNAVAILABLE', 'RENTER_PROFILE', 'OTHER']).nullable(),
     declineComment: z.string().nullable().meta({
       description: 'Commentaire du propriétaire ; jamais montré pour RENTER_PROFILE',

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AgenciesModule } from '../agencies/agencies.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
+import { PaymentsModule } from '../payments/payments.module.js';
 import { VehiclesModule } from '../vehicles/vehicles.module.js';
 import { VerificationModule } from '../verification/verification.module.js';
 import { BookingCancellationService } from './booking-cancellation.service.js';
@@ -14,7 +15,13 @@ import { ReceivedBookingsController } from './received-bookings.controller.js';
 import { ReceivedBookingsService } from './received-bookings.service.js';
 
 @Module({
-  imports: [AgenciesModule, NotificationsModule, VehiclesModule, VerificationModule],
+  imports: [
+    AgenciesModule,
+    NotificationsModule,
+    PaymentsModule,
+    VehiclesModule,
+    VerificationModule,
+  ],
   controllers: [BookingsController, ReceivedBookingsController, BookingDriversController],
   providers: [
     BookingsService,

@@ -19,6 +19,7 @@ la mise en ligne. Les règles détaillées sont dans [`AUTHENTIFICATION.md`](AUT
 | Erreurs et journaux | ✅ | — |
 | Secrets et configuration | ✅ | — |
 | Réservations (phase 5) | ✅ | — |
+| Paiements et versements (phase 6) | ✅ | Plaque et numéros donnés seulement après le paiement |
 | Dépendances | ✅ | `pnpm audit --prod` : aucune faille connue (revue du 2 décembre 2026) |
 | Avant la mise en ligne | 🔜 | Voir la dernière section |
 
@@ -99,7 +100,8 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
 
 - Format d'erreur commun ; une erreur inattendue renvoie « Une erreur interne est survenue. » sans détail.
 - Journal d'audit des actions sensibles (inscription, connexions, mots de passe, rôles, agences, codes, dossiers de vérification et consultation des pièces,
-  réponses, annulations et expirations des réservations, affectation des chauffeurs),
+  réponses, annulations et expirations des réservations, affectation des chauffeurs, paiements, virements et
+  comptes de versement),
   sans mot de passe ni code. Numéros et adresses masqués dans les journaux des fournisseurs « console ».
 
 ## Fichiers, vérifications et annonces (phases 2 à 4)
@@ -140,6 +142,31 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
 - Aucun SMS pour les réservations (application et e-mail seulement) : pas de coût ni de pompage possible par ce
   biais (testé, y compris dans le parcours du navigateur).
 
+## Paiements et versements (phase 6)
+
+- **Montants calculés par le serveur** : la requête de paiement ne contient aucun montant ; prix, caution, frais
+  et règle de frais sont figés sur chaque paiement et chaque virement (testé).
+- **L'état vient toujours de l'agrégateur** : un message reçu (webhook) n'est cru qu'après vérification de sa
+  signature HMAC-SHA256 (horodatage à 5 minutes près, corps brut), et ne fait que déclencher une demande d'état
+  à l'API de FeexPay ; l'adresse de retour de la page de carte n'a aucun effet. Chaque message n'est traité
+  qu'une fois (identifiant d'envoi unique en base).
+- **Pas de double effet** : une tentative en cours par réservation et un seul paiement qui la confirme
+  (index uniques), paiement et expiration sous verrou avec des changements d'état conditionnels ; un
+  virement par réservation et par raison (`dedupeKey` unique) ; clé d'idempotence enregistrée avant chaque
+  envoi, gardée tant que l'agrégateur n'a pas répondu, de sorte qu'un envoi répété ne crée pas de second
+  virement (testé).
+- **Compte de versement** (cible d'un détournement) : réservé au propriétaire ou au titulaire de l'agence
+  (403 pour un gérant ou un chauffeur), code SMS envoyé au **numéro vérifié du titulaire** et jamais au numéro
+  saisi, délai de 24 h avant qu'un nouveau compte serve, titulaire prévenu par e-mail, audit avec numéros
+  masqués. Un remboursement ne part que vers le numéro qui a payé ou le numéro vérifié du locataire.
+- **Données personnelles** : numéros masqués partout sauf dans le formulaire de saisie ; la plaque et le
+  téléphone du loueur ne sont donnés au locataire, et le téléphone du locataire au loueur, qu'une fois la
+  réservation payée (testé).
+- **Configuration** : le simulateur de paiement (`PAYMENT_PROVIDER=development`) et l'adresse du bac à sable
+  de FeexPay sont refusés en production ; clés FeexPay exigées quand il est choisi.
+- Seuls les codes passent par SMS ; paiements, remboursements et versements préviennent dans l'application et
+  par e-mail (testé, y compris dans le parcours du navigateur).
+
 ## Secrets et configuration
 
 - Configuration validée au démarrage (Zod) ; `.env` jamais versionné, seuls les `.env.example` le sont.
@@ -161,3 +188,6 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
   bloquerait tout le monde à la fois. Mise en cache des réponses publiques à étudier en même temps.
 - Rattachement de Google depuis un compte connecté (prévu plus tard).
 - Revue des données personnelles (durée de conservation, droit d'accès et d'effacement).
+- Paiements : adresse IP fixe du serveur déclarée à FeexPay (virements), clés de production et secret du
+  webhook dans le coffre de secrets, alerte de l'opératrice sur les virements en attente de solde ou « À
+  corriger » (écran en phase 9), cadre BCEAO / UEMOA pour la conservation des fonds.

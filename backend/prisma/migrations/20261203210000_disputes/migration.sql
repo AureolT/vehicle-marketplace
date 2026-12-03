@@ -192,11 +192,15 @@ ALTER TABLE "disputes"
       ELSE "resolved_at" IS NULL AND "withdrawn_at" IS NULL AND "decision" IS NULL
     END
   ),
-  -- La part du remboursement que le loueur rend (versement réduit ou dette) et celle que Dohoun rend
-  -- (commission) font ensemble le remboursement décidé.
+  -- Le loueur déjà payé rend sa part du remboursement (versement réduit ou dette), Dohoun la sienne
+  -- (commission) : ensemble, le remboursement décidé. Locataire absent : rien n'a été versé, le
+  -- remboursement vient du prix encore conservé et seul ce cas verse le reste au loueur.
   ADD CONSTRAINT "disputes_refund_split_check" CHECK (
     "renter_refund_amount" IS NULL
-    OR "renter_refund_amount" = "commission_refund_amount" + "payout_reduction_amount" + "owner_debt_amount"
+    OR ("reason" = 'RENTER_NO_SHOW' AND "commission_refund_amount" = 0
+      AND "payout_reduction_amount" = 0 AND "owner_debt_amount" = 0)
+    OR ("reason" <> 'RENTER_NO_SHOW' AND "owner_payout_amount" = 0
+      AND "renter_refund_amount" = "commission_refund_amount" + "payout_reduction_amount" + "owner_debt_amount")
   );
 
 ALTER TABLE "dispute_messages"

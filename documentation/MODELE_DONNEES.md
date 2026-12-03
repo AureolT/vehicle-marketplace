@@ -446,7 +446,8 @@ Garanties en base (migration `20261203210000_disputes`) :
 - **Statut cohérent** (`disputes_status_check`) : un litige tranché porte sa date, son explication et tous
   ses montants ; un litige retiré n'a ni décision ni montant ; un litige ouvert n'a ni l'un ni l'autre.
 - **Remboursement partagé** (`disputes_refund_split_check`) : commission rendue, versement réduit et dette
-  du loueur font ensemble le remboursement décidé. Montants positifs ou nuls.
+  du loueur font ensemble le remboursement décidé. Pour un locataire absent, rien n'a encore été versé : le
+  remboursement vient du prix conservé, et ce seul cas verse le reste au loueur. Montants positifs ou nuls.
 - **Qui ouvre quoi** (`disputes_opener_check`) : un litige automatique est un désaccord sur la caution
   ouvert par le locataire ; seul le loueur signale un locataire absent.
 - Référence au format `LIT-` et six caractères ; description, explication et messages non vides ; pièces

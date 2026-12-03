@@ -158,7 +158,30 @@ describe('Modèle des litiges et de l’administration (e2e)', () => {
     await expect(
       prisma.dispute.update({ where: { id }, data: { ...decision, ownerDebtAmount: 40_000 } }),
     ).rejects.toThrow(/disputes_refund_split_check/);
+    await expect(
+      prisma.dispute.update({ where: { id }, data: { ...decision, ownerPayoutAmount: 10_000 } }),
+    ).rejects.toThrow(/disputes_refund_split_check/);
     await prisma.dispute.update({ where: { id }, data: decision });
+  });
+
+  it('verse le reste du prix au loueur seulement pour un locataire absent', async () => {
+    const { id } = await prisma.dispute.create({
+      data: dispute({ openedBy: 'OWNER', openedById: ownerId, reason: 'RENTER_NO_SHOW' }),
+    });
+    await expect(prisma.dispute.update({ where: { id }, data: decision })).rejects.toThrow(
+      /disputes_refund_split_check/,
+    );
+    await prisma.dispute.update({
+      where: { id },
+      data: {
+        ...decision,
+        depositToRenterAmount: 100_000,
+        renterRefundAmount: 78_750,
+        commissionRefundAmount: 0,
+        ownerDebtAmount: 0,
+        ownerPayoutAmount: 70_875,
+      },
+    });
   });
 
   it('garde des messages non vides, effacés avec leurs pièces', async () => {

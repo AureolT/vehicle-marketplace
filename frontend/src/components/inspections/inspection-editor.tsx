@@ -74,7 +74,8 @@ export function InspectionEditor({
   state: InspectionState;
   onChange: (state: InspectionState) => void;
   extraFields?: React.ReactNode;
-  extraBody?: () => Record<string, unknown>;
+  // Champs en plus pour l'API ; null quand ils ne sont pas valides (l'enregistrement s'arrête).
+  extraBody?: () => Record<string, unknown> | null;
 }) {
   const toast = useToast();
   const notesId = useId();
@@ -152,7 +153,9 @@ export function InspectionEditor({
 
   async function saveReadings(): Promise<boolean> {
     setOdometerError(undefined);
-    const body = { ...readingsBody(readings), ...extraBody?.() };
+    const extra = extraBody ? extraBody() : {};
+    if (extra === null) return false;
+    const body = { ...readingsBody(readings), ...extra };
     if (body.odometerKm !== null && (!Number.isInteger(body.odometerKm) || body.odometerKm < 0)) {
       setOdometerError('Kilométrage en nombre entier de kilomètres.');
       return false;

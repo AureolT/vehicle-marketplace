@@ -92,3 +92,35 @@ export const inspectionPageOf = (
   }/etat-des-lieux/${slugPath[kind]}`;
 
 export const formatKm = (km: number) => `${new Intl.NumberFormat('fr-FR').format(km)} km`;
+
+export type RetentionReason = Schemas['RetentionReason'];
+
+export const retentionReasonLabels: Record<RetentionReason, string> = {
+  DAMAGE: 'Dégât',
+  FUEL: 'Carburant',
+  MILEAGE: 'Kilomètres en plus',
+  CLEANING: 'Nettoyage',
+  LATE_RETURN: 'Retour en retard',
+  OTHER: 'Autre',
+};
+
+const FUEL_ORDER: FuelLevel[] = ['EMPTY', 'QUARTER', 'HALF', 'THREE_QUARTERS', 'FULL'];
+
+// Écart entre le départ et le retour, pour un relevé : texte court et s'il est en faveur du locataire.
+export function fuelChange(before: FuelLevel | null, after: FuelLevel | null) {
+  if (!before || !after) return null;
+  const diff = FUEL_ORDER.indexOf(after) - FUEL_ORDER.indexOf(before);
+  return diff === 0
+    ? { text: 'Identique', ok: true }
+    : { text: diff > 0 ? 'Plus qu’au départ' : 'Moins qu’au départ', ok: diff > 0 };
+}
+
+export function mileageNote(drivenKm: number | null, includedKm: number | null) {
+  if (drivenKm === null) return null;
+  if (includedKm === null) return { text: `${formatKm(drivenKm)} parcourus, illimité`, ok: true };
+  const over = drivenKm - includedKm;
+  return {
+    text: `${formatKm(drivenKm)} sur ${formatKm(includedKm)} inclus${over > 0 ? ` : ${formatKm(over)} de plus` : ''}`,
+    ok: over <= 0,
+  };
+}

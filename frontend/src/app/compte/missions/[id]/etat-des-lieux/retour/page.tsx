@@ -1,0 +1,8 @@
+import type { Metadata } from 'next';
+import { InspectionPage } from '@/components/inspections/inspection-page';
+
+export const metadata: Metadata = { title: 'État des lieux de retour' };
+
+export default function Page() {
+  return <InspectionPage audience="driver" kind="return" />;
+}

@@ -22,7 +22,7 @@ function progress(state: InspectionState): { text: string; action: string; prima
   const renter = state.party === 'RENTER';
   if (inspection?.status === 'SIGNED') {
     return {
-      text: `Signé le ${formatDateTime(inspection.answeredAt!)}`,
+      text: `${inspection.kind === 'RETURN' ? 'Accepté' : 'Signé'} le ${formatDateTime(inspection.answeredAt!)}`,
       action: 'Voir',
       primary: false,
     };
@@ -31,6 +31,15 @@ function progress(state: InspectionState): { text: string; action: string; prima
     return { text: 'Retenue contestée', action: 'Voir', primary: false };
   }
   if (inspection?.status === 'SUBMITTED') {
+    if (inspection.kind === 'RETURN') {
+      return renter
+        ? {
+            text: `À examiner avant le ${formatDeadline(inspection.respondBy!)}`,
+            action: 'Examiner',
+            primary: state.signable,
+          }
+        : { text: 'En attente de la réponse du locataire', action: 'Voir', primary: false };
+    }
     return renter
       ? { text: 'À vérifier et signer', action: 'Vérifier et signer', primary: state.signable }
       : { text: 'En attente de la signature du locataire', action: 'Voir', primary: false };
@@ -44,7 +53,11 @@ function progress(state: InspectionState): { text: string; action: string; prima
   }
   if (state.editable) {
     return {
-      text: inspection ? 'En cours de saisie' : 'À faire à la remise du véhicule',
+      text: inspection
+        ? 'En cours de saisie'
+        : state.kind === 'RETURN'
+          ? 'À faire au retour du véhicule'
+          : 'À faire à la remise du véhicule',
       action: inspection ? 'Continuer' : 'Faire l’état des lieux',
       primary: true,
     };
@@ -83,9 +96,14 @@ export function InspectionsCard({
   bookingStatus: string;
 }) {
   const active = ['CONFIRMED', 'IN_PROGRESS', 'COMPLETED'].includes(bookingStatus);
+  const started = ['IN_PROGRESS', 'COMPLETED'].includes(bookingStatus);
   const departure = useInspection(bookingId, 'departure', active);
+  const ret = useInspection(bookingId, 'return', started);
   if (!active || !departure) return null;
-  const rows: [InspectionSlug, InspectionState][] = [['departure', departure]];
+  const rows: [InspectionSlug, InspectionState][] = [
+    ['departure', departure],
+    ...(started && ret ? [['return', ret] as [InspectionSlug, InspectionState]] : []),
+  ];
   return (
     <Card
       title="État des lieux"

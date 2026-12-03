@@ -10,9 +10,15 @@ import { formatDeadline } from '@/lib/bookings';
 import { bookingPageOf, type ContractAudience } from '@/lib/contracts';
 import { type InspectionSlug, type InspectionState, kindTitles } from '@/lib/inspections';
 import { InspectionEditor } from './inspection-editor';
-import { OwnerSignaturePanel, RenterDeparturePanel } from './inspection-signature';
+import {
+  OwnerSignaturePanel,
+  RenterDeparturePanel,
+  RenterReturnPanel,
+} from './inspection-signature';
 import { InspectionSummary, Remarks, signedLine } from './inspection-summary';
 import { NotProvidedPanel } from './not-provided';
+import { useRetentionFields } from './retention-fields';
+import { ReturnReview } from './return-review';
 
 function Badge({ tone, children }: { tone: 'success' | 'accent'; children: React.ReactNode }) {
   return (
@@ -101,6 +107,29 @@ export function InspectionPage({ audience, kind }: InspectionPageProps) {
   );
 }
 
+// Saisie du retour : les champs de la caution s'ajoutent à la saisie commune.
+function ReturnEditor({
+  bookingId,
+  state,
+  onChange,
+}: {
+  bookingId: string;
+  state: InspectionState;
+  onChange: (state: InspectionState) => void;
+}) {
+  const retention = useRetentionFields({ bookingId, state, onChange });
+  return (
+    <InspectionEditor
+      bookingId={bookingId}
+      kind="return"
+      state={state}
+      onChange={onChange}
+      extraFields={retention.fields}
+      extraBody={retention.body}
+    />
+  );
+}
+
 function InspectionBody({
   kind,
   bookingId,
@@ -115,6 +144,16 @@ function InspectionBody({
   const { inspection, party } = state;
   const status = statusLine(state);
   const renter = party === 'RENTER';
+  const isReturn = kind === 'return';
+  // Ce que l'état des lieux envoyé constate : au retour, comparé au départ, avec la caution.
+  const constat = (current: NonNullable<InspectionState['inspection']>) =>
+    isReturn ? (
+      <ReturnReview state={state} />
+    ) : (
+      <Card title="Constat">
+        <InspectionSummary inspection={current} />
+      </Card>
+    );
 
   if (inspection && (inspection.status === 'SIGNED' || inspection.status === 'CONTESTED')) {
     return (
@@ -122,12 +161,11 @@ function InspectionBody({
         {status && <FormAlert tone={status.tone}>{status.text}</FormAlert>}
         {inspection.renterComment && (
           <p className="rounded-md bg-subtle px-4 py-3 text-small">
-            Remarque du locataire : « {inspection.renterComment} »
+            {inspection.status === 'CONTESTED' ? 'Contestation' : 'Remarque'} du locataire : «{' '}
+            {inspection.renterComment} »
           </p>
         )}
-        <Card title="Constat">
-          <InspectionSummary inspection={inspection} />
-        </Card>
+        {constat(inspection)}
       </>
     );
   }
@@ -137,8 +175,9 @@ function InspectionBody({
       return (
         <>
           <FormAlert tone="info">
-            Le loueur n’a pas encore envoyé l’état des lieux. Il le remplit avec vous à la remise du
-            véhicule ; vous le recevrez ici pour le vérifier et le signer.
+            {isReturn
+              ? 'Le loueur n’a pas encore envoyé l’état des lieux de retour. Il le remplit au retour du véhicule ; vous aurez ensuite 48 h pour l’accepter ou contester une retenue.'
+              : 'Le loueur n’a pas encore envoyé l’état des lieux. Il le remplit avec vous à la remise du véhicule ; vous le recevrez ici pour le vérifier et le signer.'}
           </FormAlert>
           {kind === 'departure' && <NotProvidedPanel bookingId={bookingId} state={state} />}
         </>
@@ -159,28 +198,41 @@ function InspectionBody({
       <>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="success">Signé par {inspection.submittedBy ?? 'le loueur'}</Badge>
-          {state.signable && <Badge tone="accent">En attente de votre signature</Badge>}
+          {state.signable && (
+            <Badge tone="accent">
+              {isReturn ? 'En attente de votre réponse' : 'En attente de votre signature'}
+            </Badge>
+          )}
         </div>
-        <Card title="Constat">
-          <InspectionSummary inspection={inspection} />
-        </Card>
-        {state.signable && kind === 'departure' && (
-          <RenterDeparturePanel bookingId={bookingId} state={state} onChange={onChange} />
-        )}
+        {constat(inspection)}
+        {state.signable &&
+          (isReturn ? (
+            <RenterReturnPanel bookingId={bookingId} state={state} onChange={onChange} />
+          ) : (
+            <RenterDeparturePanel bookingId={bookingId} state={state} onChange={onChange} />
+          ))}
       </>
     );
   }
 
   if (state.editable) {
-    return <InspectionEditor bookingId={bookingId} kind={kind} state={state} onChange={onChange} />;
+    return isReturn ? (
+      <ReturnEditor bookingId={bookingId} state={state} onChange={onChange} />
+    ) : (
+      <InspectionEditor bookingId={bookingId} kind={kind} state={state} onChange={onChange} />
+    );
   }
   if (inspection?.status === 'SUBMITTED') {
     return (
       <>
-        <Card title="Constat">
-          <InspectionSummary inspection={inspection} />
-        </Card>
-        <OwnerSignaturePanel bookingId={bookingId} kind={kind} state={state} onChange={onChange} />
+        {constat(inspection)}
+        <OwnerSignaturePanel
+          bookingId={bookingId}
+          kind={kind}
+          state={state}
+          onChange={onChange}
+          acceptLabel={isReturn ? 'Valider l’acceptation' : 'Valider la signature'}
+        />
       </>
     );
   }

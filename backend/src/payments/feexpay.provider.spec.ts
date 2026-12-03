@@ -167,6 +167,24 @@ describe('Adaptateur FeexPay', () => {
     expect(error).toMatchObject({ kind, retryable });
   });
 
+  it('rend le montant reçu par la route d’état, et la devise de la boutique par défaut', async () => {
+    const { provider } = setup([
+      { body: { reference: 'r', status: 'SUCCESSFUL', amount: '257500' } },
+      { body: { reference: 'r', status: 'SUCCESSFUL', amount: 1000, currency: 'eur' } },
+      { body: { reference: 'r', status: 'PENDING' } },
+    ]);
+    await expect(provider.paymentStatus('r')).resolves.toMatchObject({
+      status: 'SUCCEEDED',
+      amount: 257_500,
+      currency: null,
+    });
+    await expect(provider.paymentStatus('r')).resolves.toMatchObject({
+      amount: 1000,
+      currency: 'EUR',
+    });
+    await expect(provider.paymentStatus('r')).resolves.toMatchObject({ amount: null });
+  });
+
   it('prépare un paiement par carte et rend l’adresse de la page FeexPay', async () => {
     const { provider, calls } = setup([
       {

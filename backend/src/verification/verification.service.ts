@@ -313,7 +313,7 @@ export class VerificationService {
   ): Promise<VehicleStatus> {
     const vehicle = await tx.vehicle.findUniqueOrThrow({
       where: { id: request.vehicleId! },
-      select: { status: true, publishedAt: true },
+      select: { status: true, publishedAt: true, suspendedByOperator: true },
     });
     const renewal = vehicle.status === 'PUBLISHED' || vehicle.status === 'SUSPENDED';
     if (vehicle.status !== 'IN_REVIEW' && !renewal) {
@@ -324,7 +324,8 @@ export class VerificationService {
       if (request.insuranceExpiresOn! < today || request.inspectionExpiresOn! < today) {
         throw new ConflictException('Les documents de ce dossier ont expiré depuis leur envoi.');
       }
-      if (vehicle.status !== 'PUBLISHED') {
+      // Une suspension décidée par l'opératrice ne se lève pas avec des documents à jour.
+      if (vehicle.status !== 'PUBLISHED' && !vehicle.suspendedByOperator) {
         await tx.vehicle.updateMany({
           where: { id: request.vehicleId!, status: vehicle.status },
           data: {

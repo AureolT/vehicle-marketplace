@@ -31,12 +31,18 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { REDIS } from '../redis/redis.constants.js';
 import { maskedPhone } from './payment-labels.js';
 import { PaymentJobs } from './payment-jobs.js';
-import { PaymentProvider, PaymentProviderError, type ProviderResult } from './payment-provider.js';
+import {
+  type PaymentStatusResult,
+  PaymentProvider,
+  PaymentProviderError,
+  type ProviderResult,
+} from './payment-provider.js';
 import {
   paymentAmounts,
   paymentSettings,
   type PaymentSettings,
   payoutAmounts,
+  unexpectedAmount,
 } from './payment-rules.js';
 import type { StartPayment } from './payments.schemas.js';
 import { TransfersService } from './transfers.service.js';
@@ -259,7 +265,7 @@ export class PaymentsService implements OnModuleInit {
   // tentative est déjà close (un succès tardif après un abandon de notre côté).
   async check(paymentId: string, { force = false }: { force?: boolean } = {}): Promise<void> {
     const payment = await this.prisma.payment.findUnique({ where: { id: paymentId } });
-    if (!payment || payment.status === 'SUCCEEDED') return;
+    if (!payment || payment.status === 'SUCCEEDED' || payment.status === 'SET_ASIDE') return;
     if (payment.status === 'FAILED' && !force) return;
     let result: ProviderResult;
     try {
@@ -404,8 +410,18 @@ export class PaymentsService implements OnModuleInit {
 
   // Applique l'état donné par l'agrégateur. Un paiement réussi confirme la réservation si elle attend
   // toujours son paiement ; sinon (expirée, annulée, déjà payée) il est remboursé en totalité.
-  private async apply(payment: Payment, result: ProviderResult): Promise<void> {
+  private async apply(
+    payment: Payment,
+    result: ProviderResult | PaymentStatusResult,
+  ): Promise<void> {
     if (result.status === 'PENDING') return;
+    if (result.status === 'SUCCEEDED') {
+      const received = unexpectedAmount(payment, result);
+      if (received) {
+        await this.setAside(payment, received);
+        return;
+      }
+    }
     if (result.status === 'FAILED') {
       if (payment.status === 'PENDING') {
         await this.fail(payment.id, result.reason ?? 'FAILED');
@@ -423,7 +439,7 @@ export class PaymentsService implements OnModuleInit {
     const outcome = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM bookings WHERE id = ${payment.bookingId}::uuid FOR UPDATE`;
       const { count } = await tx.payment.updateMany({
-        where: { id: payment.id, status: { not: 'SUCCEEDED' } },
+        where: { id: payment.id, status: { in: ['PENDING', 'FAILED'] } },
         data: { status: 'SUCCEEDED', failureReason: null, completedAt: now },
       });
       if (count === 0) return null;
@@ -557,6 +573,52 @@ export class PaymentsService implements OnModuleInit {
     });
   }
 
+  // Reçu, mais pas le montant ou la devise attendus (CU-PAI-01, erreur 7) : rien n'est confirmé ni
+  // versé ; l'opératrice le rembourse en totalité (CU-ADM-03, variante B).
+  private async setAside(payment: Payment, received: { amount: number; currency: string }) {
+    const now = new Date();
+    const applied = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.payment.updateMany({
+        where: { id: payment.id, status: { in: ['PENDING', 'FAILED'] } },
+        data: {
+          status: 'SET_ASIDE',
+          receivedAmount: received.amount,
+          receivedCurrency: received.currency,
+          failureReason: null,
+          completedAt: now,
+        },
+      });
+      if (count === 0) return false;
+      if (received.currency === 'XOF' && received.amount > 0) {
+        await tx.ledgerEntry.create({
+          data: {
+            type: 'PAYMENT',
+            amount: received.amount,
+            bookingId: payment.bookingId,
+            paymentId: payment.id,
+            note: `Mis de côté : ${payment.amount} XOF attendus`,
+          },
+        });
+      }
+      return true;
+    });
+    if (!applied) return;
+    this.logger.error(
+      `Paiement ${payment.id} mis de côté : ${received.amount} ${received.currency} reçus pour ${payment.amount} XOF attendus.`,
+    );
+    await this.audit.record({
+      action: 'payment.set_aside',
+      targetType: 'payment',
+      targetId: payment.id,
+      metadata: {
+        bookingId: payment.bookingId,
+        expectedAmount: payment.amount,
+        receivedAmount: received.amount,
+        receivedCurrency: received.currency,
+      },
+    });
+  }
+
   private description(booking: { reference: string; vehicle: { make: string; model: string } }) {
     return `Dohoun ${booking.reference} ${booking.vehicle.make} ${booking.vehicle.model}`;
   }
@@ -605,9 +667,9 @@ export class PaymentsService implements OnModuleInit {
 
   private async toDto(payment: Payment) {
     const refunded =
-      payment.status === 'SUCCEEDED' && !payment.applied
+      (payment.status === 'SUCCEEDED' || payment.status === 'SET_ASIDE') && !payment.applied
         ? await this.prisma.transfer.count({
-            where: { paymentId: payment.id, reason: 'OVERPAYMENT' },
+            where: { paymentId: payment.id, reason: { in: ['OVERPAYMENT', 'SET_ASIDE_REFUND'] } },
           })
         : 0;
     return {
@@ -621,7 +683,12 @@ export class PaymentsService implements OnModuleInit {
         payment.method === 'MOBILE_MONEY' && payment.feesPaidBy === 'RENTER'
           ? payment.feeAmount
           : 0,
-      failure: payment.status === 'FAILED' ? failureMessage(payment.failureReason) : null,
+      failure:
+        payment.status === 'FAILED'
+          ? failureMessage(payment.failureReason)
+          : payment.status === 'SET_ASIDE'
+            ? 'Le montant reçu ne correspond pas à la réservation : il est mis de côté et Dohoun vous le rembourse. Vous pouvez payer de nouveau.'
+            : null,
       paymentUrl: payment.status === 'PENDING' ? payment.paymentUrl : null,
       outcome: payment.applied
         ? ('CONFIRMED' as const)

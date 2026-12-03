@@ -8,6 +8,7 @@ import {
   PaymentProvider,
   PaymentProviderError,
   type ProviderEvent,
+  type PaymentStatusResult,
   type ProviderResult,
   type TransferRequest,
 } from './payment-provider.js';
@@ -106,8 +107,10 @@ export class DevelopmentPaymentProvider extends PaymentProvider {
     };
   }
 
-  paymentStatus(reference: string): Promise<ProviderResult> {
-    return this.status(reference, 'payment');
+  async paymentStatus(reference: string): Promise<PaymentStatusResult> {
+    const result = await this.status(reference, 'payment');
+    const operation = await this.load(reference);
+    return { ...result, amount: operation?.amount ?? null, currency: 'XOF' };
   }
 
   sendTransfer(request: TransferRequest): Promise<ProviderResult> {

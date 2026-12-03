@@ -171,6 +171,11 @@ export class VehiclesService {
     }
 
     const backToDraft = needsNewDocuments(current.status, changed);
+    if (backToDraft && current.suspendedByOperator) {
+      throw new ConflictException(
+        'Cette annonce est suspendue par Dohoun : sa plaque ne peut pas changer avant son rétablissement.',
+      );
+    }
     const vehicle = await this.withPlateCheck(() =>
       this.prisma.vehicle.update({
         where: { id: vehicleId },
@@ -258,6 +263,11 @@ export class VehiclesService {
     context: RequestContext,
   ) {
     const vehicle = await this.access.requireManager(vehicleId, user.id, { mutation: true });
+    if (vehicle.suspendedByOperator) {
+      throw new ConflictException(
+        `Cette annonce est suspendue par Dohoun (« ${vehicle.suspensionReason} ») : seule l’équipe peut la rétablir.`,
+      );
+    }
     if (vehicle.status !== 'PUBLISHED' && vehicle.status !== 'SUSPENDED') {
       throw new ConflictException(
         'Seule une annonce publiée ou suspendue peut recevoir des documents à jour.',
@@ -317,7 +327,12 @@ export class VehiclesService {
       });
       await tx.vehicle.update({
         where: { id: vehicleId },
-        data: { status: 'ARCHIVED', suspendedAt: null, suspensionReason: null },
+        data: {
+          status: 'ARCHIVED',
+          suspendedAt: null,
+          suspensionReason: null,
+          suspendedByOperator: false,
+        },
       });
     });
     await this.audit.record({

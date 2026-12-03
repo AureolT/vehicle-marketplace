@@ -1,4 +1,10 @@
-import { feeOf, paymentAmounts, payoutAmounts, splitAmount } from './payment-rules.js';
+import {
+  feeOf,
+  paymentAmounts,
+  payoutAmounts,
+  splitAmount,
+  unexpectedAmount,
+} from './payment-rules.js';
 
 const booking = { totalAmount: 157_500, depositAmount: 100_000 };
 
@@ -70,5 +76,50 @@ describe('Règles des paiements', () => {
     expect(splitAmount(900_000, 1_000_000)).toEqual([900_000]);
     expect(splitAmount(2_500_001, 1_000_000)).toEqual([833_334, 833_334, 833_333]);
     expect(splitAmount(2_000_000, 1_000_000)).toEqual([1_000_000, 1_000_000]);
+  });
+});
+
+describe('Montant reçu (CU-PAI-01, erreur 7)', () => {
+  const result = (amount: number | null, currency: string | null = null) => ({
+    reference: 'r',
+    status: 'SUCCEEDED' as const,
+    reason: null,
+    amount,
+    currency,
+  });
+
+  it('accepte le montant attendu, ou un état sans montant', () => {
+    const payment = { amount: 257_500, method: 'MOBILE_MONEY' as const };
+    expect(unexpectedAmount(payment, result(257_500))).toBeNull();
+    expect(unexpectedAmount(payment, result(257_500, 'XOF'))).toBeNull();
+    expect(unexpectedAmount(payment, result(null))).toBeNull();
+    expect(
+      unexpectedAmount(payment, { reference: 'r', status: 'SUCCEEDED', reason: null }),
+    ).toBeNull();
+  });
+
+  it('met de côté un autre montant ou une autre devise', () => {
+    const payment = { amount: 257_500, method: 'MOBILE_MONEY' as const };
+    expect(unexpectedAmount(payment, result(257_000))).toEqual({
+      amount: 257_000,
+      currency: 'XOF',
+    });
+    expect(unexpectedAmount(payment, result(257_600))).toEqual({
+      amount: 257_600,
+      currency: 'XOF',
+    });
+    expect(unexpectedAmount(payment, result(257_500, 'EUR'))).toEqual({
+      amount: 257_500,
+      currency: 'EUR',
+    });
+  });
+
+  it('accepte par carte un montant plus élevé (frais de la carte), jamais un montant inférieur', () => {
+    const payment = { amount: 257_500, method: 'CARD' as const };
+    expect(unexpectedAmount(payment, result(266_513))).toBeNull();
+    expect(unexpectedAmount(payment, result(250_000))).toEqual({
+      amount: 250_000,
+      currency: 'XOF',
+    });
   });
 });

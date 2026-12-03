@@ -54,5 +54,8 @@ export function backendEnv() {
     FRONTEND_URL: SITE_URL,
     TRUST_PROXY: '1',
     SWAGGER_ENABLED: 'false',
+    // Paiements simulés (fournisseur de développement), carte comprise.
+    PAYMENT_PROVIDER: 'development',
+    PAYMENT_CARD_ENABLED: 'true',
   };
 }

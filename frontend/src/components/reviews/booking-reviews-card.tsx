@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { buttonClasses } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { api, call } from '@/lib/api/client';
 import { formatDeadline } from '@/lib/bookings';
-import { type BookingReviews, type Review, type ReviewAudience, reviewPath } from '@/lib/reviews';
+import { type BookingReviews, type ReviewAudience, reviewPath } from '@/lib/reviews';
+import { ReportReview } from './report-review';
 import { ReviewItem } from './review-item';
 
 // Avis d'une location terminée, sur la page de la réservation : inviter à écrire, rappeler que l'avis
@@ -15,12 +16,10 @@ export function BookingReviewsCard({
   bookingId,
   audience,
   bookingStatus,
-  renderTheirs,
 }: {
   bookingId: string;
   audience: ReviewAudience;
   bookingStatus: string;
-  renderTheirs?: (review: Review) => ReactNode;
 }) {
   const completed = bookingStatus === 'COMPLETED';
   const [state, setState] = useState<BookingReviews | null>(null);
@@ -72,7 +71,9 @@ export function BookingReviewsCard({
       {theirs && (
         <div className="flex flex-col gap-2">
           <h3 className="text-small font-semibold">Avis de {subject}</h3>
-          {renderTheirs ? renderTheirs(theirs) : <ReviewItem review={theirs} details />}
+          <ReviewItem review={theirs} details>
+            <ReportReview review={theirs} />
+          </ReviewItem>
         </div>
       )}
     </Card>

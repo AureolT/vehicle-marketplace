@@ -63,3 +63,19 @@ export const reportReasonLabels: Record<ReviewReportReason, string> = {
   OFF_TOPIC: 'Hors sujet (ne parle pas de la location)',
   FAKE: 'Faux avis',
 };
+
+export const REPORT_COMMENT_MAX = 500;
+
+export type PublisherKind = 'OWNER' | 'AGENCY';
+
+// Profil public du loueur d'une annonce.
+export const profileHref = (publisher: { kind: PublisherKind; profileId: string }) =>
+  publisher.kind === 'AGENCY'
+    ? `/agences/${publisher.profileId}`
+    : `/proprietaires/${publisher.profileId}`;
+
+export type ReviewSource =
+  | { kind: 'listing'; id: string }
+  | { kind: 'owner'; id: string }
+  | { kind: 'agency'; id: string }
+  | { kind: 'renter'; id: string };

@@ -30,7 +30,7 @@ describe('Menu selon les rôles', () => {
 
   it('ne montre aucun onglet d’agence à un locataire seul', async () => {
     await renderWithUser(<AccountNav />);
-    expect(tabs()).toEqual(['Mon compte', 'Mes réservations', 'Profil', 'Notifications']);
+    expect(tabs()).toEqual(['Mon compte', 'Mes réservations', 'Avis', 'Profil', 'Notifications']);
   });
 
   it('indique le nombre de notifications non lues', async () => {
@@ -54,6 +54,7 @@ describe('Menu selon les rôles', () => {
       'Mon compte',
       'Mes réservations',
       'Demandes reçues',
+      'Avis',
       'Profil',
       'Versements',
       'Notifications',
@@ -70,6 +71,7 @@ describe('Menu selon les rôles', () => {
       'Mon compte',
       'Mes réservations',
       'Demandes reçues',
+      'Avis',
       'Profil',
       'Versements',
       'Notifications',
@@ -84,6 +86,7 @@ describe('Menu selon les rôles', () => {
       'Mon compte',
       'Mes réservations',
       'Demandes reçues',
+      'Avis',
       'Profil',
       'Mes véhicules',
       'Versements',
@@ -104,6 +107,7 @@ describe('Menu selon les rôles', () => {
       'Mon compte',
       'Mes réservations',
       'Mes missions',
+      'Avis',
       'Profil',
       'Notifications',
       'Houénou Auto',

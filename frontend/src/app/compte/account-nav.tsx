@@ -40,6 +40,7 @@ export function AccountNav() {
           },
         ]
       : []),
+    { href: '/compte/avis', label: 'Avis', active: pathname.startsWith('/compte/avis') },
     { href: '/compte/profil', label: 'Profil', active: pathname.startsWith('/compte/profil') },
     ...(user.roles.includes('OWNER')
       ? [

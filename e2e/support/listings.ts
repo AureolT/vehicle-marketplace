@@ -19,7 +19,15 @@ export async function becomeVerifiedOwner(page: Page, adminPage: Page, person: P
   await expect(adminPage.getByText('Aucun dossier à examiner.')).toBeVisible();
 }
 
-export async function createListing(page: Page, plate: string, model = 'RAV4') {
+// Champs en plus du formulaire (caution, kilomètres par jour…), par libellé.
+export type ListingFields = Record<string, string>;
+
+export async function createListing(
+  page: Page,
+  plate: string,
+  model = 'RAV4',
+  extra: ListingFields = {},
+) {
   await page
     .getByRole('navigation', { name: 'Espace compte' })
     .getByRole('link', { name: 'Mes véhicules' })
@@ -35,6 +43,7 @@ export async function createListing(page: Page, plate: string, model = 'RAV4') {
   await fill('Quartier', 'Fidjrossè');
   await fill('Prix par jour (FCFA)', '25 000');
   await fill('Réduction à la semaine (%)', '10');
+  for (const [name, value] of Object.entries(extra)) await fill(name, value);
   await expect(page.getByRole('group', { name: 'Aperçu du prix pour le locataire' })).toContainText(
     /157\s500 FCFA/,
   );
@@ -76,9 +85,10 @@ export async function publishListing(
   owner: Person,
   plate: string,
   model = 'RAV4',
+  extra: ListingFields = {},
 ) {
   await becomeVerifiedOwner(page, adminPage, owner);
-  await createListing(page, plate, model);
+  await createListing(page, plate, model, extra);
   await addRequiredPhotos(page);
   await sendDocuments(page);
   const vehicleId = new URL(page.url()).pathname.split('/').at(-1)!;

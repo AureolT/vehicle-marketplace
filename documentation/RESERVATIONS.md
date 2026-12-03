@@ -198,6 +198,13 @@ Réponse du propriétaire ou de l'agence :
 - **Calendrier du véhicule** : les jours d'une réservation acceptée apparaissent « réservé », avec « Voir la
   réservation » à la place de « Débloquer ».
 
+## Contrat et états des lieux (phase 7)
+
+Le contrat, l'état des lieux de départ et celui de retour ont leurs écrans sous chaque réservation, pour le
+locataire, le loueur et le chauffeur : voir [`ETATS_DES_LIEUX.md`](ETATS_DES_LIEUX.md#écrans-tâches-75-à-77).
+Le détail d'une réservation payée montre la carte du contrat et l'avancement des états des lieux ; ses étapes
+vont jusqu'à « État des lieux de départ » puis « Retour et caution ».
+
 ## Chauffeurs d'agence
 
 Parcours, erreurs et critères : [CU-AG-02](cas-utilisation/CU-AG-02-chauffeur.md). Droits : [`AGENCES.md`](AGENCES.md).

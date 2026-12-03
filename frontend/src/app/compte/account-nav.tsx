@@ -87,8 +87,8 @@ export function AccountNav() {
     ...(user.roles.includes('ADMIN')
       ? [
           {
-            href: '/compte/administration/verifications',
-            label: 'Vérifications',
+            href: '/compte/administration',
+            label: 'Administration',
             active: pathname.startsWith('/compte/administration'),
           },
         ]

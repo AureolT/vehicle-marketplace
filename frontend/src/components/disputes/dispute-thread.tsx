@@ -42,6 +42,8 @@ export function DisputeStatusBadge({ status }: { status: Dispute['status'] }) {
 }
 
 type Side = 'RENTER' | 'OWNER';
+// L'opératrice voit tous les montants et le rôle de chaque auteur.
+export type Viewer = Side | 'OPERATOR';
 type StepState = 'done' | 'current' | 'todo';
 
 // Avancement : signalement, réponse de l'autre partie (48 h), analyse par Dohoun, décision.
@@ -118,27 +120,37 @@ function Progress({ dispute, side }: { dispute: Dispute; side: Side }) {
 }
 
 // Montants décidés, vus par chaque partie : les lignes à zéro ou réservées au loueur sont omises.
-function decisionLines(decision: DisputeDecision, side: Side) {
+function decisionLines(decision: DisputeDecision, side: Viewer) {
   const lines: [string, number | null][] =
-    side === 'RENTER'
+    side === 'OPERATOR'
       ? [
-          ['Caution rendue', decision.depositToRenterAmount],
           ['Caution versée au loueur', decision.depositToOwnerAmount],
-          ['Remboursement sur le prix', decision.renterRefundAmount],
-        ]
-      : [
-          ['Caution versée pour vous', decision.depositToOwnerAmount],
           ['Caution rendue au locataire', decision.depositToRenterAmount],
           ['Remboursé au locataire sur le prix', decision.renterRefundAmount],
-          ['Versé pour le locataire absent', decision.ownerPayoutAmount],
-          ['Retiré de vos versements retenus', decision.payoutReductionAmount],
-          ['Retenu sur vos prochains versements', decision.ownerDebtAmount],
           ['Commission rendue par Dohoun', decision.commissionRefundAmount],
-        ];
+          ['Retiré des versements retenus', decision.payoutReductionAmount],
+          ['Dette du loueur', decision.ownerDebtAmount],
+          ['Versé au loueur (locataire absent)', decision.ownerPayoutAmount],
+        ]
+      : side === 'RENTER'
+        ? [
+            ['Caution rendue', decision.depositToRenterAmount],
+            ['Caution versée au loueur', decision.depositToOwnerAmount],
+            ['Remboursement sur le prix', decision.renterRefundAmount],
+          ]
+        : [
+            ['Caution versée pour vous', decision.depositToOwnerAmount],
+            ['Caution rendue au locataire', decision.depositToRenterAmount],
+            ['Remboursé au locataire sur le prix', decision.renterRefundAmount],
+            ['Versé pour le locataire absent', decision.ownerPayoutAmount],
+            ['Retiré de vos versements retenus', decision.payoutReductionAmount],
+            ['Retenu sur vos prochains versements', decision.ownerDebtAmount],
+            ['Commission rendue par Dohoun', decision.commissionRefundAmount],
+          ];
   return lines.filter((line): line is [string, number] => (line[1] ?? 0) > 0);
 }
 
-function Decision({ decision, side }: { decision: DisputeDecision; side: Side }) {
+export function Decision({ decision, side }: { decision: DisputeDecision; side: Viewer }) {
   const lines = decisionLines(decision, side);
   return (
     <div className="flex flex-col gap-2 rounded-md bg-subtle px-4 py-3">
@@ -161,7 +173,9 @@ function Decision({ decision, side }: { decision: DisputeDecision; side: Side })
   );
 }
 
-function Messages({ dispute }: { dispute: Dispute }) {
+const roleLabels = { RENTER: 'locataire', OWNER: 'loueur', OPERATOR: 'équipe' } as const;
+
+export function Messages({ dispute, viewer }: { dispute: Dispute; viewer: Viewer }) {
   return (
     <ul className="flex flex-col gap-3" aria-label="Échanges">
       {dispute.messages.map((message) => (
@@ -183,6 +197,12 @@ function Messages({ dispute }: { dispute: Dispute }) {
                 : message.authorRole === 'OPERATOR'
                   ? 'Dohoun · Équipe'
                   : message.author}
+              {viewer === 'OPERATOR' && message.authorRole !== 'OPERATOR' && (
+                <span className="font-normal text-secondary">
+                  {' '}
+                  ({roleLabels[message.authorRole]})
+                </span>
+              )}
             </span>{' '}
             · {formatDateTime(message.createdAt)}
           </span>
@@ -211,7 +231,13 @@ function Messages({ dispute }: { dispute: Dispute }) {
   );
 }
 
-function Reply({ dispute, onChanged }: { dispute: Dispute; onChanged: (next: Dispute) => void }) {
+export function Reply({
+  dispute,
+  onChanged,
+}: {
+  dispute: Dispute;
+  onChanged: (next: Dispute) => void;
+}) {
   const bodyId = useId();
   const toast = useToast();
   const [body, setBody] = useState('');
@@ -354,7 +380,7 @@ export function DisputeThread({
       )}
       <Progress dispute={dispute} side={side} />
       {dispute.decision && <Decision decision={dispute.decision} side={side} />}
-      <Messages dispute={dispute} />
+      <Messages dispute={dispute} viewer={side} />
       {dispute.canWrite && <Reply dispute={dispute} onChanged={onChanged} />}
       {dispute.canWithdraw && <Withdraw dispute={dispute} side={side} onChanged={onChanged} />}
     </Card>

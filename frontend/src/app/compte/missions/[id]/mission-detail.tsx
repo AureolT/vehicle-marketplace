@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { ContractCard } from '@/components/bookings/contract';
 import { MissionCard } from '@/components/bookings/mission-card';
 import { FormAlert } from '@/components/ui/form-alert';
 import { api, call } from '@/lib/api/client';
@@ -53,6 +54,7 @@ export function MissionDetail() {
         </h1>
       </div>
       <MissionCard mission={mission} />
+      <ContractCard bookingId={id} audience="driver" />
     </div>
   );
 }

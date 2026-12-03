@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ContractNotice } from '@/components/bookings/contract';
 import { FormAlert } from '@/components/ui/form-alert';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { api, call } from '@/lib/api/client';
@@ -354,6 +355,10 @@ export function PayBooking() {
         location, une fois l’état des lieux signé par vous deux. Si le propriétaire annule, vous
         êtes remboursé en totalité.
       </p>
+
+      <ContractNotice bookingId={id} audience="renter">
+        En payant, vous acceptez le contrat de location.
+      </ContractNotice>
 
       <Button type="submit" fullWidth loading={busy}>
         {busy

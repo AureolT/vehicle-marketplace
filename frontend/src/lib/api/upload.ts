@@ -59,3 +59,35 @@ export async function uploadVehiclePhoto(
     }),
   );
 }
+
+export type InspectionFileKind = components['schemas']['InspectionFileKind'];
+
+// Photo d'état des lieux, réduite à 2000 px comme les autres ; un justificatif PDF part tel quel.
+export async function uploadInspectionFile(
+  bookingId: string,
+  kind: 'departure' | 'return',
+  file: File,
+  fileKind: InspectionFileKind,
+  damageId?: string,
+): Promise<CallResult<components['schemas']['InspectionState']>> {
+  const content = file.type === 'application/pdf' ? file : await compressImage(file);
+  if (content.size > MAX_UPLOAD_BYTES) {
+    return {
+      ok: false,
+      error: { statusCode: 413, message: 'Fichier trop volumineux (8 Mo maximum).' },
+    };
+  }
+  return call(
+    api.POST('/api/v1/bookings/{id}/inspections/{kind}/files', {
+      params: { path: { id: bookingId, kind } },
+      body: { kind: fileKind, ...(damageId ? { damageId } : {}) } as never,
+      bodySerializer: () => {
+        const form = new FormData();
+        form.append('kind', fileKind);
+        if (damageId) form.append('damageId', damageId);
+        form.append('file', content, content.name);
+        return form;
+      },
+    }),
+  );
+}

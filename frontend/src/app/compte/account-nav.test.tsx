@@ -55,6 +55,7 @@ describe('Menu selon les rôles', () => {
       'Mes réservations',
       'Demandes reçues',
       'Profil',
+      'Versements',
       'Notifications',
       'Bill car',
     ]);
@@ -70,6 +71,7 @@ describe('Menu selon les rôles', () => {
       'Mes réservations',
       'Demandes reçues',
       'Profil',
+      'Versements',
       'Notifications',
       'Mes agences',
     ]);
@@ -84,6 +86,7 @@ describe('Menu selon les rôles', () => {
       'Demandes reçues',
       'Profil',
       'Mes véhicules',
+      'Versements',
       'Notifications',
     ]);
     expect(screen.getByRole('link', { name: 'Demandes reçues' })).toHaveAttribute(

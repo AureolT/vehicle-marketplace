@@ -23,7 +23,25 @@ const rawEnvSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   GOOGLE_REDIRECT_URI: z.url({ protocol: /^https?$/ }).optional(),
   BOOKING_COMMISSION_RATE_BPS: z.coerce.number().int().min(0).max(10000).default(1000),
+  // Paiements (PAIEMENTS.md, « Réglages ») : modifiables sans toucher au code, figés sur chaque opération.
+  PAYMENT_PROVIDER: z.enum(['development', 'feexpay']).default('development'),
+  PAYMENT_CARD_ENABLED: z.stringbool().default(false),
+  PAYMENT_FEES_PAID_BY: z.enum(['PLATFORM', 'RENTER']).default('PLATFORM'),
+  PAYOUT_FEES_PAID_BY: z.enum(['PLATFORM', 'BENEFICIARY']).default('PLATFORM'),
+  PAYMENT_FEE_MOBILE_MONEY_BPS: z.coerce.number().int().min(0).max(10000).default(150),
+  PAYOUT_FEE_BPS: z.coerce.number().int().min(0).max(10000).default(150),
+  PAYMENT_MOBILE_MONEY_MAX_AMOUNT: z.coerce.number().int().min(100).default(2_000_000),
+  PAYMENT_GRACE_MINUTES: z.coerce.number().int().min(0).max(120).default(15),
+  PAYOUT_MAX_AMOUNT: z.coerce.number().int().min(1000).default(1_000_000),
+  PAYOUT_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
+  PAYOUT_ACCOUNT_HOLD_HOURS: z.coerce.number().int().min(0).max(168).default(24),
+  FEEXPAY_API_URL: z.url({ protocol: /^https$/ }).default('https://sandbox-api.feexpay.me'),
+  FEEXPAY_API_KEY: z.string().min(1).optional(),
+  FEEXPAY_SHOP_ID: z.string().min(1).optional(),
+  FEEXPAY_WEBHOOK_SECRET: z.string().startsWith('fxp_whsec_').optional(),
 });
+
+const FEEXPAY_KEYS = ['FEEXPAY_API_KEY', 'FEEXPAY_SHOP_ID', 'FEEXPAY_WEBHOOK_SECRET'] as const;
 
 const GOOGLE_KEYS = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI'] as const;
 
@@ -44,6 +62,14 @@ export const envSchema = rawEnvSchema
   .refine((env) => !(env.NODE_ENV === 'production' && env.EMAIL_PROVIDER === 'console'), {
     path: ['EMAIL_PROVIDER'],
     message: 'le fournisseur « console » est interdit en production',
+  })
+  .refine((env) => !(env.NODE_ENV === 'production' && env.PAYMENT_PROVIDER === 'development'), {
+    path: ['PAYMENT_PROVIDER'],
+    message: 'le fournisseur de paiement « development » est interdit en production',
+  })
+  .refine((env) => !(env.NODE_ENV === 'production' && env.FEEXPAY_API_URL.includes('sandbox')), {
+    path: ['FEEXPAY_API_URL'],
+    message: 'l’API de recette FeexPay est interdite en production',
   })
   .superRefine((env, ctx) => {
     if (env.STORAGE_PROVIDER === 'memory' && env.NODE_ENV !== 'test') {
@@ -78,6 +104,15 @@ export const envSchema = rawEnvSchema
           code: 'custom',
           path: ['OUTBOX_DIR'],
           message: 'obligatoire avec le fournisseur « outbox »',
+        });
+      }
+    }
+    if (env.PAYMENT_PROVIDER === 'feexpay') {
+      for (const key of FEEXPAY_KEYS.filter((k) => env[k] === undefined)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'obligatoire avec le fournisseur de paiement « feexpay »',
         });
       }
     }

@@ -57,3 +57,28 @@ file `booking-expirations`, voir [`RESERVATIONS.md`](RESERVATIONS.md)).
 | Chauffeur affecté, changé ou retiré | Le chauffeur | « Nouvelle mission » (véhicule, locataire, lieu de remise) ; « Mission retirée » |
 | Réservation annulée ou expirée avec un chauffeur affecté | Le chauffeur | « Mission annulée » |
 | Chauffeur parti ou retiré de l’agence avec des missions à venir | Titulaire et gérants | « Chauffeur à remplacer » (références des missions) |
+| Paiement réussi | Le locataire ; le propriétaire, ou le titulaire et les gérants | « Réservation confirmée » (lien vers le contrat) ; « Réservation payée » (montant net qui sera versé) |
+| Paiement arrivé trop tard ou en double | Le locataire | « Paiement remboursé » |
+| Remboursement ou versement parti | Le locataire ; le propriétaire ou le titulaire de l’agence | « Remboursement envoyé » ; « Versement envoyé » |
+| Remboursement ou versement refusé, ou versement sans compte | Le bénéficiaire | « Remboursement à corriger » ; « Versement à corriger », « En attente de votre compte de versement » |
+| Compte de versement ajouté ou changé | Le propriétaire ou le titulaire de l’agence | « Compte de versement ajouté », « Compte de versement modifié » |
+| État des lieux envoyé, rouvert ou contesté | Le locataire ; le loueur | « État des lieux de départ à signer », « État des lieux … en correction » ; « Différence signalée » |
+| Départ signé | Le locataire ; le loueur | « Bonne route ! » ; « Location démarrée » (versement en route) |
+| Véhicule déclaré non remis | Le loueur ; le locataire | Annulation par le loueur, remboursement total |
+| État des lieux de retour envoyé, rappels | Le locataire ; le loueur | « État des lieux de retour à examiner » (et rappel 24 h avant l’acceptation tacite) ; « État des lieux de retour à faire » |
+| Location terminée, retenue contestée | Les deux parties ; le loueur | « Location terminée », « Contestation enregistrée » ; « Retenue contestée » |
+
+Détail des notifications des paiements et des états des lieux dans [`PAIEMENTS.md`](PAIEMENTS.md) et
+[`ETATS_DES_LIEUX.md`](ETATS_DES_LIEUX.md).
+
+## Phase 8 : rappels, avis et choix des e-mails
+
+Décidé le 3 décembre 2026 ([`AVIS.md`](AVIS.md), [CU-NOT-01](cas-utilisation/CU-NOT-01-rappels-preferences.md)) :
+
+- **Rappels de la réservation**, dans l'application et par e-mail : réponse attendue (6 h avant
+  l'expiration), paiement attendu (3 h avant la fin du délai), veille du départ (18 h), dernier jour (8 h).
+- **Avis** : invitation à la fin de la location, rappel au 7e jour, avis publiés.
+- **E-mails mis en forme** (HTML et texte) avec un bouton vers la page concernée.
+- **Choix des e-mails** : les familles « rappels » et « avis » se coupent depuis le compte ou par un lien signé
+  en bas de chaque e-mail ; les autres partent toujours. La notification dans l'application reste.
+- Toujours **aucun SMS** en dehors des codes.

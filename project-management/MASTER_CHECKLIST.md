@@ -213,6 +213,27 @@ retenue ; délais en réglages.
 - [x] 7.7 Écrans de l'état des lieux de retour et de la caution
 - [x] 7.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.7.0)
 
+## PHASE 8 — AVIS ET NOTIFICATIONS
+
+Décisions (3 décembre 2026, détail dans `documentation/AVIS.md` et les cas d'utilisation CU-AVI-01 à 03 et
+CU-NOT-01) : avis croisés après une location terminée (départ signé), dans les 14 jours ; le locataire note le
+loueur et le véhicule, le loueur (propriétaire, titulaire ou gérant) note le locataire ; publication à
+l'aveugle (les deux ensemble, ou l'avis seul au bout de 14 jours) ; avis non modifiables ; avis sur les
+loueurs publics (fiche de l'annonce, profil public), avis sur les locataires visibles de leurs seuls loueurs ;
+moyenne dès 3 avis ; coordonnées et liens refusés dans un commentaire ; signalement, décision de l'opératrice
+en phase 9 ; rappels de réponse, de paiement, de départ et de retour dans l'application et par e-mail,
+jamais par SMS ; e-mails mis en forme ; familles « rappels » et « avis » désactivables, les autres non.
+
+- [ ] 8.0 Cas d'utilisation CU-AVI-01 (laisser un avis), CU-AVI-02 (consulter), CU-AVI-03 (signaler), CU-NOT-01 (rappels et choix des e-mails), réglages
+- [ ] 8.1 Modèle de données : avis, signalements, choix des e-mails
+- [ ] 8.2 Avis côté API : écriture, publication à l'aveugle, invitations et rappels, notes moyennes
+- [ ] 8.3 Profils publics et signalement côté API : profil du propriétaire et de l'agence, avis d'une annonce, avis sur un locataire
+- [ ] 8.4 Notifications côté API : rappels de la réservation, e-mails mis en forme, choix des e-mails et désinscription
+- [ ] 8.5 Écrans pour laisser un avis (locataire et loueur)
+- [ ] 8.6 Écrans des avis : fiche de l'annonce, profil public, avis sur le locataire, signalement
+- [ ] 8.7 Écrans des notifications : choix des e-mails, désinscription en un clic
+- [ ] 8.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.8.0)
+
 ## Journal des commits
 | Tâche | Branche | Message |
 |-------|---------|---------|

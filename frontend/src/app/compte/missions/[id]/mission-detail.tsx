@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ContractCard } from '@/components/bookings/contract';
 import { MissionCard } from '@/components/bookings/mission-card';
+import { InspectionsCard } from '@/components/inspections/inspections-card';
 import { FormAlert } from '@/components/ui/form-alert';
 import { api, call } from '@/lib/api/client';
 import type { Mission } from '@/lib/bookings';
@@ -54,6 +55,7 @@ export function MissionDetail() {
         </h1>
       </div>
       <MissionCard mission={mission} />
+      <InspectionsCard bookingId={id} audience="driver" bookingStatus={mission.status} />
       <ContractCard bookingId={id} audience="driver" />
     </div>
   );

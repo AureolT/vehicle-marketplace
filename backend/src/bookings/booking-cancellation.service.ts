@@ -8,6 +8,7 @@ import type {
   BookingStatus,
 } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { PayoutsService } from '../payments/payouts.service.js';
 import { TransfersService } from '../payments/transfers.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { toPublisher } from '../vehicles/listings.service.js';
@@ -53,6 +54,7 @@ export class BookingCancellationService {
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
     private readonly transfers: TransfersService,
+    private readonly payouts: PayoutsService,
   ) {}
 
   // Ce que l'annulation donnerait maintenant ; `problem` explique pourquoi elle est impossible.
@@ -146,6 +148,16 @@ export class BookingCancellationService {
           })
         : null;
       const destination = refund ? ` ${refund.destination}` : '';
+      // Annulation tardive : la part retenue, commission déduite, est versée au loueur dès maintenant.
+      const payout =
+        payment && amounts.retainedAmount > 0
+          ? await this.payouts.createPayout(tx, {
+              booking,
+              reason: 'LATE_CANCELLATION',
+              grossAmount: amounts.retainedAmount,
+              commissionAmount: amounts.retainedCommissionAmount,
+            })
+          : null;
 
       const vehicle = `${booking.vehicle.make} ${booking.vehicle.model}`;
       const dates = period(booking);
@@ -157,12 +169,13 @@ export class BookingCancellationService {
 
       if (input.by === 'RENTER') {
         const withdrawn = booking.status === 'PENDING';
-        const payout = amounts.retainedAmount - amounts.retainedCommissionAmount;
+        const payoutAmount =
+          payout?.amounts.amount ?? amounts.retainedAmount - amounts.retainedCommissionAmount;
         for (const userId of managers) {
           messages.push({
             userId,
             title: withdrawn ? 'Demande retirée' : 'Réservation annulée',
-            body: `${shortName(booking.renter)} a ${withdrawn ? 'retiré sa demande' : 'annulé sa réservation'} pour votre ${vehicle} ${dates}.${reason} Les dates sont de nouveau libres.${payout > 0 ? ` Annulation tardive : ${formatFcfa(payout)} vous seront versés.` : ''}`,
+            body: `${shortName(booking.renter)} a ${withdrawn ? 'retiré sa demande' : 'annulé sa réservation'} pour votre ${vehicle} ${dates}.${reason} Les dates sont de nouveau libres.${payoutAmount > 0 ? ` Annulation tardive : ${formatFcfa(payoutAmount)} vous seront versés.` : ''}`,
             link: managerLink,
           });
         }
@@ -201,8 +214,10 @@ export class BookingCancellationService {
         fromStatus: booking.status,
         amounts,
         transferIds: refund?.ids ?? [],
+        payout: payout ? { ids: payout.ids, holdUntil: payout.holdUntil } : null,
         notificationIds: [
           ...notifications.map(({ id }) => id),
+          ...(payout?.notificationIds ?? []),
           ...(await notifyMissionRemoved(this.notifications, tx, booking, 'est annulée')),
         ],
       };
@@ -210,6 +225,7 @@ export class BookingCancellationService {
 
     await Promise.all(result.notificationIds.map((id) => this.notifications.scheduleEmail(id)));
     await this.transfers.schedule(result.transferIds);
+    if (result.payout) await this.transfers.schedule(result.payout.ids, result.payout.holdUntil);
     await this.audit.record({
       action: 'booking.cancelled',
       actorId: input.actorId,

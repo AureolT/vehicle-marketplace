@@ -23,6 +23,8 @@ import {
 
 const DATE_LOCKS = ['vehicle_unavailabilities_no_overlap', 'bookings_no_overlap'];
 
+const PAID_STATUSES: string[] = ['CONFIRMED', 'IN_PROGRESS', 'COMPLETED'];
+
 const DECLINE_LABELS: Record<BookingDeclineReason, string> = {
   VEHICLE_UNAVAILABLE: 'véhicule indisponible',
   RENTER_PROFILE: 'profil du locataire non adapté',
@@ -35,7 +37,14 @@ const receivedInclude = {
   ownerUser: { select: { firstName: true, lastName: true } },
   driver: { select: { id: true, firstName: true, lastName: true } },
   renter: {
-    select: { id: true, firstName: true, lastName: true, createdAt: true, phoneVerifiedAt: true },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      createdAt: true,
+      phone: true,
+      phoneVerifiedAt: true,
+    },
   },
 } satisfies Prisma.BookingInclude;
 
@@ -119,6 +128,8 @@ export class ReceivedBookingsService {
         lastName: booking.renter.lastName,
         memberSince: booking.renter.createdAt,
         phoneVerified: booking.renter.phoneVerifiedAt !== null,
+        // Le numéro du locataire n'est donné qu'une fois la réservation payée (CU-RES-02).
+        phone: PAID_STATUSES.includes(booking.status) ? booking.renter.phone : null,
         identityVerified,
         driverLicenseVerified,
         completedRentals,

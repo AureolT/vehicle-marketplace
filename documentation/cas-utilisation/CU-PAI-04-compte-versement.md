@@ -56,9 +56,11 @@ Exemple : Mme Houénou, titulaire de « Cotonou Auto Location », enregistre le 
 
 ## Critères d'acceptation
 
-- [ ] Le titulaire enregistre un compte Mobile Money après un code SMS reçu sur son numéro vérifié ; il est prévenu dans l'application et par e-mail.
-- [ ] Un gérant ou un chauffeur reçoit 403 sur le compte de versement et les versements de l'agence.
-- [ ] Un code erroné ou expiré n'enregistre rien et laisse l'ancien compte en place.
-- [ ] Après un changement, les nouveaux versements attendent 24 h ; un premier compte sert tout de suite.
-- [ ] Les versements « À corriger » repartent vers le nouveau compte.
-- [ ] Chaque ajout ou changement crée une entrée dans le journal d'audit.
+Vérifiés à la clôture de la phase 6 (tâche 6.8). API : `backend/test/payouts.e2e-spec.ts` ; écrans : `frontend/src/app/compte/versements/payouts-page.test.tsx` ; parcours : `e2e/tests/payment.spec.ts`.
+
+- [x] Le titulaire enregistre un compte Mobile Money après un code SMS reçu sur son numéro vérifié ; il est prévenu dans l'application et par e-mail.
+- [x] Un gérant ou un chauffeur reçoit 403 sur le compte de versement et les versements de l'agence.
+- [x] Un code erroné ou expiré n'enregistre rien et laisse l'ancien compte en place.
+- [x] Après un changement, les nouveaux versements attendent 24 h ; un premier compte sert tout de suite.
+- [x] Les versements « À corriger » repartent vers le nouveau compte.
+- [x] Chaque ajout ou changement crée une entrée dans le journal d'audit.

@@ -72,11 +72,13 @@ Exemple : Rodrigue a payé 257 500 FCFA par MTN Mobile Money (prix 157 500 FCFA,
 
 ## Critères d'acceptation
 
-- [ ] Une annulation par le locataire plus de 48 h avant le départ rend 257 500 FCFA sur le numéro qui a payé ; le journal de la réservation revient à zéro.
-- [ ] Une annulation moins de 48 h avant le départ rend 178 750 FCFA au locataire et crée le versement de 70 875 FCFA au bénéficiaire.
-- [ ] Une annulation par le propriétaire rend la totalité, y compris les frais payés par le locataire.
-- [ ] Un paiement réussi sur une réservation expirée, annulée ou déjà payée est rendu en totalité.
-- [ ] Un remboursement payé par carte attend le réseau choisi par le locataire, puis part vers son numéro vérifié.
-- [ ] Un virement échoué est relancé automatiquement sans doublon ; un refus définitif le met « À corriger » et prévient le locataire.
-- [ ] Une annulation ou un message reçu deux fois ne crée qu'un remboursement.
-- [ ] Le locataire est prévenu dans l'application et par e-mail, sans SMS.
+Vérifiés à la clôture de la phase 6 (tâche 6.8). API : `backend/test/payments-refunds.e2e-spec.ts`, `bookings-payment.e2e-spec.ts` (paiement en trop) et `payouts.e2e-spec.ts` (annulation tardive) ; écrans : `pay-booking.test.tsx` (choix du réseau) ; parcours : `e2e/tests/payment.spec.ts`.
+
+- [x] Une annulation par le locataire plus de 48 h avant le départ rend 257 500 FCFA sur le numéro qui a payé ; le journal de la réservation revient à zéro.
+- [x] Une annulation moins de 48 h avant le départ rend 178 750 FCFA au locataire et crée le versement de 70 875 FCFA au bénéficiaire.
+- [x] Une annulation par le propriétaire rend la totalité, y compris les frais payés par le locataire.
+- [x] Un paiement réussi sur une réservation expirée, annulée ou déjà payée est rendu en totalité.
+- [x] Un remboursement payé par carte attend le réseau choisi par le locataire, puis part vers son numéro vérifié.
+- [x] Un virement échoué est relancé automatiquement sans doublon ; un refus définitif le met « À corriger » et prévient le locataire.
+- [x] Une annulation ou un message reçu deux fois ne crée qu'un remboursement.
+- [x] Le locataire est prévenu dans l'application et par e-mail, sans SMS.

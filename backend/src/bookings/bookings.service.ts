@@ -85,18 +85,23 @@ const bookingInclude = {
       model: true,
       year: true,
       district: true,
+      registrationNumber: true,
       city: { select: { name: true } },
       photos: { orderBy: { position: 'asc' }, take: 1, select: { id: true, view: true } },
     },
   },
-  ownerUser: { select: { firstName: true, lastName: true } },
-  agency: { select: { name: true } },
+  ownerUser: { select: { firstName: true, lastName: true, phone: true } },
+  agency: { select: { name: true, phone: true } },
 } satisfies Prisma.BookingInclude;
 
 type BookingRow = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;
 
+// Plaque et numéro du loueur : donnés au locataire une fois la réservation payée (CU-RES-01).
+const PAID_STATUSES: string[] = ['CONFIRMED', 'IN_PROGRESS', 'COMPLETED'];
+
 export const toRenterBookingDto = (booking: BookingRow) => {
   const [cover] = booking.vehicle.photos;
+  const paid = PAID_STATUSES.includes(booking.status);
   return {
     id: booking.id,
     reference: booking.reference,
@@ -108,9 +113,11 @@ export const toRenterBookingDto = (booking: BookingRow) => {
       year: booking.vehicle.year,
       city: booking.vehicle.city.name,
       district: booking.vehicle.district,
+      registrationNumber: paid ? booking.vehicle.registrationNumber : null,
       coverPhoto: cover ? toPublicPhoto(cover) : null,
     },
     publisher: toPublisher({ agency: booking.agency, owner: booking.ownerUser }),
+    contactPhone: paid ? (booking.agency?.phone ?? booking.ownerUser?.phone ?? null) : null,
     startsOn: toDateOnly(booking.startsOn),
     endsOn: toDateOnly(booking.endsOn),
     days: booking.days,

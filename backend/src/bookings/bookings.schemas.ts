@@ -118,9 +118,17 @@ export const bookingSchema = z
       year: z.int(),
       city: z.string().meta({ example: 'Cotonou' }),
       district: z.string(),
+      registrationNumber: z
+        .string()
+        .nullable()
+        .meta({ description: 'Immatriculation, une fois la réservation payée ; null avant' }),
       coverPhoto: photoSchema.nullable(),
     }),
     publisher: publisherSchema,
+    contactPhone: z.string().nullable().meta({
+      description:
+        'Téléphone du propriétaire ou de l’agence, une fois la réservation payée ; null avant',
+    }),
     startsOn: z.iso.date(),
     endsOn: z.iso.date(),
     days: z.int(),

@@ -88,7 +88,7 @@ Le locataire choisit « Avec chauffeur » sur une annonce qui le propose. Le sup
 - **Une demande ne bloque pas les dates** : plusieurs locataires peuvent demander les mêmes jours ; seule l'acceptation les bloque (voir [CU-RES-02](CU-RES-02-reponse-demande.md)).
 - **Prix figé** : le prix calculé à l'envoi ne change plus, même si le propriétaire modifie ses tarifs. Il est calculé par le serveur, jamais repris d'un montant envoyé par le navigateur.
 - **Aucun frais côté locataire** : il paiera le prix de la location et la caution, rien d'autre.
-- La plaque d'immatriculation et l'adresse exacte de remise ne sont jamais montrées avant la confirmation (paiement, phase 6).
+- La plaque d'immatriculation et le téléphone du propriétaire ou de l'agence ne sont montrés qu'une fois la réservation payée ([CU-PAI-01](CU-PAI-01-paiement-reservation.md)) ; le lieu exact de remise se convient ensuite entre les parties.
 - Le message au propriétaire est du texte brut, affiché sans interprétation HTML.
 - Seul le serveur décide des conditions ; masquer le bouton ne suffit pas.
 

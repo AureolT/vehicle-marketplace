@@ -77,11 +77,13 @@ Exemple : la location du RAV4 de « Cotonou Auto Location » démarre le 12 déc
 
 ## Critères d'acceptation
 
-- [ ] Pour un prix de 157 500 FCFA, le versement est de 141 750 FCFA avec les frais à la charge de la plateforme, et de 139 623 FCFA avec les frais à la charge du bénéficiaire.
-- [ ] Une annulation tardive crée un versement de 70 875 FCFA, dès l'annulation.
-- [ ] Un déclencheur reçu deux fois ne crée qu'un versement.
-- [ ] Un solde négatif est retenu sur les versements suivants, sans jamais produire un versement négatif.
-- [ ] Sans compte de versement, ou moins de 24 h après un changement de compte, le versement attend puis part de lui-même.
-- [ ] Un virement échoué est relancé sans doublon ; un refus définitif le met « À corriger » et prévient le bénéficiaire.
-- [ ] Les versements d'une agence ne sont visibles que par son titulaire ; un gérant ou un chauffeur reçoit 403.
-- [ ] Le journal des mouvements de chaque réservation s'équilibre : payé = rendu + versé + part de la plateforme (commission et frais) + caution encore conservée.
+Vérifiés à la clôture de la phase 6 (tâche 6.8), le versement au départ étant appelé directement (son déclencheur, l'état des lieux de départ, arrive en phase 7). API : `backend/test/payouts.e2e-spec.ts` et `payments-refunds.e2e-spec.ts` (file des virements) ; écrans : `frontend/src/app/compte/versements/payouts-page.test.tsx` ; parcours : `e2e/tests/payment.spec.ts`.
+
+- [x] Pour un prix de 157 500 FCFA, le versement est de 141 750 FCFA avec les frais à la charge de la plateforme, et de 139 623 FCFA avec les frais à la charge du bénéficiaire.
+- [x] Une annulation tardive crée un versement de 70 875 FCFA, dès l'annulation.
+- [x] Un déclencheur reçu deux fois ne crée qu'un versement.
+- [x] Un solde négatif est retenu sur les versements suivants, sans jamais produire un versement négatif.
+- [x] Sans compte de versement, ou moins de 24 h après un changement de compte, le versement attend puis part de lui-même.
+- [x] Un virement échoué est relancé sans doublon ; un refus définitif le met « À corriger » et prévient le bénéficiaire.
+- [x] Les versements d'une agence ne sont visibles que par son titulaire ; un gérant ou un chauffeur reçoit 403.
+- [x] Le journal des mouvements de chaque réservation s'équilibre : payé = rendu + versé + part de la plateforme (commission et frais) + caution encore conservée.

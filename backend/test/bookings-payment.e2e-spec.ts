@@ -11,7 +11,7 @@ import { PaymentProvider, PaymentProviderError } from '../src/payments/payment-p
 import { PaymentsService } from '../src/payments/payments.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { SmsSender } from '../src/sms/sms-sender.js';
-import { inDays, publishedVehicle, verifiedRenter } from './support/bookings.js';
+import { inDays, publishedVehicle, randomPhone, verifiedRenter } from './support/bookings.js';
 import { FakePaymentProvider } from './support/fake-payment.provider.js';
 import { FakeSmsSender } from './support/fake-sms.sender.js';
 import { resetState } from './support/reset.js';
@@ -83,7 +83,11 @@ describe('Paiement d’une réservation acceptée (e2e)', () => {
 
   beforeEach(async () => {
     await resetState(app);
-    owner = await createUser(app, { roles: ['RENTER', 'OWNER'], firstName: 'Koffi' });
+    owner = await createUser(app, {
+      roles: ['RENTER', 'OWNER'],
+      firstName: 'Koffi',
+      phone: randomPhone(),
+    });
     renter = await verifiedRenter(app);
     vehicleId = await publishedVehicle(app, { ownerUserId: owner.user.id });
     sms.clear();
@@ -91,7 +95,7 @@ describe('Paiement d’une réservation acceptée (e2e)', () => {
     vi.restoreAllMocks();
     // Les vérifications programmées sont déclenchées à la main dans ces tests.
     addJob = vi.spyOn(jobs, 'add').mockResolvedValue();
-    Object.assign(payments.settings, { cardEnabled: false });
+    Object.assign(payments.settings, { cardEnabled: false, paymentFeesPaidBy: 'PLATFORM' });
   });
 
   // Locataire et loueur sont prévenus dans l'application et par e-mail, jamais par SMS.
@@ -101,6 +105,17 @@ describe('Paiement d’une réservation acceptée (e2e)', () => {
 
   it('présente les montants et le numéro vérifié du compte', async () => {
     const id = await acceptedBooking();
+    // Pas encore payée : ni plaque, ni numéro du locataire.
+    const before = await http().get(`/api/v1/bookings/mine/${id}`).set('Cookie', renter.cookie);
+    expect(before.body).toMatchObject({
+      contactPhone: null,
+      vehicle: { registrationNumber: null },
+    });
+    const received = await http()
+      .get(`/api/v1/bookings/received/${id}`)
+      .set('Cookie', owner.cookie)
+      .expect(200);
+    expect(received.body.renter.phone).toBeNull();
     const res = await options(id).expect(200);
     expect(res.body).toMatchObject({
       payable: true,
@@ -140,9 +155,11 @@ describe('Paiement d’une réservation acceptée (e2e)', () => {
       expect.objectContaining({ delayMs: expect.any(Number) }),
     );
 
-    // Une deuxième demande pendant l'attente rend la même tentative.
+    // Une deuxième demande pendant l'attente rend la même tentative, au montant figé même si le
+    // réglage des frais change entre-temps.
+    Object.assign(payments.settings, { paymentFeesPaidBy: 'RENTER' });
     const again = await pay(id).expect(201);
-    expect(again.body.id).toBe(started.body.id);
+    expect(again.body).toMatchObject({ id: started.body.id, amount: 257_500, feeAmount: 0 });
     expect(provider.count('payment')).toBe(1);
     expect((await options(id).expect(200)).body).toMatchObject({
       payable: false,
@@ -156,6 +173,14 @@ describe('Paiement d’une réservation acceptée (e2e)', () => {
 
     const booking = await http().get(`/api/v1/bookings/mine/${id}`).set('Cookie', renter.cookie);
     expect(booking.body).toMatchObject({ status: 'CONFIRMED', paidAt: expect.any(String) });
+    // Une fois payée : plaque au locataire, numéro du locataire au loueur (CU-RES-01, CU-RES-02).
+    expect(booking.body.vehicle.registrationNumber).toMatch(/^RB \d{4} BJ$/);
+    expect(booking.body.contactPhone).toBe(owner.user.phone);
+    const received = await http()
+      .get(`/api/v1/bookings/received/${id}`)
+      .set('Cookie', owner.cookie)
+      .expect(200);
+    expect(received.body.renter.phone).toBe(renter.user.phone);
     expect(
       await prisma.bookingEvent.count({
         where: { bookingId: id, fromStatus: 'ACCEPTED', toStatus: 'CONFIRMED' },
@@ -194,6 +219,12 @@ describe('Paiement d’une réservation acceptée (e2e)', () => {
   it('suit l’état depuis la page d’attente et laisse réessayer après un échec', async () => {
     const id = await acceptedBooking();
     const first = await pay(id).expect(201);
+    // Un message de l'agrégateur ne fait que déclencher une vérification : sans état confirmé par
+    // l'agrégateur, rien ne change.
+    await jobs.run('provider-event', { kind: 'payment', reference: provider.last().reference });
+    expect(await prisma.payment.findUniqueOrThrow({ where: { id: first.body.id } })).toMatchObject({
+      status: 'PENDING',
+    });
     provider.settle(
       provider.last().reference,
       'FAILED',

@@ -3256,6 +3256,8 @@ export interface components {
                 /** @example Cotonou */
                 city: string;
                 district: string;
+                /** @description Immatriculation, une fois la réservation payée ; null avant */
+                registrationNumber: string | null;
                 coverPhoto: {
                     url: string;
                     thumbnailUrl: string;
@@ -3264,6 +3266,8 @@ export interface components {
                 } | null;
             };
             publisher: components["schemas"]["ListingPublisher"];
+            /** @description Téléphone du propriétaire ou de l’agence, une fois la réservation payée ; null avant */
+            contactPhone: string | null;
             /** Format: date */
             startsOn: string;
             /** Format: date */
@@ -3451,6 +3455,8 @@ export interface components {
                 /** Format: date-time */
                 memberSince: string;
                 phoneVerified: boolean;
+                /** @description Numéro du locataire, une fois la réservation payée ; null avant */
+                phone: string | null;
                 identityVerified: boolean;
                 driverLicenseVerified: boolean;
                 completedRentals: number;

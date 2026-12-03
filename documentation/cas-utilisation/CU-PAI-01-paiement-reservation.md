@@ -117,14 +117,16 @@ Les taux et la règle appliquée sont **figés sur chaque tentative de paiement*
 
 ## Critères d'acceptation
 
-- [ ] Un locataire paie par Mobile Money une réservation acceptée : paiement réussi enregistré au montant figé, réservation Confirmée, mouvements inscrits au journal, les deux parties prévenues dans l'application et par e-mail.
-- [ ] Le paiement par carte confirme la réservation seulement après l'état confirmé par le serveur, jamais d'après l'adresse de retour.
-- [ ] Le montant payé est celui du prix figé et de la caution, plus les frais Mobile Money seulement si le réglage les met à la charge du locataire ; les frais de carte ajoutés par FeexPay sont annoncés avant la redirection ; le corps de la requête n'accepte aucun montant.
-- [ ] Changer le réglage des frais ne modifie pas une tentative déjà lancée.
-- [ ] Un paiement échoué laisse la réservation Acceptée, affiche sa raison et permet un nouvel essai avant le délai.
-- [ ] Un paiement ne peut pas être lancé après le délai (409) ; un paiement lancé avant et réussi dans les 15 minutes confirme la réservation.
-- [ ] Un paiement et une expiration simultanés n'aboutissent pas tous les deux ; un paiement réussi sur une réservation expirée, annulée ou déjà payée est remboursé en totalité.
-- [ ] Deux clics, ou une requête renvoyée, ne créent qu'une tentative ; deux messages de l'agrégateur ne confirment qu'une fois.
-- [ ] Un message de l'agrégateur mal signé est refusé ; un message dont l'état n'est pas confirmé par la route d'état de l'agrégateur est sans effet.
-- [ ] Un compte qui n'est pas le locataire reçoit 404.
-- [ ] Toutes les routes utilisées sont documentées dans Swagger.
+Vérifiés à la clôture de la phase 6 (tâche 6.8). API : `backend/test/bookings-payment.e2e-spec.ts`, `payment-provider.e2e-spec.ts` (webhook signé) et `openapi.e2e-spec.ts` ; écrans : `frontend/src/app/compte/reservations/[id]/paiement/pay-booking.test.tsx` ; parcours dans le navigateur (Mobile Money et carte) : `e2e/tests/payment.spec.ts`.
+
+- [x] Un locataire paie par Mobile Money une réservation acceptée : paiement réussi enregistré au montant figé, réservation Confirmée, mouvements inscrits au journal, les deux parties prévenues dans l'application et par e-mail.
+- [x] Le paiement par carte confirme la réservation seulement après l'état confirmé par le serveur, jamais d'après l'adresse de retour.
+- [x] Le montant payé est celui du prix figé et de la caution, plus les frais Mobile Money seulement si le réglage les met à la charge du locataire ; les frais de carte ajoutés par FeexPay sont annoncés avant la redirection ; le corps de la requête n'accepte aucun montant.
+- [x] Changer le réglage des frais ne modifie pas une tentative déjà lancée.
+- [x] Un paiement échoué laisse la réservation Acceptée, affiche sa raison et permet un nouvel essai avant le délai.
+- [x] Un paiement ne peut pas être lancé après le délai (409) ; un paiement lancé avant et réussi dans les 15 minutes confirme la réservation.
+- [x] Un paiement et une expiration simultanés n'aboutissent pas tous les deux ; un paiement réussi sur une réservation expirée, annulée ou déjà payée est remboursé en totalité.
+- [x] Deux clics, ou une requête renvoyée, ne créent qu'une tentative ; deux messages de l'agrégateur ne confirment qu'une fois.
+- [x] Un message de l'agrégateur mal signé est refusé ; un message dont l'état n'est pas confirmé par la route d'état de l'agrégateur est sans effet.
+- [x] Un compte qui n'est pas le locataire reçoit 404.
+- [x] Toutes les routes utilisées sont documentées dans Swagger.

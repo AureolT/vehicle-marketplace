@@ -3326,7 +3326,7 @@ export interface components {
             /** @enum {string} */
             cancelledBy: "RENTER" | "OWNER";
             /** @enum {string|null} */
-            reason: "PLANS_CHANGED" | "FOUND_OTHER_VEHICLE" | "OWNER_PROBLEM" | "VEHICLE_UNAVAILABLE" | "BREAKDOWN_OR_ACCIDENT" | "OTHER" | null;
+            reason: "PLANS_CHANGED" | "FOUND_OTHER_VEHICLE" | "OWNER_PROBLEM" | "VEHICLE_UNAVAILABLE" | "BREAKDOWN_OR_ACCIDENT" | "VEHICLE_NOT_PROVIDED" | "OTHER" | null;
             /** @description Remboursé au locataire, caution comprise */
             renterRefundAmount: number;
             /** @description Retenu sur le prix (annulation tardive) */
@@ -3490,7 +3490,7 @@ export interface components {
                 /** @enum {string} */
                 cancelledBy: "RENTER" | "OWNER";
                 /** @enum {string|null} */
-                reason: "PLANS_CHANGED" | "FOUND_OTHER_VEHICLE" | "OWNER_PROBLEM" | "VEHICLE_UNAVAILABLE" | "BREAKDOWN_OR_ACCIDENT" | "OTHER" | null;
+                reason: "PLANS_CHANGED" | "FOUND_OTHER_VEHICLE" | "OWNER_PROBLEM" | "VEHICLE_UNAVAILABLE" | "BREAKDOWN_OR_ACCIDENT" | "VEHICLE_NOT_PROVIDED" | "OTHER" | null;
                 /** @description Remboursé au locataire, caution comprise */
                 renterRefundAmount: number;
                 /** @description Retenu sur le prix (annulation tardive) */

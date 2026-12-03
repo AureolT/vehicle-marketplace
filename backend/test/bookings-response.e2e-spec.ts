@@ -380,7 +380,8 @@ describe('Réponse à une demande de réservation (e2e)', () => {
         payoutAmount: 141_750,
       },
     });
-    expect(detail.body.renter).not.toHaveProperty('phone');
+    // Le numéro du locataire n'est donné qu'une fois la réservation payée.
+    expect(detail.body.renter.phone).toBeNull();
     expect(detail.body.renter).not.toHaveProperty('email');
     await http().get('/api/v1/bookings/received').expect(401);
   });

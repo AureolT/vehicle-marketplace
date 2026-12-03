@@ -73,6 +73,10 @@ export const receivedBookingSchema = z
       lastName: z.string(),
       memberSince: z.iso.datetime(),
       phoneVerified: z.boolean(),
+      phone: z
+        .string()
+        .nullable()
+        .meta({ description: 'Numéro du locataire, une fois la réservation payée ; null avant' }),
       identityVerified: z.boolean(),
       driverLicenseVerified: z.boolean(),
       completedRentals: z.int(),

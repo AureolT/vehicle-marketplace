@@ -18,6 +18,7 @@ import {
 } from '@/lib/bookings';
 import { dayLabel } from '@/lib/calendar';
 import { formatDateTime } from '@/lib/labels';
+import { formatPhone } from '@/lib/phone';
 import { formatFcfa } from '@/lib/vehicles';
 
 const CANCELLABLE: Booking['status'][] = ['PENDING', 'ACCEPTED', 'CONFIRMED'];
@@ -220,7 +221,32 @@ export function BookingDetail() {
             <dt className="text-secondary">Conduite</dt>
             <dd>{booking.withDriver ? 'Avec chauffeur' : 'Vous conduisez vous-même'}</dd>
           </div>
+          {booking.vehicle.registrationNumber && (
+            <div>
+              <dt className="text-secondary">Immatriculation</dt>
+              <dd>{booking.vehicle.registrationNumber}</dd>
+            </div>
+          )}
+          {booking.contactPhone && (
+            <div>
+              <dt className="text-secondary">Téléphone de {booking.publisher.displayName}</dt>
+              <dd>
+                <a
+                  href={`tel:${booking.contactPhone}`}
+                  className="font-medium text-brand underline underline-offset-4"
+                >
+                  {formatPhone(booking.contactPhone)}
+                </a>
+              </dd>
+            </div>
+          )}
         </dl>
+        {!booking.contactPhone && ['PENDING', 'ACCEPTED'].includes(booking.status) && (
+          <p className="text-caption text-secondary">
+            L’immatriculation et le téléphone du loueur vous sont donnés une fois la réservation
+            payée.
+          </p>
+        )}
         {booking.message && (
           <blockquote className="rounded-md bg-subtle px-4 py-3 text-small">
             « {booking.message} »

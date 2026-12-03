@@ -20,9 +20,11 @@ const booking = (overrides: Record<string, unknown> = {}) => ({
     year: 2020,
     city: 'Cotonou',
     district: 'Cadjèhoun',
+    registrationNumber: null,
     coverPhoto: null,
   },
   publisher: { kind: 'AGENCY', displayName: 'Cotonou Auto Location', badge: 'Agence vérifiée' },
+  contactPhone: null,
   startsOn: '2026-12-12',
   endsOn: '2026-12-18',
   days: 7,
@@ -99,6 +101,8 @@ describe('Mes réservations', () => {
     expect(await screen.findByText(/Demande envoyée à Cotonou Auto Location/)).toBeVisible();
     expect(screen.getByText('Référence DH-7K3M9QX2')).toBeVisible();
     expect(screen.getByText('« Mariage à Ouidah le 13. »')).toBeVisible();
+    expect(screen.getByText(/téléphone du loueur vous sont donnés une fois/)).toBeVisible();
+    expect(screen.queryByText('Immatriculation')).toBeNull();
     expect(screen.getByRole('link', { name: 'Retirer ma demande' })).toHaveAttribute(
       'href',
       `/compte/reservations/${BOOKING_ID}/annuler`,
@@ -149,6 +153,31 @@ describe('Mes réservations', () => {
       ),
     ).toBeVisible();
     expect(screen.getByText(/257\s500 FCFA vous sont remboursés/)).toBeVisible();
+  });
+
+  it('donne la plaque et le téléphone du loueur une fois la réservation payée', async () => {
+    navigation.params = { id: BOOKING_ID };
+    navigation.search = new URLSearchParams();
+    await renderWithUser(<BookingDetail />, {
+      replies: {
+        'GET /api/v1/bookings/mine/*/refunds': { status: 200, body: [] },
+        'GET /api/v1/bookings/mine/*': {
+          status: 200,
+          body: booking({
+            status: 'CONFIRMED',
+            paidAt: '2026-12-02T10:00:00.000Z',
+            vehicle: { ...booking().vehicle, registrationNumber: 'RB 4821 BJ' },
+            contactPhone: '+2290197550000',
+          }),
+        },
+      },
+    });
+    expect(await screen.findByText('RB 4821 BJ')).toBeVisible();
+    expect(screen.getByRole('link', { name: '+229 01 97 55 00 00' })).toHaveAttribute(
+      'href',
+      'tel:+2290197550000',
+    );
+    expect(screen.getByText('Téléphone de Cotonou Auto Location')).toBeVisible();
   });
 });
 

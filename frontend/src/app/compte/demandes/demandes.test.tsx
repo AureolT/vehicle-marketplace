@@ -55,6 +55,7 @@ const detail = (overrides: Record<string, unknown> = {}) => ({
     lastName: 'Agossou',
     memberSince: '2026-08-01T09:00:00.000Z',
     phoneVerified: true,
+    phone: null,
     identityVerified: true,
     driverLicenseVerified: true,
     completedRentals: 3,
@@ -146,6 +147,9 @@ describe('Demandes reçues', () => {
     const checks = within(screen.getByRole('list', { name: 'Vérifications du locataire' }));
     expect(checks.getByText('Identité vérifiée')).toBeVisible();
     expect(screen.getByText(/3 locations terminées/)).toBeVisible();
+    expect(
+      screen.getByText(/Son numéro vous est donné une fois la réservation payée/),
+    ).toBeVisible();
     expect(screen.getByText('« Mariage à Ouidah le 13. »')).toBeVisible();
     expect(screen.getByText('Le véhicule est libre sur toute la période.')).toBeVisible();
     expect(screen.getByText('Commission Dohoun (10 %)')).toBeVisible();
@@ -224,6 +228,28 @@ describe('Demandes reçues', () => {
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Accepter la demande' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Cette demande a expiré.');
+  });
+
+  it('donne le numéro du locataire une fois la réservation payée', async () => {
+    navigation.params = { id: BOOKING_ID };
+    await renderWithUser(<ReceivedDetail />, {
+      user: owner,
+      replies: {
+        'GET /api/v1/bookings/received/*': {
+          status: 200,
+          body: detail({
+            status: 'CONFIRMED',
+            available: null,
+            renter: { ...detail().renter, phone: '+2290197550000' },
+          }),
+        },
+      },
+    });
+    expect(await screen.findByRole('link', { name: '+229 01 97 55 00 00' })).toHaveAttribute(
+      'href',
+      'tel:+2290197550000',
+    );
+    expect(screen.queryByText(/Son numéro vous est donné/)).toBeNull();
   });
 
   it('affecte un chauffeur à une location avec chauffeur d’une agence', async () => {

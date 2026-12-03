@@ -39,7 +39,7 @@ Exemple : Awa, gérante de « Cotonou Auto Location », traite la demande de Rod
 7. Rodrigue reçoit une notification et un e-mail « Demande acceptée » avec l'heure limite de paiement. Les locataires refusés à l'étape 6 sont prévenus aussi.
 8. Le calendrier du véhicule montre la période comme réservée, et la recherche publique ne propose plus le véhicule sur ces dates.
 
-Le paiement lui-même arrive en phase 6 : jusque-là, la réservation reste Acceptée jusqu'au paiement ou à l'expiration ([CU-RES-03](CU-RES-03-annulation-expiration.md)).
+La réservation reste Acceptée jusqu'au paiement ([CU-PAI-01](CU-PAI-01-paiement-reservation.md)), qui la confirme, ou jusqu'à l'expiration ([CU-RES-03](CU-RES-03-annulation-expiration.md)).
 
 ## Variante : refus
 
@@ -76,7 +76,7 @@ La demande est visible par tous ceux qui peuvent répondre ; la première répon
 
 - Une demande en attente **ne bloque pas** les dates ; une réservation Acceptée, Confirmée ou En cours les bloque. La garantie est en base (contrainte d'exclusion sur les intervalles de dates, comme les indisponibilités).
 - Le montant net affiché est calculé par le serveur : prix de la location − commission (10 % au lancement), à partir du prix figé à la demande.
-- Le numéro de téléphone du locataire n'est montré au propriétaire qu'après la confirmation (paiement, phase 6).
+- Le numéro de téléphone du locataire n'est montré au propriétaire qu'une fois la réservation payée ([CU-PAI-01](CU-PAI-01-paiement-reservation.md)).
 - Les droits sont vérifiés par le serveur sur chaque route ; un chauffeur ne voit jamais les demandes.
 
 **Journal d'audit** : acceptation, refus (avec le motif), refus automatique des demandes qui chevauchent.

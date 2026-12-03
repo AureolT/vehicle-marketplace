@@ -24,6 +24,7 @@ import {
 import { dayLabel } from '@/lib/calendar';
 import { cx } from '@/lib/cx';
 import { formatDate } from '@/lib/labels';
+import { formatPhone } from '@/lib/phone';
 import { formatFcfa } from '@/lib/vehicles';
 import { DriverCard } from './driver-card';
 
@@ -71,6 +72,18 @@ function RenterCard({ booking }: { booking: ReceivedBooking }) {
             ? 'aucune location terminée'
             : `${renter.completedRentals} location${renter.completedRentals > 1 ? 's' : ''} terminée${renter.completedRentals > 1 ? 's' : ''}`}
         </span>
+        {renter.phone ? (
+          <a
+            href={`tel:${renter.phone}`}
+            className="w-fit text-small font-medium text-brand underline underline-offset-4"
+          >
+            {formatPhone(renter.phone)}
+          </a>
+        ) : (
+          <span className="text-caption text-secondary">
+            Son numéro vous est donné une fois la réservation payée.
+          </span>
+        )}
       </div>
       {booking.message && (
         <blockquote className="rounded-md bg-subtle px-4 py-3 text-small">

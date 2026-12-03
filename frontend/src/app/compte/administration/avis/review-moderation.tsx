@@ -13,6 +13,7 @@ import { toFormErrors } from '@/lib/api/errors';
 import { dayLabel } from '@/lib/calendar';
 import { cx } from '@/lib/cx';
 import { formatDateTime } from '@/lib/labels';
+import { Pager } from '../pager';
 
 type State = 'reported' | 'hidden';
 type Action = 'KEEP' | 'MASK_PASSAGE' | 'HIDE';
@@ -281,7 +282,6 @@ export function ReviewModeration() {
     };
   }, [state, page, version]);
 
-  const pages = data ? Math.max(Math.ceil(data.total / data.pageSize), 1) : 1;
   // Après une décision, la page est rechargée : l'avis traité sort de la file.
   const reload = () => {
     if (data && data.data.length === 1 && page > 1) setPage(page - 1);
@@ -331,29 +331,7 @@ export function ReviewModeration() {
       {data?.data.map((review) => (
         <ReviewCard key={review.id} review={review} state={state} onDone={reload} />
       ))}
-      {pages > 1 && (
-        <div className="flex items-center justify-between gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage(page - 1)}
-          >
-            Page précédente
-          </Button>
-          <span className="text-small text-secondary">
-            Page {page} sur {pages}
-          </span>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={page >= pages}
-            onClick={() => setPage(page + 1)}
-          >
-            Page suivante
-          </Button>
-        </div>
-      )}
+      {data && <Pager page={page} total={data.total} pageSize={data.pageSize} onPage={setPage} />}
     </div>
   );
 }

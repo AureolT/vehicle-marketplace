@@ -13,6 +13,8 @@ import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
 import {
   ADMIN_HOME,
+  adminAccountPath,
+  auditPath,
   type DisputeDossier,
   inspectionStatusLabels,
   labelOf,
@@ -267,7 +269,13 @@ export function DisputeDossierView() {
             [
               'Locataire',
               <>
-                {booking.renter.name} · {booking.renter.email}
+                <Link
+                  href={adminAccountPath(booking.renter.id)}
+                  className="text-brand underline underline-offset-4"
+                >
+                  {booking.renter.name}
+                </Link>{' '}
+                · {booking.renter.email}
                 {booking.renter.phone && ` · ${formatPhone(booking.renter.phone)}`}
               </>,
             ],
@@ -315,7 +323,13 @@ export function DisputeDossierView() {
       <Money dossier={dossier} />
 
       <Card title="Historique de la réservation">
-        <ol className="flex flex-col gap-1">
+        <Link
+          href={auditPath({ reference: dispute.reference })}
+          className="w-fit text-small font-medium text-brand underline underline-offset-4"
+        >
+          Litige au journal d’audit
+        </Link>
+        <ol className="flex flex-col gap-1" aria-label="Historique">
           {dossier.history.map((event, index) => (
             <li key={`${event.createdAt}-${index}`} className="text-small">
               <span className="text-secondary">{formatDateTime(event.createdAt)}</span> ·{' '}

@@ -19,7 +19,7 @@ const parseBody = (text: string) => {
 };
 
 export function mockApi(replies: Record<string, Reply | Reply[]>) {
-  const calls: { method: string; path: string; body: unknown }[] = [];
+  const calls: { method: string; path: string; query: string; body: unknown }[] = [];
   const queues = Object.fromEntries(
     Object.entries(replies).map(([key, value]) => [
       key,
@@ -28,9 +28,15 @@ export function mockApi(replies: Record<string, Reply | Reply[]>) {
   );
 
   const fetchMock = vi.fn(async (request: Request) => {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
     const key = `${request.method} ${path}`;
-    calls.push({ method: request.method, path, body: parseBody(await request.text()) });
+    calls.push({
+      method: request.method,
+      path,
+      query: url.search,
+      body: parseBody(await request.text()),
+    });
     const queue =
       queues[key] ?? Object.entries(queues).find(([pattern]) => matches(pattern, key))?.[1];
     const reply = queue && (queue.length > 1 ? queue.shift() : queue[0]);

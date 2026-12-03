@@ -11,6 +11,11 @@ const LINKS = [
   { href: `${ADMIN_HOME}/litiges`, label: 'Litiges' },
   { href: `${ADMIN_HOME}/avis`, label: 'Avis' },
   { href: `${ADMIN_HOME}/argent`, label: 'Argent' },
+  { href: `${ADMIN_HOME}/comptes`, label: 'Comptes' },
+  { href: `${ADMIN_HOME}/annonces`, label: 'Annonces' },
+  { href: `${ADMIN_HOME}/villes`, label: 'Villes' },
+  { href: `${ADMIN_HOME}/reglages`, label: 'Réglages' },
+  { href: `${ADMIN_HOME}/journal`, label: 'Journal' },
 ];
 
 // Rubriques de l'administration, sous la navigation du compte.

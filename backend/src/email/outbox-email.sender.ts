@@ -6,7 +6,7 @@ export class OutboxEmailSender extends EmailSender {
     super();
   }
 
-  async send({ to, subject, text }: EmailMessage): Promise<void> {
-    await writeOutboxMessage(this.directory, { channel: 'email', to, subject, text });
+  async send(message: EmailMessage): Promise<void> {
+    await writeOutboxMessage(this.directory, { channel: 'email', ...message });
   }
 }

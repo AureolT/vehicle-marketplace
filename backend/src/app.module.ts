@@ -20,6 +20,7 @@ import { PaymentsModule } from './payments/payments.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { ProfilesModule } from './profiles/profiles.module.js';
+import { RemindersModule } from './reminders/reminders.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -49,6 +50,7 @@ import { UsersModule } from './users/users.module.js';
     InspectionsModule,
     ReviewsModule,
     ProfilesModule,
+    RemindersModule,
     VerificationModule,
     HealthModule,
   ],

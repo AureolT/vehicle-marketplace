@@ -218,4 +218,24 @@ describe('Mes avis', () => {
     expect(screen.queryByRole('button', { name: 'Signaler' })).toBeNull();
     expect(api.calls.some((call) => call.path === '/api/v1/reviews/mine')).toBe(true);
   });
+
+  it('dit à l’auteur que son avis est masqué par la modération', async () => {
+    navigation.search = new URLSearchParams('onglet=ecrits');
+    await renderWithUser(<MyReviews />, {
+      replies: {
+        'GET /api/v1/reviews/mine': {
+          status: 200,
+          body: {
+            data: [accountReview({ subject: 'Koffi M.', hidden: true })],
+            page: 1,
+            pageSize: 10,
+            total: 1,
+          },
+        },
+      },
+    });
+    expect(await screen.findByText('Masqué par la modération')).toBeVisible();
+    expect(screen.getByText(/Vous seul le voyez encore/)).toBeVisible();
+    expect(screen.getByText(/sur Koffi M\./)).not.toHaveTextContent('en attente');
+  });
 });

@@ -59,6 +59,7 @@ function queuesOf({ queues }: AdminDashboard): Queue[] {
       label: 'Avis signalés',
       count: queues.reviews.count,
       detail: oldest(queues.reviews.oldestAt, 'signalement attend depuis'),
+      href: `${ADMIN_HOME}/avis`,
     },
     {
       label: 'Virements à corriger',
@@ -67,12 +68,14 @@ function queuesOf({ queues }: AdminDashboard): Queue[] {
         queues.transfers.waitingBalance > 0
           ? `${queues.transfers.waitingBalance} en attente de solde${queues.transfers.waitingSince ? ` depuis ${age(queues.transfers.waitingSince)}` : ''}`
           : oldest(queues.transfers.oldestAt),
+      href: `${ADMIN_HOME}/argent`,
       urgent: queues.transfers.count > 0,
     },
     {
       label: 'Paiements mis de côté',
       count: queues.setAsidePayments.count,
       detail: oldest(queues.setAsidePayments.oldestAt),
+      href: `${ADMIN_HOME}/argent`,
       urgent: queues.setAsidePayments.count > 0,
     },
   ];

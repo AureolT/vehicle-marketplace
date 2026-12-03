@@ -2143,6 +2143,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Avis d’une réservation
+         * @description Le locataire, ou le propriétaire, le titulaire ou un gérant de l’agence (404 pour les autres comptes et pour le chauffeur). Avis de ce côté (publié ou non), avis de l’autre partie une fois publié seulement, et si le compte peut encore écrire (location terminée, moins de 14 jours, pas encore d’avis de ce côté).
+         */
+        get: operations["ReviewsController_state_v1"];
+        put?: never;
+        /**
+         * Laisser un avis
+         * @description Le locataire, ou le propriétaire, le titulaire ou un gérant de l’agence (404 pour les autres comptes et pour le chauffeur). Location terminée après un départ signé (409 `REVIEW_NOT_OPEN`), dans les 14 jours (409 `REVIEW_CLOSED`), un avis par côté (409 `REVIEW_ALREADY_SENT`). Notes de 1 à 5 ; commentaire facultatif sans numéro, adresse e-mail ni lien (400). L’avis reste invisible de l’autre partie : les deux sont publiés ensemble à l’envoi du second, ou seul à la fin des 14 jours. Non modifiable ensuite.
+         */
+        post: operations["ReviewsController_submit_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -4280,6 +4304,62 @@ export interface components {
         InspectionContest: {
             version: number;
             comment: string;
+        };
+        BookingReviews: {
+            /** @description Côté du compte qui consulte */
+            side: components["schemas"]["ReviewSide"];
+            /** @description Qui le compte note : le loueur ou le locataire */
+            subject: string;
+            bookingStatus: string;
+            /** @description Le compte peut écrire son avis maintenant */
+            writable: boolean;
+            /**
+             * Format: date-time
+             * @description Fin du délai pour écrire, une fois la location terminée
+             */
+            writeBy: string | null;
+            /** @description Avis de ce côté, publié ou non */
+            mine: components["schemas"]["Review"] | null;
+            /** @description Avis de l’autre partie, seulement une fois publié */
+            theirs: components["schemas"]["Review"] | null;
+        };
+        /**
+         * @description Côté de l’auteur : le locataire, ou le loueur (propriétaire ou agence)
+         * @enum {string}
+         */
+        ReviewSide: "RENTER" | "OWNER";
+        Review: {
+            /** Format: uuid */
+            id: string;
+            side: components["schemas"]["ReviewSide"];
+            /** @description Prénom et initiale, ou nom de l’agence */
+            author: string;
+            /**
+             * @description Mois de la location (AAAA-MM)
+             * @example 2026-12
+             */
+            period: string;
+            rating: number;
+            vehicleRating: number;
+            punctualityRating: number;
+            communicationRating: number;
+            comment: string | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        NewReview: {
+            /** @description Note générale, de 1 à 5 */
+            rating: number;
+            /** @description Locataire : état du véhicule ; loueur : soin du véhicule par le locataire */
+            vehicleRating: number;
+            /** @description Locataire : ponctualité de la remise ; loueur : ponctualité à la remise et au retour */
+            punctualityRating: number;
+            /** @description Communication */
+            communicationRating: number;
+            /** @description Facultatif ; sans numéro de téléphone, adresse e-mail ni lien */
+            comment?: string | null;
         };
         /**
          * @example {
@@ -10979,6 +11059,119 @@ export interface operations {
             };
             /** @description Accès refusé */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReviewsController_state_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Avis de la réservation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingReviews"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReviewsController_submit_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewReview"];
+            };
+        };
+        responses: {
+            /** @description Avis de la réservation */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingReviews"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

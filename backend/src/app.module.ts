@@ -19,6 +19,7 @@ import { InspectionsModule } from './inspections/inspections.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { ReviewsModule } from './reviews/reviews.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -45,6 +46,7 @@ import { UsersModule } from './users/users.module.js';
     PaymentsModule,
     ContractsModule,
     InspectionsModule,
+    ReviewsModule,
     VerificationModule,
     HealthModule,
   ],

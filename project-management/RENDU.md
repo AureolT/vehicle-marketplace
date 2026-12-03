@@ -1,17 +1,18 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-12-03 (tâche 8.8 — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-12-03 (tâche 9.8 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
 
-> **Où en est-on ?** Les **phases 0 à 8 sont terminées** sur `develop` : comptes et agences, vérification
+> **Où en est-on ?** Les **phases 0 à 9 sont terminées** sur `develop` : comptes et agences, vérification
 > d'identité, annonces, calendrier et recherche, réservations, paiements avec FeexPay (Mobile Money et carte,
 > remboursements, versements), contrats et états des lieux de départ et de retour avec la caution, avis croisés
-> publiés à l'aveugle, profils publics, rappels et e-mails mis en forme avec le choix des e-mails.
+> publiés à l'aveugle, profils publics, rappels et e-mails mis en forme avec le choix des e-mails, litiges
+> tranchés par l'opératrice et espace d'administration.
 > Seule la phase 0 est publiée sur `main`, en version
-> [v0.0.1](https://github.com/AureolT/vehicle-marketplace/releases/tag/v0.0.1) ; les versions v0.1.0 à v0.8.0
-> attendent l'accord pour `main`. Prochaine étape : l'administration et les litiges (phase 9).
+> [v0.0.1](https://github.com/AureolT/vehicle-marketplace/releases/tag/v0.0.1) ; les versions v0.1.0 à v0.9.0
+> attendent l'accord pour `main`. Prochaine étape : la pré-production (phase 10).
 
 ## Infrastructure — tâche 0.3
 
@@ -356,6 +357,32 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
 - **8.8 — Tests, parcours et clôture** ✅ : parcours rejoué dans le navigateur (avis des deux côtés, publication,
   profil public, signalement, désinscription). Critères cochés, revue de sécurité des avis et notifications.
 - **Phase 8 terminée sur `develop`.** À venir : version v0.8.0, en attente de l’accord pour `main`.
+
+### Phase 9 — Administration et litiges
+
+- **9.0 — Cas d’utilisation** ✅ : ouvrir et suivre un litige, trancher, tableau de bord, avis signalés,
+  versements et paiements, comptes, annonces, villes et journal, avec les décisions
+  ([`ADMINISTRATION.md`](../documentation/ADMINISTRATION.md)).
+- **9.1 — Modèle de données** ✅ : litiges, messages et pièces, décisions, paiements mis de côté, motifs de
+  suspension et mouvements d’un remboursement décidé.
+- **9.2 — Litiges (API)** ✅ : ouverture pendant la location et 7 jours après (locataire absent pour le loueur,
+  retenue contestée automatique), un litige à la fois, argent concerné bloqué, passage en analyse sans réponse
+  sous 48 h, retrait, décision qui partage la caution et peut rembourser une part du prix.
+- **9.3 — Administration (API)** ✅ : tableau de bord, avis signalés, virements à relancer, paiements au montant
+  inattendu mis de côté puis remboursés, comptes et annonces suspendus avec un motif, villes, réglages en lecture
+  seule et journal d’audit filtré.
+- **9.4 — Écrans des litiges pour les parties** ✅ : signaler un problème depuis la réservation, suivre, échanger
+  avec des photos ou des PDF, lire la décision.
+- **9.5 — Tableau de bord et litiges de l’opératrice** ✅ : files à traiter et chiffres du mois, dossier complet,
+  calcul des montants puis décision.
+- **9.6 — Avis signalés et argent** ✅ : conserver, masquer un passage ou l’avis, rétablir ; relances,
+  remboursements des paiements mis de côté, soldes négatifs.
+- **9.7 — Comptes, annonces, villes, réglages et journal** ✅ : recherche et fiche d’un compte, suspensions,
+  villes ordonnées, réglages et journal en lecture seule.
+- **9.8 — Tests, parcours et clôture** ✅ : parcours rejoué dans le navigateur (litige ouvert, réponse, décision,
+  journal, compte, suspension d’une annonce, avis masqué). Critères cochés, revue de sécurité de l’administration
+  et des litiges.
+- **Phase 9 terminée sur `develop`.** À venir : version v0.9.0, en attente de l’accord pour `main`.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

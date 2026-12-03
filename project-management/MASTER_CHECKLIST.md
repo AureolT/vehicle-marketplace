@@ -577,6 +577,15 @@ depuis l'espace ; réglages en lecture seule ; journal d'audit consultable, jama
 | 9.7 | feature/frontend-admin-catalog | feat(frontend): admin accounts, listings, cities, settings and audit screens (9.7) |
 | 9.8 | feature/phase-9-closure | test(e2e): disputes and administration journey in the browser |
 | 9.8 | feature/phase-9-closure | docs: review documentation at the end of phase 9 |
+| 9.0 | develop | Merge pull request #91 (feature/admin-use-cases → develop) |
+| 9.1 | develop | Merge pull request #92 (feature/disputes-model → develop) |
+| 9.2 | develop | Merge pull request #93 (feature/backend-disputes → develop) |
+| 9.3 | develop | Merge pull request #94 (feature/backend-admin → develop) |
+| 9.4 | develop | Merge pull request #95 (feature/frontend-disputes → develop) |
+| 9.5 | develop | Merge pull request #96 (feature/frontend-admin-disputes → develop) |
+| 9.6 | develop | Merge pull request #97 (feature/frontend-admin-money → develop) |
+| 9.7 | develop | Merge pull request #98 (feature/frontend-admin-catalog → develop) |
+| 9.8 | develop | Merge pull request #99 (feature/phase-9-closure → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

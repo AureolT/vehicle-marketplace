@@ -62,7 +62,9 @@ Exemple : Fifamè cherche une voiture à Cotonou ; plus tard, Koffi reçoit une 
 
 ## Critères d'acceptation
 
-- [ ] La fiche d'une annonce et les résultats de recherche montrent la note moyenne du véhicule à partir de 3 avis publiés, « Nouveau » avant.
-- [ ] Le profil public d'un propriétaire ou d'une agence vérifiée montre ses badges, ses locations terminées, sa note, ses annonces publiées et ses avis, sans nom complet, téléphone, e-mail ni plaque ; 404 pour un autre compte.
-- [ ] Un loueur voit la note et les avis d'un locataire qui lui a envoyé une demande ; les autres comptes reçoivent 404.
-- [ ] Un avis non publié ou masqué n'apparaît nulle part et ne compte dans aucune moyenne.
+Vérifiés à la clôture de la phase 8 (tâche 8.8). API : `backend/test/review-pages.e2e-spec.ts` et `backend/test/listings.e2e-spec.ts` ; écrans : `frontend/src/components/reviews/review-pages.test.tsx` ; parcours : `e2e/tests/reviews.spec.ts`.
+
+- [x] La fiche d'une annonce et les résultats de recherche montrent la note moyenne du véhicule à partir de 3 avis publiés, « Nouveau » avant.
+- [x] Le profil public d'un propriétaire ou d'une agence vérifiée montre ses badges, ses locations terminées, sa note, ses annonces publiées et ses avis, sans nom complet, téléphone, e-mail ni plaque ; 404 pour un autre compte.
+- [x] Un loueur voit la note et les avis d'un locataire qui lui a envoyé une demande ; les autres comptes reçoivent 404.
+- [x] Un avis non publié ou masqué n'apparaît nulle part et ne compte dans aucune moyenne.

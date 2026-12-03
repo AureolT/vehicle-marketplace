@@ -101,6 +101,22 @@ locataire n'est visible que de ce locataire et des loueurs qui ont reçu une dem
 signalement d'un même compte ; 429 au-delà de 20 signalements par heure. L'avis reste visible ; journal
 d'audit `review.reported` (motif).
 
+## Écrans (tâches 8.5 à 8.7)
+
+| Écran | Adresse | Contenu |
+| --- | --- | --- |
+| Laisser un avis | `/compte/reservations/<id>/avis` (locataire), `/compte/demandes/<id>/avis` (loueur) | Quatre notes en étoiles (générale et trois critères propres au côté), commentaire facultatif de 1 000 caractères, date limite ; le refus d'un commentaire avec des coordonnées s'affiche sous le champ. Un avis envoyé n'est plus modifiable |
+| Carte « Avis » de la réservation | `/compte/reservations/<id>`, `/compte/demandes/<id>` | Après la location : « Laisser un avis » et la date limite, puis « publié en même temps que celui de … », puis les deux avis publiés avec le détail des notes |
+| Fiche de l'annonce | `/vehicules/<id>#avis` | Note du véhicule (« Nouveau » sous 3 avis), moyennes par critère, avis 10 par 10, lien vers le profil du loueur. Les résultats de recherche montrent la même note |
+| Profil public | `/proprietaires/<id>`, `/agences/<id>` | Prénom et initiale (ou nom de l'agence), badges, ancienneté, ville, locations terminées, note, annonces publiées et avis ; aucune coordonnée |
+| Avis sur le locataire | `/compte/demandes/<id>` | La carte du locataire montre sa note et les avis de ses loueurs précédents |
+| Mes avis | `/compte/avis` (onglets « Reçus » et « Écrits », `?onglet=ecrits`) | Avis reçus avec un lien vers la réservation et « Signaler » ; avis écrits, publiés ou en attente de publication |
+| Signaler | Sous chaque avis publié | Motif obligatoire et précision facultative ; un visiteur est envoyé à la connexion, puis « Vous avez signalé cet avis. » |
+| Choix des e-mails | `/compte/notifications/e-mails` | Cases « Rappels » et « Avis » ; les familles toujours envoyées sont listées sans case |
+| Désinscription | `/desinscription?jeton=…` | Coupe la famille de l'e-mail à l'ouverture, sans connexion, avec « Les recevoir de nouveau » |
+
+Parcours rejoué dans le navigateur : `e2e/tests/reviews.spec.ts`.
+
 ## Réglages
 
 | Variable | Défaut | Rôle |

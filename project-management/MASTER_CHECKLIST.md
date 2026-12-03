@@ -224,15 +224,15 @@ moyenne dès 3 avis ; coordonnées et liens refusés dans un commentaire ; signa
 en phase 9 ; rappels de réponse, de paiement, de départ et de retour dans l'application et par e-mail,
 jamais par SMS ; e-mails mis en forme ; familles « rappels » et « avis » désactivables, les autres non.
 
-- [ ] 8.0 Cas d'utilisation CU-AVI-01 (laisser un avis), CU-AVI-02 (consulter), CU-AVI-03 (signaler), CU-NOT-01 (rappels et choix des e-mails), réglages
-- [ ] 8.1 Modèle de données : avis, signalements, choix des e-mails
-- [ ] 8.2 Avis côté API : écriture, publication à l'aveugle, invitations et rappels, notes moyennes
-- [ ] 8.3 Profils publics et signalement côté API : profil du propriétaire et de l'agence, avis d'une annonce, avis sur un locataire
-- [ ] 8.4 Notifications côté API : rappels de la réservation, e-mails mis en forme, choix des e-mails et désinscription
-- [ ] 8.5 Écrans pour laisser un avis (locataire et loueur)
-- [ ] 8.6 Écrans des avis : fiche de l'annonce, profil public, avis sur le locataire, signalement
-- [ ] 8.7 Écrans des notifications : choix des e-mails, désinscription en un clic
-- [ ] 8.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.8.0)
+- [x] 8.0 Cas d'utilisation CU-AVI-01 (laisser un avis), CU-AVI-02 (consulter), CU-AVI-03 (signaler), CU-NOT-01 (rappels et choix des e-mails), réglages
+- [x] 8.1 Modèle de données : avis, signalements, choix des e-mails
+- [x] 8.2 Avis côté API : écriture, publication à l'aveugle, invitations et rappels, notes moyennes
+- [x] 8.3 Profils publics et signalement côté API : profil du propriétaire et de l'agence, avis d'une annonce, avis sur un locataire
+- [x] 8.4 Notifications côté API : rappels de la réservation, e-mails mis en forme, choix des e-mails et désinscription
+- [x] 8.5 Écrans pour laisser un avis (locataire et loueur)
+- [x] 8.6 Écrans des avis : fiche de l'annonce, profil public, avis sur le locataire, signalement
+- [x] 8.7 Écrans des notifications : choix des e-mails, désinscription en un clic
+- [x] 8.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.8.0)
 
 ## Journal des commits
 | Tâche | Branche | Message |
@@ -523,6 +523,16 @@ jamais par SMS ; e-mails mis en forme ; familles « rappels » et « avis » dé
 | 7.8 | feature/inspections-closure | test(e2e): contract and inspections journey in the browser |
 | 7.8 | feature/inspections-closure | docs: review documentation at the end of phase 7 |
 | 7.8 | develop | Merge pull request #81 (feature/inspections-closure → develop) |
+| 8.0 | feature/reviews-use-cases | docs: review and notification use cases for phase 8 |
+| 8.1 | feature/reviews-model | feat(backend): review, report and email choice data model |
+| 8.2 | feature/backend-reviews | feat(backend): cross reviews with blind publication |
+| 8.3 | feature/backend-review-profiles | feat(backend): public profiles, published reviews and reports |
+| 8.4 | feature/backend-notification-reminders | feat(backend): booking reminders, HTML emails and email choices |
+| 8.5 | feature/review-screens | feat(frontend): leave a review after a rental |
+| 8.6 | feature/review-pages | feat(frontend): reviews on listings and public profiles, with reports |
+| 8.7 | feature/email-choices-screens | feat(frontend): email choices and one-click unsubscribe |
+| 8.8 | feature/phase-8-closure | test(e2e): reviews and email choices journey in the browser |
+| 8.8 | feature/phase-8-closure | docs: review documentation at the end of phase 8 |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

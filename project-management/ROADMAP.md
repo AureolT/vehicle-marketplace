@@ -13,7 +13,7 @@ Une phase n'est terminée que lorsque tous ses critères de validation sont remp
 | 5 | Réservations | Demande, validation du propriétaire, annulation, expiration | 🟢 Terminée sur develop (v0.5.0 à publier) |
 | 6 | Paiements | Mobile Money et carte, caution, commissions, versements aux propriétaires | 🟢 Terminée sur develop (v0.6.0 à publier) |
 | 7 | Contrats & états des lieux | Contrat numérique, état des lieux photo avant/après | 🟢 Terminée sur develop (v0.7.0 à publier) |
-| 8 | Avis & notifications | Avis croisés, notifications email / SMS / in-app | 🟡 En cours |
+| 8 | Avis & notifications | Avis croisés, notifications email / SMS / in-app | 🟢 Terminée sur develop (v0.8.0 à publier) |
 | 9 | Administration & litiges | Tableau de bord admin, modération, gestion des incidents et litiges | ⚪ À venir |
 | 10 | Pré-production | Audit sécurité, performances, déploiement, version bêta | ⚪ À venir |
 

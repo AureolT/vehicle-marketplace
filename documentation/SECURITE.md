@@ -21,6 +21,7 @@ la mise en ligne. Les règles détaillées sont dans [`AUTHENTIFICATION.md`](AUT
 | Réservations (phase 5) | ✅ | — |
 | Paiements et versements (phase 6) | ✅ | Plaque et numéros donnés seulement après le paiement |
 | Contrats et états des lieux (phase 7) | ✅ | — |
+| Avis et notifications (phase 8) | ✅ | Commentaires et profils publics sans coordonnées |
 | Dépendances | ✅ | `pnpm audit --prod` : aucune faille connue (revue du 2 décembre 2026) |
 | Avant la mise en ligne | 🔜 | Voir la dernière section |
 
@@ -189,6 +190,34 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
   clôture automatique passent sous verrou de la réservation, avec des changements d'état conditionnels et une
   clé unique par virement : un seul règlement même quand ils arrivent ensemble (testé).
 - Seuls les codes de signature passent par SMS ; le reste prévient dans l'application et par e-mail.
+
+## Avis et notifications (phase 8)
+
+- **Écriture** : seules les parties d'une réservation terminée après un départ signé écrivent un avis, une
+  fois par côté, dans les 14 jours (404 ou 409 sinon) ; un avis n'est plus modifiable. Un commentaire avec un
+  numéro, une adresse e-mail ou un lien est refusé (400), pour que les échanges restent sur Dohoun (testé).
+- **Publication à l'aveugle** : un avis non publié n'est visible que de son auteur ; la publication des deux
+  avis, ou d'un avis seul à la fin du délai, passe sous verrou de la réservation et n'a lieu qu'une fois
+  (testé).
+- **Visibilité** : seuls les avis publiés et non masqués sont renvoyés et comptent dans les moyennes. Les avis
+  sur un locataire ne sont visibles que de ce locataire et des loueurs qui ont reçu une demande de sa part
+  (404 pour les autres comptes) (testé).
+- **Profils publics** : prénom et initiale, badges, ancienneté, ville, locations terminées, note et annonces
+  publiées ; jamais de nom complet, de téléphone, d'e-mail ni de plaque (testé). Un compte suspendu, un compte
+  qui n'est pas propriétaire et une agence non vérifiée renvoient 404.
+- **Signalements** : réservés aux comptes connectés, sur un avis visible pour eux ; un seul par compte et par
+  avis, pas sur son propre avis ni celui de son agence (409) ; 20 par heure et par compte au plus (429) ;
+  inscrits au journal d'audit avec leur motif (testé). L'avis reste visible jusqu'à la décision de
+  l'opératrice (phase 9).
+- **Désinscription en un clic** : le lien porte un jeton `compte.famille.signature`, signé par HMAC-SHA256
+  avec une clé dérivée de `OTP_SECRET` (et propre à cet usage) ; un jeton modifié, ou pour une famille
+  obligatoire, est refusé (400). Le lien ne coupe que la famille de l'e-mail, sans connexion ni autre accès au
+  compte ; le changement est journalisé avec sa source (testé).
+- **Familles obligatoires** : compte et sécurité, réservations, paiements et états des lieux ne se coupent
+  pas (400) ; seuls les rappels et les avis le peuvent. Une famille coupée n'arrête que l'e-mail : la
+  notification reste dans l'application.
+- **Rappels** : décidés sous verrou de la réservation et enregistrés une fois par échéance et par
+  destinataire, jamais envoyés si la réservation a changé d'état (testé). Aucun rappel ni avis ne part par SMS.
 
 ## Secrets et configuration
 

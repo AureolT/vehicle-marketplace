@@ -62,7 +62,9 @@ Exemple : un avis sur Koffi cite son numéro de téléphone (écrit avec des esp
 
 ## Critères d'acceptation
 
-- [ ] Un compte connecté signale un avis publié visible pour lui, une fois (409 ensuite) ; l'auteur ne signale pas son propre avis.
-- [ ] Un motif de la liste est obligatoire (400 sinon) ; plus de 20 signalements par heure sont refusés (429).
-- [ ] L'avis reste visible après un signalement, et le compte voit qu'il l'a signalé.
-- [ ] Les signalements sont enregistrés avec leur motif pour l'opératrice et inscrits au journal d'audit.
+Vérifiés à la clôture de la phase 8 (tâche 8.8). API : `backend/test/review-pages.e2e-spec.ts` ; écrans : `frontend/src/components/reviews/review-pages.test.tsx` ; parcours : `e2e/tests/reviews.spec.ts`.
+
+- [x] Un compte connecté signale un avis publié visible pour lui, une fois (409 ensuite) ; l'auteur ne signale pas son propre avis.
+- [x] Un motif de la liste est obligatoire (400 sinon) ; plus de 20 signalements par heure sont refusés (429).
+- [x] L'avis reste visible après un signalement, et le compte voit qu'il l'a signalé.
+- [x] Les signalements sont enregistrés avec leur motif pour l'opératrice et inscrits au journal d'audit.

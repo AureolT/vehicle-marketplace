@@ -24,6 +24,7 @@ import {
   PAYMENT_PROVIDER_UNAVAILABLE,
 } from '../common/http/error-codes.js';
 import type { Env } from '../config/env.schema.js';
+import { ContractsService } from '../contracts/contracts.service.js';
 import { type Payment, Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -93,6 +94,7 @@ export class PaymentsService implements OnModuleInit {
     private readonly transfers: TransfersService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly contracts: ContractsService,
     @Inject(REDIS) private readonly redis: Redis,
     config: ConfigService<Env, true>,
   ) {
@@ -486,7 +488,7 @@ export class PaymentsService implements OnModuleInit {
               userId: booking.renterId,
               type: 'BOOKING_PAID',
               title: 'Réservation confirmée',
-              body: `Votre paiement de ${formatFcfa(payment.amount)} est bien reçu : la réservation de la ${vehicle} ${dates} est confirmée. La caution (${formatFcfa(booking.depositAmount)}) vous sera rendue après l’état des lieux de retour.`,
+              body: `Votre paiement de ${formatFcfa(payment.amount)} est bien reçu : la réservation de la ${vehicle} ${dates} est confirmée. La caution (${formatFcfa(booking.depositAmount)}) vous sera rendue après l’état des lieux de retour. Le contrat de location est sur la réservation.`,
               link: `/compte/reservations/${booking.id}`,
             },
             tx,
@@ -497,7 +499,7 @@ export class PaymentsService implements OnModuleInit {
                 userId,
                 type: 'BOOKING_PAID',
                 title: 'Réservation payée',
-                body: `${shortName(booking.renter)} a payé la réservation de votre ${vehicle} ${dates}. Vous recevrez ${formatFcfa(payout.amount)} au départ, commission déduite.`,
+                body: `${shortName(booking.renter)} a payé la réservation de votre ${vehicle} ${dates}. Vous recevrez ${formatFcfa(payout.amount)} au départ, commission déduite. Le contrat de location est sur la réservation.`,
                 link: `/compte/demandes/${booking.id}`,
               },
               tx,
@@ -543,6 +545,8 @@ export class PaymentsService implements OnModuleInit {
     });
     if (!outcome) return;
 
+    // Contrat figé juste après la confirmation (CU-CON-01).
+    if (outcome.confirmed) await this.contracts.freeze(payment.bookingId);
     await Promise.all(outcome.notificationIds.map((id) => this.notifications.scheduleEmail(id)));
     await this.transfers.schedule(outcome.transferIds);
     await this.audit.record({

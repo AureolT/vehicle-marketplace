@@ -67,6 +67,20 @@ Le contrat se consulte dans l'application (locataire, loueur, gérants et chauff
 pour le chauffeur) et se télécharge en PDF, produit à partir du contrat figé. L'e-mail de confirmation
 contient le lien vers le contrat.
 
+## API du contrat (tâche 7.2)
+
+| Méthode | Route | Rôle |
+| --- | --- | --- |
+| `GET` | `/api/v1/bookings/{id}/contract` | Projet (`DRAFT`) avant le paiement, contrat figé (`ACCEPTED`) ensuite ; 409 `CONTRACT_UNAVAILABLE` sans paiement |
+| `GET` | `/api/v1/bookings/{id}/contract/pdf` | Le même en PDF (`attachment`, `Cache-Control: private, no-store`), téléchargement inscrit au journal |
+
+Réservées aux parties (404 sinon) ; le chauffeur affecté voit le contrat figé sans prix ni clauses d'argent.
+Le contrat est produit juste après la confirmation (`ContractsService.freeze`), hors de la transaction du
+paiement pour ne jamais la bloquer ; à défaut, à la première consultation, avec les mêmes dates
+(acceptation du loueur = réponse à la demande, du locataire = paiement), donc la même empreinte. Une
+empreinte qui ne correspond plus au contenu enregistré donne une erreur 500 et une alerte dans les journaux.
+Le PDF est produit par `pdfkit` avec les polices standard.
+
 ## États des lieux
 
 **Photos obligatoires** (8) : avant, arrière, côté gauche, côté droit, tableau de bord (compteur et

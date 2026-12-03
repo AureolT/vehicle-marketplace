@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AgenciesModule } from '../agencies/agencies.module.js';
+import { ContractsModule } from '../contracts/contracts.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { OtpModule } from '../otp/otp.module.js';
 import type { Redis } from 'ioredis';
@@ -22,7 +23,7 @@ import { RefundsService } from './refunds.service.js';
 import { TransfersService } from './transfers.service.js';
 
 @Module({
-  imports: [AgenciesModule, NotificationsModule, OtpModule],
+  imports: [AgenciesModule, ContractsModule, NotificationsModule, OtpModule],
   controllers: [
     PaymentsController,
     RefundsController,

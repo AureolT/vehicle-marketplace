@@ -34,7 +34,7 @@ Exemple : Rodrigue demande le Toyota RAV4 de « Cotonou Auto Location » du 12 a
 1. Awa, gérante, ouvre la demande. Sous le bouton « Accepter la demande », un lien « Voir le projet de contrat » montre le contrat tel qu'il sera, et le texte « En acceptant, vous acceptez le contrat de location au nom de l'agence ».
 2. Awa accepte. L'API enregistre qui a accepté et quand (déjà fait depuis la phase 5).
 3. Rodrigue ouvre la page de paiement. Le même lien et le texte « En payant, vous acceptez le contrat de location » sont affichés au-dessus du bouton « Payer ».
-4. Le paiement réussit. Dans la même opération que la confirmation, le système produit le contrat : version du modèle, parties, véhicule (avec l'immatriculation), période, prix, caution, conditions, politique d'annulation, les deux acceptations datées. Il en calcule l'empreinte SHA-256 et l'enregistre.
+4. Le paiement réussit. Juste après la confirmation, le système produit le contrat : version du modèle, parties, véhicule (avec l'immatriculation), période, prix, caution, conditions, politique d'annulation, les deux acceptations datées. Il en calcule l'empreinte SHA-256 et l'enregistre.
 5. L'e-mail « Réservation confirmée » envoyé aux deux parties contient le lien vers le contrat.
 6. Sur la réservation, Rodrigue et l'agence ouvrent « Contrat de location » : badge « Accepté par les deux parties », version, dates des acceptations, bouton « Télécharger le PDF ».
 7. Le PDF est produit à partir du contrat figé : son contenu ne dépend pas des changements faits ensuite sur l'annonce, le compte ou le modèle.
@@ -70,7 +70,7 @@ Exemple : Rodrigue demande le Toyota RAV4 de « Cotonou Auto Location » du 12 a
 
 ## Critères d'acceptation
 
-- [ ] Le paiement qui confirme une réservation produit, dans la même opération, un contrat avec la version du modèle, les parties, le véhicule, la période, le prix, la caution, les conditions et les deux acceptations datées.
+- [ ] Le paiement qui confirme une réservation produit, juste après la confirmation, un contrat avec la version du modèle, les parties, le véhicule, la période, le prix, la caution, les conditions et les deux acceptations datées.
 - [ ] Le loueur voit le projet de contrat avant d'accepter et le locataire avant de payer ; les deux écrans disent que l'action vaut acceptation.
 - [ ] Le contrat figé ne change pas quand l'annonce, le compte ou le modèle changent ; son empreinte SHA-256 correspond à son contenu.
 - [ ] Le PDF reprend le contrat figé et ne se télécharge que par les parties (404 pour les autres).

@@ -1859,6 +1859,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/{id}/contract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulter le contrat de location
+         * @description Réservé aux parties de la réservation : locataire, propriétaire, titulaire et gérants de l’agence, chauffeur affecté (404 pour toute autre personne). Le chauffeur ne voit aucun montant. Avant le paiement (demande en attente ou acceptée), projet de contrat (`DRAFT`, pas pour le chauffeur) ; à partir du paiement, contrat figé (`ACCEPTED`) avec son empreinte SHA-256, même si la réservation est ensuite annulée. 409 `CONTRACT_UNAVAILABLE` pour une réservation refusée, expirée ou annulée sans paiement.
+         */
+        get: operations["ContractsController_view_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/contract/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Télécharger le contrat en PDF
+         * @description Réservé aux parties de la réservation : locataire, propriétaire, titulaire et gérants de l’agence, chauffeur affecté (404 pour toute autre personne). Le chauffeur ne voit aucun montant. PDF produit à partir du contrat figé (ou du projet avant le paiement). Chaque téléchargement est inscrit au journal d’audit.
+         */
+        get: operations["ContractsController_pdf_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -3751,6 +3791,92 @@ export interface components {
             message: string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        Contract: {
+            /**
+             * @description DRAFT : projet, avant le paiement (rien n’est figé) ; ACCEPTED : figé au paiement, accepté par les deux parties
+             * @enum {string}
+             */
+            status: "DRAFT" | "ACCEPTED";
+            /** Format: uuid */
+            bookingId: string;
+            reference: string;
+            templateVersion: number;
+            /** @description Empreinte SHA-256 du contrat figé ; null pour un projet */
+            sha256: string | null;
+            /** Format: date-time */
+            frozenAt: string | null;
+            /**
+             * Format: date-time
+             * @description Réservation annulée après le paiement
+             */
+            cancelledAt: string | null;
+            owner: {
+                /** @enum {string} */
+                kind: "OWNER";
+                firstName: string;
+                lastName: string;
+                identityVerified: boolean;
+            } | {
+                /** @enum {string} */
+                kind: "AGENCY";
+                name: string;
+                city: string;
+                verified: boolean;
+                representedBy: string | null;
+            };
+            renter: {
+                firstName: string;
+                lastName: string;
+                identityVerified: boolean;
+                driverLicenseVerified: boolean;
+            };
+            vehicle: {
+                make: string;
+                model: string;
+                year: number;
+                color: string;
+                registrationNumber: string;
+                city: string;
+                district: string;
+            };
+            period: {
+                /** Format: date */
+                startsOn: string;
+                /** Format: date */
+                endsOn: string;
+                days: number;
+                withDriver: boolean;
+                dailyMileageLimitKm: number | null;
+                includedKm: number | null;
+            };
+            /** @description null pour le chauffeur, qui ne voit aucun montant */
+            price: {
+                currency: string;
+                dailyPrice: number;
+                baseAmount: number;
+                discountPercent: number;
+                discountAmount: number;
+                driverAmount: number;
+                totalAmount: number;
+                depositAmount: number;
+                commissionRateBps: number;
+                commissionAmount: number;
+            } | null;
+            clauses: {
+                id: string;
+                title: string;
+                text: string;
+            }[];
+            acceptances: {
+                owner: components["schemas"]["ContractAcceptance"];
+                renter: components["schemas"]["ContractAcceptance"];
+            };
+        };
+        ContractAcceptance: {
+            /** Format: date-time */
+            at: string | null;
+            by?: string | null;
         };
         /**
          * @example {
@@ -9401,6 +9527,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ContractsController_view_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contrat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ContractsController_pdf_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contrat en PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": components["schemas"]["ErrorResponse"];
                 };
             };
         };

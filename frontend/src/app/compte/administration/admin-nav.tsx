@@ -9,6 +9,8 @@ const LINKS = [
   { href: ADMIN_HOME, label: 'Tableau de bord', exact: true },
   { href: `${ADMIN_HOME}/verifications`, label: 'Vérifications' },
   { href: `${ADMIN_HOME}/litiges`, label: 'Litiges' },
+  { href: `${ADMIN_HOME}/avis`, label: 'Avis' },
+  { href: `${ADMIN_HOME}/argent`, label: 'Argent' },
 ];
 
 // Rubriques de l'administration, sous la navigation du compte.

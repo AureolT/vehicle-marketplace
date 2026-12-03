@@ -7,6 +7,12 @@ export type DisputeSummary = Schemas['DisputeSummary'];
 export type DisputePage = Schemas['DisputePage'];
 export type DisputeDossier = Schemas['DisputeDossier'];
 export type DecisionPreview = Schemas['DisputeDecisionPreview'];
+export type AdminReview = Schemas['AdminReview'];
+export type AdminReviewPage = Schemas['AdminReviewPage'];
+export type AdminMoney = Schemas['AdminMoney'];
+export type AdminTransfer = Schemas['AdminTransfer'];
+export type ActionRequiredTransfer = AdminMoney['actionRequired'][number];
+export type SetAsidePayment = AdminMoney['setAsidePayments'][number];
 
 export const ADMIN_HOME = '/compte/administration';
 export const adminDisputePath = (id: string) => `/compte/administration/litiges/${id}`;
@@ -37,6 +43,8 @@ export const transferStatusLabels: Record<string, string> = {
 export const waitingForLabels: Record<string, string> = {
   DISPUTE: 'retenu par le litige',
   PAYOUT_ACCOUNT: 'compte de versement à renseigner',
+  PLATFORM_BALANCE: 'solde du canal insuffisant',
+  PROVIDER_SETUP: 'réglage de l’agrégateur',
 };
 
 export const paymentStatusLabels: Record<string, string> = {

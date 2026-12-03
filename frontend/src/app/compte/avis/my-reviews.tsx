@@ -112,10 +112,20 @@ function ReviewResults({ direction }: { direction: Direction }) {
                 </Link>{' '}
                 <span className="text-secondary">
                   · {direction === 'received' ? `par ${review.author}` : `sur ${review.subject}`}
-                  {review.publishedAt ? '' : ' · en attente de publication'}
+                  {review.publishedAt || review.hidden ? '' : ' · en attente de publication'}
                 </span>
               </p>
               <ReviewItem review={review} details>
+                {review.hidden && (
+                  <p className="rounded-md bg-subtle px-3 py-2 text-small">
+                    <span className="font-medium">Masqué par la modération</span>
+                    <span className="text-secondary">
+                      {' '}
+                      : cet avis n’apparaît plus et ne compte plus dans les notes. Vous seul le
+                      voyez encore.
+                    </span>
+                  </p>
+                )}
                 {direction === 'received' && <ReportReview review={review} />}
               </ReviewItem>
             </li>

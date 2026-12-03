@@ -5,9 +5,11 @@ import {
   missingViews,
   notProvidedFrom,
   reminderBefore,
+  reminderDue,
   rentalEndOf,
   returnDeadline,
   returnResponseDeadline,
+  returnWindow,
 } from './inspection-rules.js';
 
 const settings = {
@@ -53,6 +55,23 @@ describe('Règles des états des lieux', () => {
       new Date('2026-12-20T08:00:00.000Z'),
     );
     expect(reminderBefore(new Date('2026-12-19T20:00:00.000Z'), now)).toEqual(now);
+  });
+
+  it('ouvre l’état des lieux de retour au démarrage, jusqu’à la clôture automatique', () => {
+    const startedAt = new Date('2026-12-12T08:30:00.000Z');
+    expect(returnWindow({ ...booking, startedAt }, settings)).toEqual({
+      opensAt: startedAt,
+      closesAt: new Date('2026-12-20T23:00:00.000Z'),
+    });
+    expect(returnWindow({ ...booking, startedAt: null }, settings).opensAt).toEqual(
+      new Date('2026-12-11T23:00:00.000Z'),
+    );
+  });
+
+  it('dit si le rappel d’un délai est dû', () => {
+    const deadline = new Date('2026-12-20T23:00:00.000Z');
+    expect(reminderDue(deadline, new Date('2026-12-19T22:59:59.000Z'))).toBe(false);
+    expect(reminderDue(deadline, new Date('2026-12-19T23:00:00.000Z'))).toBe(true);
   });
 
   it('compte les kilomètres inclus', () => {

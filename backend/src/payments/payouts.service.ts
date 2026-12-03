@@ -24,7 +24,7 @@ export interface NewPayout {
     ownerUserId: string | null;
     agencyId: string | null;
   };
-  reason: 'DEPARTURE' | 'LATE_CANCELLATION';
+  reason: 'DEPARTURE' | 'LATE_CANCELLATION' | 'DEPOSIT_RETENTION';
   grossAmount: number;
   commissionAmount: number;
 }
@@ -38,7 +38,7 @@ const toPayoutDto = (
   bookingId: transfer.bookingId,
   bookingReference: transfer.booking.reference,
   vehicle: `${transfer.booking.vehicle.make} ${transfer.booking.vehicle.model}`,
-  reason: transfer.reason as 'DEPARTURE' | 'LATE_CANCELLATION',
+  reason: transfer.reason as NewPayout['reason'],
   status: transfer.status,
   amount: transfer.amount,
   grossAmount: transfer.grossAmount,

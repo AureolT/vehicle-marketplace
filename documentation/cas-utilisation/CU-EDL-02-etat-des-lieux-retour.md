@@ -88,7 +88,7 @@ Exemple : Rodrigue rend le RAV4 le 19 décembre à 9 h 12. Caution : 100 000 FCF
 - Les délais automatiques passent par la file BullMQ et un balayage régulier, comme les expirations des réservations ; ils sont idempotents.
 - Photos et justificatifs : mêmes règles qu'au départ (privés, horodatés par le serveur, liens signés de 5 minutes).
 
-**Journal d'audit** : envoi (avec la retenue demandée), réouverture, acceptation, contestation, acceptation tacite, clôture automatique, remboursement et versement créés.
+**Journal d'audit** : envoi (avec la retenue demandée), réouverture, acceptation, contestation, acceptation tacite, clôture automatique (chacune avec les montants remboursé et retenu), puis chaque virement abouti.
 
 ## Critères d'acceptation
 

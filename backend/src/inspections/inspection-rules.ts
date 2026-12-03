@@ -55,6 +55,18 @@ export function departureWindow(
   };
 }
 
+// L'état des lieux de retour s'ouvre au démarrage de la location (retour anticipé possible) et se ferme
+// au délai après la fin, quand la location est close automatiquement.
+export function returnWindow(
+  booking: { startedAt: Date | null; startsOn: Date; endsOn: Date },
+  settings: Pick<InspectionSettings, 'returnDeadlineHours'>,
+) {
+  return {
+    opensAt: booking.startedAt ?? departureOf(booking.startsOn),
+    closesAt: returnDeadline(booking.endsOn, settings),
+  };
+}
+
 // Le locataire peut déclarer le véhicule non remis à partir de cette heure le jour du départ.
 export const notProvidedFrom = (
   startsOn: Date,
@@ -72,6 +84,10 @@ export const returnDeadline = (
   endsOn: Date,
   settings: Pick<InspectionSettings, 'returnDeadlineHours'>,
 ) => new Date(rentalEndOf(endsOn).getTime() + settings.returnDeadlineHours * HOUR_MS);
+
+// Un rappel est dû 24 h avant le délai.
+export const reminderDue = (deadline: Date, now: Date) =>
+  deadline.getTime() - DAY_MS <= now.getTime();
 
 // Rappel 24 h avant un délai, ou tout de suite s'il reste moins de 24 h.
 export const reminderBefore = (deadline: Date, now: Date) =>

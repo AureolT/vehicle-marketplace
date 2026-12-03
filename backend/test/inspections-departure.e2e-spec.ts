@@ -162,9 +162,7 @@ describe('État des lieux de départ (e2e)', () => {
     expect(payouts).toMatchObject([
       { reason: 'DEPARTURE', amount: 141_750, commissionAmount: 15_750 },
     ]);
-    expect(
-      await prisma.notification.count({ where: { type: 'RENTAL_STARTED', bookingId: undefined } }),
-    ).toBe(2);
+    expect(await prisma.notification.count({ where: { type: 'RENTAL_STARTED' } })).toBe(2);
     expect(
       await prisma.auditEvent.count({ where: { action: 'inspection.signed', targetId: id } }),
     ).toBe(1);

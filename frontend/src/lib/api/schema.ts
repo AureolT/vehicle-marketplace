@@ -1933,7 +1933,7 @@ export interface paths {
         get: operations["InspectionsController_state_v1"];
         /**
          * Enregistrer les relevés
-         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période : de la veille du départ à la fin du dernier jour pour le départ (409 `INSPECTION_CLOSED`). Kilométrage, carburant, propreté, équipements présents, remarque ; seuls les champs envoyés changent.
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période (409 `INSPECTION_CLOSED`) : de la veille du départ à la fin du dernier jour pour le départ ; du démarrage de la location jusqu’à 48 h après la fin pour le retour. Kilométrage, carburant, propreté, équipements présents, remarque ; au retour, retenue demandée sur la caution (montant au plus la caution, motif, explication ; 400 sinon). Seuls les champs envoyés changent.
          */
         put: operations["InspectionsController_saveReadings_v1"];
         post?: never;
@@ -1954,7 +1954,7 @@ export interface paths {
         put?: never;
         /**
          * Ajouter une photo
-         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période : de la veille du départ à la fin du dernier jour pour le départ (409 `INSPECTION_CLOSED`). Type vérifié sur le contenu, 8 Mo maximum (413), horodatée par le serveur. Une vue obligatoire déjà prise est remplacée. 12 photos en plus et 3 par dégât au maximum (409), 120 envois par heure (429).
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période (409 `INSPECTION_CLOSED`) : de la veille du départ à la fin du dernier jour pour le départ ; du démarrage de la location jusqu’à 48 h après la fin pour le retour. Type vérifié sur le contenu, 8 Mo maximum (413), horodatée par le serveur. Une vue obligatoire déjà prise est remplacée. 12 photos en plus et 3 par dégât au maximum (409), 120 envois par heure (429).
          */
         post: operations["InspectionsController_addFile_v1"];
         delete?: never;
@@ -1975,7 +1975,7 @@ export interface paths {
         post?: never;
         /**
          * Retirer une photo
-         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période : de la veille du départ à la fin du dernier jour pour le départ (409 `INSPECTION_CLOSED`).
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période (409 `INSPECTION_CLOSED`) : de la veille du départ à la fin du dernier jour pour le départ ; du démarrage de la location jusqu’à 48 h après la fin pour le retour.
          */
         delete: operations["InspectionsController_removeFile_v1"];
         options?: never;
@@ -1994,7 +1994,7 @@ export interface paths {
         put?: never;
         /**
          * Ajouter un dégât
-         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période : de la veille du départ à la fin du dernier jour pour le départ (409 `INSPECTION_CLOSED`). Zone et description ; sa photo s’ajoute ensuite (`kind=DAMAGE`). 20 dégâts au maximum.
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période (409 `INSPECTION_CLOSED`) : de la veille du départ à la fin du dernier jour pour le départ ; du démarrage de la location jusqu’à 48 h après la fin pour le retour. Zone et description ; sa photo s’ajoute ensuite (`kind=DAMAGE`). 20 dégâts au maximum.
          */
         post: operations["InspectionsController_addDamage_v1"];
         delete?: never;
@@ -2015,7 +2015,7 @@ export interface paths {
         post?: never;
         /**
          * Retirer un dégât et ses photos
-         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période : de la veille du départ à la fin du dernier jour pour le départ (409 `INSPECTION_CLOSED`).
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période (409 `INSPECTION_CLOSED`) : de la veille du départ à la fin du dernier jour pour le départ ; du démarrage de la location jusqu’à 48 h après la fin pour le retour.
          */
         delete: operations["InspectionsController_removeDamage_v1"];
         options?: never;
@@ -2034,7 +2034,7 @@ export interface paths {
         put?: never;
         /**
          * Envoyer pour signature
-         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période : de la veille du départ à la fin du dernier jour pour le départ (409 `INSPECTION_CLOSED`). Vaut la signature du loueur. Exige les 8 vues, le kilométrage, le carburant, la propreté et une photo par dégât (422 `INSPECTION_INCOMPLETE` avec `missing`). La version augmente ; le locataire est prévenu.
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période (409 `INSPECTION_CLOSED`) : de la veille du départ à la fin du dernier jour pour le départ ; du démarrage de la location jusqu’à 48 h après la fin pour le retour. Vaut la signature du loueur. Exige les 8 vues, le kilométrage, le carburant, la propreté et une photo par dégât, et au retour un kilométrage au moins égal à celui du départ (422 `INSPECTION_INCOMPLETE`, le message dit ce qui manque). La version augmente ; le locataire est prévenu. Au retour, il a 48 h pour répondre, puis l’état des lieux est accepté tacitement.
          */
         post: operations["InspectionsController_submit_v1"];
         delete?: never;
@@ -2094,7 +2094,7 @@ export interface paths {
         put?: never;
         /**
          * Signer l’état des lieux
-         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Le locataire signe depuis son compte ; le loueur peut faire signer avec le code reçu par le locataire (`code`, 400 s’il manque ou est faux). `version` est celle relue (409 `INSPECTION_CHANGED` si elle a changé). Au départ : la location passe En cours et le versement au loueur est créé, une seule fois.
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Le locataire signe depuis son compte ; le loueur peut faire signer avec le code reçu par le locataire (`code`, 400 s’il manque ou est faux). `version` est celle relue (409 `INSPECTION_CHANGED` si elle a changé). Au départ : la location passe En cours et le versement au loueur est créé, une seule fois. Au retour (accepter, avec ou sans retenue, avant le délai de réponse, 409 après) : la location est Terminée, la caution moins la retenue est remboursée et la retenue versée au loueur sans commission.
          */
         post: operations["InspectionsController_sign_v1"];
         delete?: never;
@@ -2114,9 +2114,29 @@ export interface paths {
         put?: never;
         /**
          * Signaler une différence
-         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Réservé au locataire (403 sinon) : commentaire obligatoire ; l’état des lieux revient en saisie et le loueur est prévenu. Rien ne démarre.
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Départ seulement (409 au retour : accepter ou contester). Réservé au locataire (403 sinon) : commentaire obligatoire ; l’état des lieux revient en saisie et le loueur est prévenu. Rien ne démarre.
          */
         post: operations["InspectionsController_reportDifference_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/inspections/{kind}/contest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Contester la retenue
+         * @description Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire. Retour seulement (404 au départ), réservé au locataire depuis son compte (403 sinon), avant le délai de réponse (409 après), quand une retenue est demandée (409 sinon). Explication obligatoire. La location est Terminée, la part non contestée de la caution remboursée tout de suite ; la retenue reste conservée par la plateforme jusqu’au litige.
+         */
+        post: operations["InspectionsController_contest_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3953,10 +3973,10 @@ export interface components {
             /** @example Toyota RAV4 */
             vehicle: string;
             /**
-             * @description DEPARTURE : départ confirmé ; LATE_CANCELLATION : annulation tardive du locataire
+             * @description DEPARTURE : départ confirmé ; LATE_CANCELLATION : annulation tardive du locataire ; DEPOSIT_RETENTION : retenue sur la caution, sans commission
              * @enum {string}
              */
-            reason: "DEPARTURE" | "LATE_CANCELLATION";
+            reason: "DEPARTURE" | "LATE_CANCELLATION" | "DEPOSIT_RETENTION";
             /**
              * @description WAITING : en attente du compte de versement ; READY : à envoyer ; SENT : envoyé ; SUCCEEDED : versé ; ACTION_REQUIRED : refusé, compte à corriger
              * @enum {string}
@@ -4118,6 +4138,16 @@ export interface components {
             signable: boolean;
             /** @description Numéro masqué qui recevra le code ; null sans numéro vérifié */
             renterPhone: string | null;
+            /** @description Retour, locataire : la retenue peut être contestée maintenant */
+            contestable: boolean;
+            /** @description Retour : l’état des lieux de départ signé, pour comparer */
+            departure: components["schemas"]["Inspection"] | null;
+            /** @description Retour : kilomètres parcourus depuis le départ et inclus */
+            mileage: {
+                /** @description null : kilométrage illimité */
+                includedKm: number | null;
+                drivenKm: number | null;
+            } | null;
             /** @description Départ, locataire : à partir de quand le véhicule peut être déclaré non remis */
             notProvided: {
                 /** Format: date-time */
@@ -4150,6 +4180,19 @@ export interface components {
             }[];
             /** @description Vues obligatoires encore sans photo */
             missing: ("FRONT" | "BACK" | "LEFT" | "RIGHT" | "DASHBOARD" | "INTERIOR_FRONT" | "INTERIOR_BACK" | "TRUNK")[];
+            /** @description Caution de la réservation, FCFA */
+            depositAmount: number;
+            /** @description Retour : retenue demandée sur la caution */
+            retention: {
+                amount: number;
+                reason: components["schemas"]["RetentionReason"];
+                comment: string | null;
+            } | null;
+            /**
+             * Format: date-time
+             * @description Retour : fin du délai de réponse du locataire, puis acceptation tacite
+             */
+            respondBy: string | null;
             /** Format: date-time */
             submittedAt: string | null;
             submittedBy: string | null;
@@ -4195,12 +4238,24 @@ export interface components {
          * @enum {string}
          */
         InspectionFileKind: "FRONT" | "BACK" | "LEFT" | "RIGHT" | "DASHBOARD" | "INTERIOR_FRONT" | "INTERIOR_BACK" | "TRUNK" | "EXTRA" | "DAMAGE" | "RETENTION_PROOF";
+        /**
+         * @description Dégât, carburant, kilomètres en plus, nettoyage, retour en retard, autre
+         * @enum {string}
+         */
+        RetentionReason: "DAMAGE" | "FUEL" | "MILEAGE" | "CLEANING" | "LATE_RETURN" | "OTHER";
         InspectionReadings: {
             odometerKm?: number | null;
             fuelLevel?: components["schemas"]["FuelLevel"] | null;
             cleanliness?: components["schemas"]["Cleanliness"] | null;
             equipment?: components["schemas"]["InspectionEquipment"][];
             notes?: string | null;
+            /** @description Retour seulement : retenue demandée sur la caution ; null l’annule */
+            retention?: {
+                /** @description FCFA, au plus la caution */
+                amount: number;
+                reason: components["schemas"]["RetentionReason"];
+                comment: string;
+            } | null;
         };
         NewInspectionDamage: {
             area: string;
@@ -4219,6 +4274,10 @@ export interface components {
             comment?: string;
         };
         InspectionDifference: {
+            version: number;
+            comment: string;
+        };
+        InspectionContest: {
             version: number;
             comment: string;
         };
@@ -10818,6 +10877,80 @@ export interface operations {
         };
         responses: {
             /** @description État des lieux */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionState"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InspectionsController_contest_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la réservation */
+                id: string;
+                /** @description État des lieux de départ ou de retour */
+                kind: "departure" | "return";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionContest"];
+            };
+        };
+        responses: {
+            /** @description Retenue contestée */
             200: {
                 headers: {
                     [name: string]: unknown;

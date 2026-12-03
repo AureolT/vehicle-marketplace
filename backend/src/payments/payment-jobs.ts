@@ -21,6 +21,8 @@ export interface PaymentJobData {
   'provider-event': { kind: 'payment' | 'transfer'; reference: string };
   // Fin du délai de grâce d'un paiement lancé juste avant l'échéance (traité par les réservations).
   'booking-expire': { bookingId: string };
+  // Délais de l'état des lieux de retour (traités par les états des lieux).
+  'inspection-deadline': { bookingId: string };
   sweep: Record<string, never>;
 }
 

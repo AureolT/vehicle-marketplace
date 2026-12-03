@@ -14,7 +14,13 @@ import { ConfigService } from '@nestjs/config';
 import { AgencyAccess } from '../agencies/agency-access.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthenticatedUser, RequestContext } from '../auth/session.service.js';
-import { bookingManagers, formatFcfa, period, shortName } from '../bookings/booking-messages.js';
+import {
+  bookingManagers,
+  deadlineFormat,
+  formatFcfa,
+  period,
+  shortName,
+} from '../bookings/booking-messages.js';
 import {
   INSPECTION_CHANGED,
   INSPECTION_CLOSED,
@@ -35,16 +41,22 @@ import { PayoutsService } from '../payments/payouts.service.js';
 import { TransfersService } from '../payments/transfers.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RateLimiter } from '../redis/rate-limiter.service.js';
+import { InspectionDeadlinesService } from './inspection-deadlines.service.js';
 import {
   departureWindow,
+  includedKm,
   INSPECTION_POLICY,
   type InspectionSettings,
   inspectionSettings,
   missingViews,
   notProvidedFrom,
   type RequiredView,
+  returnDeadline,
+  returnResponseDeadline,
+  returnWindow,
 } from './inspection-rules.js';
 import type {
+  Contest,
   Difference,
   InspectionKindParam,
   InspectionReadings,
@@ -52,6 +64,7 @@ import type {
   NewDamage,
   SignInspection,
 } from './inspections.schemas.js';
+import { ReturnSettlementService, settlementBookingInclude } from './return-settlement.service.js';
 
 const VIEW_LABELS: Record<RequiredView, string> = {
   FRONT: 'avant',
@@ -84,10 +97,7 @@ const SINGLE_FILE_KINDS: InspectionFileKind[] = [
 const MAX_UPLOADS_PER_HOUR = 120;
 const MAX_PHOTOS_PER_DAMAGE = 3;
 
-const bookingForInspection = {
-  vehicle: { select: { make: true, model: true } },
-  renter: { select: { firstName: true, lastName: true, phone: true, phoneVerifiedAt: true } },
-} satisfies Prisma.BookingInclude;
+const bookingForInspection = settlementBookingInclude;
 
 type BookingForInspection = Prisma.BookingGetPayload<{ include: typeof bookingForInspection }>;
 
@@ -127,6 +137,8 @@ export class InspectionsService {
     private readonly payouts: PayoutsService,
     private readonly transfers: TransfersService,
     private readonly agencies: AgencyAccess,
+    private readonly settlement: ReturnSettlementService,
+    private readonly deadlines: InspectionDeadlinesService,
     config: ConfigService<Env, true>,
   ) {
     this.settings = inspectionSettings(config);
@@ -144,10 +156,26 @@ export class InspectionsService {
       where: { bookingId_kind: { bookingId, kind } },
       include: inspectionInclude,
     });
-    const window = departureWindow(booking, this.settings);
+    const window =
+      kind === 'DEPARTURE'
+        ? departureWindow(booking, this.settings)
+        : returnWindow(booking, this.settings);
     const open = this.openProblem(kind, booking, now) === null;
     const sent = (inspection?.version ?? 0) > 0;
     const from = notProvidedFrom(booking.startsOn, this.settings);
+    const answerable =
+      inspection?.status === 'SUBMITTED' &&
+      (kind === 'DEPARTURE'
+        ? open
+        : booking.status === 'IN_PROGRESS' && now < inspection.respondBy!);
+    const departure =
+      kind === 'RETURN'
+        ? await this.prisma.inspection.findUnique({
+            where: { bookingId_kind: { bookingId, kind: 'DEPARTURE' } },
+            include: inspectionInclude,
+          })
+        : null;
+    const signedDeparture = departure?.status === 'SIGNED' ? departure : null;
     return {
       kind,
       party,
@@ -155,7 +183,20 @@ export class InspectionsService {
       opensAt: window.opensAt.toISOString(),
       closesAt: window.closesAt.toISOString(),
       editable: party !== 'RENTER' && open && (!inspection || inspection.status === 'DRAFT'),
-      signable: open && inspection?.status === 'SUBMITTED',
+      signable: answerable,
+      contestable:
+        answerable && kind === 'RETURN' && party === 'RENTER' && inspection.retentionAmount > 0,
+      departure: signedDeparture ? await this.toView(signedDeparture) : null,
+      mileage:
+        kind === 'RETURN'
+          ? {
+              includedKm: includedKm(booking.days, booking.dailyMileageLimitKm),
+              drivenKm:
+                signedDeparture?.odometerKm != null && inspection?.odometerKm != null
+                  ? inspection.odometerKm - signedDeparture.odometerKm
+                  : null,
+            }
+          : null,
       renterPhone:
         party !== 'RENTER' && booking.renter.phoneVerifiedAt
           ? maskedPhone(booking.renter.phone!)
@@ -180,7 +221,17 @@ export class InspectionsService {
     input: InspectionReadings,
   ) {
     const kind = kindOf(param);
+    if (input.retention && kind !== 'RETURN') {
+      throw new BadRequestException(
+        'retention: une retenue se demande à l’état des lieux de retour',
+      );
+    }
     const { booking } = await this.editor(user, bookingId, kind);
+    if (input.retention && input.retention.amount > booking.depositAmount) {
+      throw new BadRequestException(
+        `retention.amount: au plus la caution, ${formatFcfa(booking.depositAmount)}`,
+      );
+    }
     const draft = await this.draft(booking, kind);
     await this.prisma.$transaction(async (tx) => {
       await this.lockDraft(tx, draft.id);
@@ -192,6 +243,11 @@ export class InspectionsService {
           ...(input.cleanliness !== undefined && { cleanliness: input.cleanliness }),
           ...(input.equipment !== undefined && { equipment: [...new Set(input.equipment)] }),
           ...(input.notes !== undefined && { notes: input.notes || null }),
+          ...(input.retention !== undefined && {
+            retentionAmount: input.retention?.amount ?? 0,
+            retentionReason: input.retention?.reason ?? null,
+            retentionComment: input.retention?.comment ?? null,
+          }),
         },
       });
     });
@@ -399,6 +455,19 @@ export class InspectionsService {
           code: INSPECTION_INCOMPLETE,
         });
       }
+      const respondBy = kind === 'RETURN' ? returnResponseDeadline(now, this.settings) : null;
+      if (kind === 'RETURN') {
+        const departure = await tx.inspection.findUnique({
+          where: { bookingId_kind: { bookingId, kind: 'DEPARTURE' } },
+          select: { odometerKm: true },
+        });
+        if (departure?.odometerKm != null && inspection.odometerKm! < departure.odometerKm) {
+          throw new UnprocessableEntityException({
+            message: `Le kilométrage du retour (${inspection.odometerKm} km) est inférieur à celui du départ (${departure.odometerKm} km).`,
+            code: INSPECTION_INCOMPLETE,
+          });
+        }
+      }
       const updated = await tx.inspection.update({
         where: { id: inspection.id },
         data: {
@@ -406,28 +475,48 @@ export class InspectionsService {
           version: { increment: 1 },
           submittedAt: now,
           submittedById: user.id,
+          respondBy,
         },
       });
+      const vehicle = `${booking.vehicle.make} ${booking.vehicle.model}`;
       const notification = await this.notifications.record(
-        {
-          userId: booking.renterId,
-          type: 'INSPECTION_TO_SIGN',
-          title: `État des lieux ${KIND_LABELS[kind]} à signer`,
-          body: `L’état des lieux ${KIND_LABELS[kind]} de la ${booking.vehicle.make} ${booking.vehicle.model} est prêt. Vérifiez les photos et les relevés, puis signez${kind === 'DEPARTURE' ? ' : la location démarrera' : ''}.`,
-          link: renterInspectionLink(bookingId, kind),
-        },
+        kind === 'DEPARTURE'
+          ? {
+              userId: booking.renterId,
+              type: 'INSPECTION_TO_SIGN',
+              title: 'État des lieux de départ à signer',
+              body: `L’état des lieux de départ de la ${vehicle} est prêt. Vérifiez les photos et les relevés, puis signez : la location démarrera.`,
+              link: renterInspectionLink(bookingId, kind),
+            }
+          : {
+              userId: booking.renterId,
+              type: 'RETURN_TO_REVIEW',
+              title: 'État des lieux de retour à examiner',
+              body: `L’état des lieux de retour de la ${vehicle} est prêt : examinez-le avant le ${deadlineFormat.format(respondBy!)}. ${
+                updated.retentionAmount > 0
+                  ? `Le loueur demande une retenue de ${formatFcfa(updated.retentionAmount)} sur votre caution de ${formatFcfa(updated.depositAmount)} : acceptez-la ou contestez-la.`
+                  : 'Aucune retenue n’est demandée.'
+              } Sans réponse, il sera accepté.`,
+              link: renterInspectionLink(bookingId, kind),
+            },
         tx,
       );
-      return { version: updated.version, notificationIds: [notification.id] };
+      return {
+        version: updated.version,
+        retentionAmount: updated.retentionAmount,
+        respondBy,
+        notificationIds: [notification.id],
+      };
     });
     await this.afterCommit(result.notificationIds);
+    if (result.respondBy) await this.deadlines.schedule(bookingId, result.respondBy);
     await this.audit.record({
       action: 'inspection.submitted',
       actorId: user.id,
       targetType: 'booking',
       targetId: bookingId,
       ...context,
-      metadata: { kind, version: result.version },
+      metadata: { kind, version: result.version, retentionAmount: result.retentionAmount },
     });
     return this.state(user, bookingId, param);
   }
@@ -518,17 +607,15 @@ export class InspectionsService {
       });
       method = 'SMS_CODE';
     }
-    if (kind !== 'DEPARTURE') throw new NotFoundException('État des lieux introuvable.');
+    if (kind === 'RETURN') {
+      await this.answerReturn(user, bookingId, 'ACCEPTED', input, method, context);
+      return this.state(user, bookingId, param);
+    }
     const now = new Date();
     const result = await this.prisma.$transaction(async (tx) => {
       const current = await this.lockBooking(tx, bookingId);
       const inspection = await this.submitted(tx, bookingId, kind);
-      if (inspection.version !== input.version) {
-        throw new ConflictException({
-          message: 'L’état des lieux a été modifié depuis que vous l’avez ouvert : relisez-le.',
-          code: INSPECTION_CHANGED,
-        });
-      }
+      this.checkVersion(inspection.version, input.version);
       const problem = this.openProblem(kind, current, now);
       if (problem) throw new ConflictException({ message: problem, code: INSPECTION_CLOSED });
       await tx.inspection.update({
@@ -584,6 +671,7 @@ export class InspectionsService {
     });
     await this.afterCommit(result.notificationIds);
     await this.transfers.schedule(result.payout.ids, result.payout.holdUntil);
+    await this.deadlines.schedule(bookingId, returnDeadline(booking.endsOn, this.settings));
     await this.audit.record({
       action: 'inspection.signed',
       actorId: user.id,
@@ -593,6 +681,67 @@ export class InspectionsService {
       metadata: { kind, version: result.version, method },
     });
     return this.state(user, bookingId, param);
+  }
+
+  // Retour : le locataire conteste la retenue depuis son compte, avec une explication.
+  async contest(
+    user: AuthenticatedUser,
+    bookingId: string,
+    param: InspectionKindParam,
+    input: Contest,
+    context: RequestContext,
+  ) {
+    const kind = kindOf(param);
+    const { party } = await this.access(user.id, bookingId);
+    if (kind !== 'RETURN') throw new NotFoundException('Seule une retenue au retour se conteste.');
+    if (party !== 'RENTER') throw new ForbiddenException('Réservé au locataire.');
+    await this.answerReturn(user, bookingId, 'CONTESTED', input, 'APP', context);
+    return this.state(user, bookingId, param);
+  }
+
+  // Réponse du locataire au retour. Après le délai, l'acceptation tacite s'applique à la place.
+  private async answerReturn(
+    user: AuthenticatedUser,
+    bookingId: string,
+    outcome: 'ACCEPTED' | 'CONTESTED',
+    input: { version: number; comment?: string },
+    method: 'APP' | 'SMS_CODE',
+    context: RequestContext,
+  ) {
+    const now = new Date();
+    const settled = await this.prisma.$transaction(async (tx) => {
+      const booking = await this.lockBooking(tx, bookingId);
+      const inspection = await this.submitted(tx, bookingId, 'RETURN');
+      this.checkVersion(inspection.version, input.version);
+      if (booking.status !== 'IN_PROGRESS' || inspection.respondBy! <= now) return null;
+      if (outcome === 'CONTESTED' && inspection.retentionAmount === 0) {
+        throw new ConflictException('Aucune retenue n’est demandée : acceptez l’état des lieux.');
+      }
+      return this.settlement.settle(tx, booking, {
+        outcome,
+        inspection,
+        method,
+        comment: input.comment ?? null,
+        actorId: user.id,
+        now,
+      });
+    });
+    if (!settled) {
+      await this.deadlines.process(bookingId, now);
+      throw new ConflictException(
+        'Le délai de réponse est passé : l’état des lieux de retour est accepté tacitement.',
+      );
+    }
+    await this.settlement.afterCommit(settled, user.id, context);
+  }
+
+  private checkVersion(current: number, read: number) {
+    if (current !== read) {
+      throw new ConflictException({
+        message: 'L’état des lieux a été modifié depuis que vous l’avez ouvert : relisez-le.',
+        code: INSPECTION_CHANGED,
+      });
+    }
   }
 
   async reportDifference(
@@ -605,15 +754,13 @@ export class InspectionsService {
     const kind = kindOf(param);
     const { party } = await this.access(user.id, bookingId);
     if (party !== 'RENTER') throw new ForbiddenException('Réservé au locataire.');
+    if (kind !== 'DEPARTURE') {
+      throw new ConflictException('Au retour, acceptez l’état des lieux ou contestez la retenue.');
+    }
     const notificationIds = await this.prisma.$transaction(async (tx) => {
       const booking = await this.lockBooking(tx, bookingId);
       const inspection = await this.submitted(tx, bookingId, kind);
-      if (inspection.version !== input.version) {
-        throw new ConflictException({
-          message: 'L’état des lieux a été modifié depuis que vous l’avez ouvert : relisez-le.',
-          code: INSPECTION_CHANGED,
-        });
-      }
+      this.checkVersion(inspection.version, input.version);
       await tx.inspection.update({ where: { id: inspection.id }, data: { status: 'DRAFT' } });
       await tx.inspectionRemark.create({
         data: {
@@ -706,7 +853,14 @@ export class InspectionsService {
       if (now >= window.closesAt) return 'La période de location est passée.';
       return null;
     }
-    return 'L’état des lieux de retour n’est pas encore disponible.';
+    if (booking.status === 'COMPLETED') return 'La location est terminée.';
+    if (booking.status !== 'IN_PROGRESS') {
+      return 'L’état des lieux de retour s’ouvre quand la location a commencé.';
+    }
+    if (now >= returnDeadline(booking.endsOn, this.settings)) {
+      return 'Le délai de l’état des lieux de retour est passé : la caution est rendue au locataire.';
+    }
+    return null;
   }
 
   private async draft(booking: BookingForInspection, kind: InspectionKind) {
@@ -801,6 +955,16 @@ export class InspectionsService {
         })),
       ),
       missing: missingViews(inspection.files.map((row) => row.kind)),
+      depositAmount: inspection.depositAmount,
+      retention:
+        inspection.retentionAmount > 0
+          ? {
+              amount: inspection.retentionAmount,
+              reason: inspection.retentionReason!,
+              comment: inspection.retentionComment,
+            }
+          : null,
+      respondBy: inspection.respondBy?.toISOString() ?? null,
       submittedAt: inspection.submittedAt?.toISOString() ?? null,
       submittedBy: name(inspection.submittedBy),
       answeredAt: inspection.answeredAt?.toISOString() ?? null,

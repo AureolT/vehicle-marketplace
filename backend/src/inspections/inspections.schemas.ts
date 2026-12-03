@@ -23,6 +23,13 @@ export const equipmentSchema = z
   .enum(['SPARE_WHEEL', 'JACK', 'WARNING_TRIANGLE', 'SAFETY_VEST', 'VEHICLE_PAPERS'])
   .meta({ id: 'InspectionEquipment' });
 
+export const retentionReasonSchema = z
+  .enum(['DAMAGE', 'FUEL', 'MILEAGE', 'CLEANING', 'LATE_RETURN', 'OTHER'])
+  .meta({
+    id: 'RetentionReason',
+    description: 'Dégât, carburant, kilomètres en plus, nettoyage, retour en retard, autre',
+  });
+
 const comment = z
   .string()
   .trim()
@@ -36,6 +43,16 @@ export const inspectionReadingsSchema = z
     cleanliness: cleanlinessSchema.nullable().optional(),
     equipment: z.array(equipmentSchema).max(5).optional(),
     notes: z.string().trim().max(INSPECTION_POLICY.commentMaxLength).nullable().optional(),
+    retention: z
+      .object({
+        amount: z.int().min(1).meta({ description: 'FCFA, au plus la caution' }),
+        reason: retentionReasonSchema,
+        comment,
+      })
+      .strict()
+      .nullable()
+      .optional()
+      .meta({ description: 'Retour seulement : retenue demandée sur la caution ; null l’annule' }),
   })
   .strict()
   .meta({ id: 'InspectionReadings' });
@@ -75,6 +92,12 @@ export const differenceSchema = z
   .meta({ id: 'InspectionDifference' });
 export type Difference = z.infer<typeof differenceSchema>;
 
+export const contestSchema = z
+  .object({ version: z.int().min(1), comment })
+  .strict()
+  .meta({ id: 'InspectionContest' });
+export type Contest = z.infer<typeof contestSchema>;
+
 const inspectionFile = z
   .object({
     id: z.uuid(),
@@ -110,6 +133,14 @@ export const inspectionSchema = z
       }),
     ),
     missing: z.array(requiredView).meta({ description: 'Vues obligatoires encore sans photo' }),
+    depositAmount: z.int().meta({ description: 'Caution de la réservation, FCFA' }),
+    retention: z
+      .object({ amount: z.int(), reason: retentionReasonSchema, comment: z.string().nullable() })
+      .nullable()
+      .meta({ description: 'Retour : retenue demandée sur la caution' }),
+    respondBy: z.iso.datetime().nullable().meta({
+      description: 'Retour : fin du délai de réponse du locataire, puis acceptation tacite',
+    }),
     submittedAt: z.iso.datetime().nullable(),
     submittedBy: person,
     answeredAt: z.iso.datetime().nullable(),
@@ -144,6 +175,19 @@ export const inspectionStateSchema = z
       .string()
       .nullable()
       .meta({ description: 'Numéro masqué qui recevra le code ; null sans numéro vérifié' }),
+    contestable: z
+      .boolean()
+      .meta({ description: 'Retour, locataire : la retenue peut être contestée maintenant' }),
+    departure: inspectionSchema
+      .nullable()
+      .meta({ description: 'Retour : l’état des lieux de départ signé, pour comparer' }),
+    mileage: z
+      .object({
+        includedKm: z.int().nullable().meta({ description: 'null : kilométrage illimité' }),
+        drivenKm: z.int().nullable(),
+      })
+      .nullable()
+      .meta({ description: 'Retour : kilomètres parcourus depuis le départ et inclus' }),
     notProvided: z.object({ from: z.iso.datetime(), allowed: z.boolean() }).nullable().meta({
       description: 'Départ, locataire : à partir de quand le véhicule peut être déclaré non remis',
     }),

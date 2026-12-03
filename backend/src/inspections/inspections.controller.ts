@@ -33,6 +33,8 @@ import { FILE_POLICY } from '../files/files.schemas.js';
 import type { InspectionFileKind } from '../generated/prisma/client.js';
 import { idParamSchema } from '../vehicles/vehicle-photos.schemas.js';
 import {
+  type Contest,
+  contestSchema,
   type Difference,
   differenceSchema,
   inspectionKindParamSchema,
@@ -50,7 +52,7 @@ import { InspectionsService } from './inspections.service.js';
 
 const PARTIES =
   'Parties de la réservation seulement (404 sinon). Rempli par le propriétaire, le titulaire ou un gérant de l’agence, ou le chauffeur affecté (403 pour le locataire) ; signé par le locataire.';
-const EDIT = `${PARTIES} Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période : de la veille du départ à la fin du dernier jour pour le départ (409 \`INSPECTION_CLOSED\`).`;
+const EDIT = `${PARTIES} Possible tant que l’état des lieux est en saisie (409 une fois envoyé : le rouvrir) et pendant sa période (409 \`INSPECTION_CLOSED\`) : de la veille du départ à la fin du dernier jour pour le départ ; du démarrage de la location jusqu’à 48 h après la fin pour le retour.`;
 
 const codeSentSchema = z
   .object({ message: z.string(), expiresAt: z.iso.datetime() })
@@ -92,7 +94,7 @@ export class InspectionsController {
   @Params()
   @ApiOperation({
     summary: 'Enregistrer les relevés',
-    description: `${EDIT} Kilométrage, carburant, propreté, équipements présents, remarque ; seuls les champs envoyés changent.`,
+    description: `${EDIT} Kilométrage, carburant, propreté, équipements présents, remarque ; au retour, retenue demandée sur la caution (montant au plus la caution, motif, explication ; 400 sinon). Seuls les champs envoyés changent.`,
   })
   @ApiOkResponse({ description: 'État des lieux', standardSchema: inspectionStateSchema })
   @ApiErrorResponses(400, 401, 403, 404, 409)
@@ -210,7 +212,7 @@ export class InspectionsController {
   @Params()
   @ApiOperation({
     summary: 'Envoyer pour signature',
-    description: `${EDIT} Vaut la signature du loueur. Exige les 8 vues, le kilométrage, le carburant, la propreté et une photo par dégât (422 \`INSPECTION_INCOMPLETE\` avec \`missing\`). La version augmente ; le locataire est prévenu.`,
+    description: `${EDIT} Vaut la signature du loueur. Exige les 8 vues, le kilométrage, le carburant, la propreté et une photo par dégât, et au retour un kilométrage au moins égal à celui du départ (422 \`INSPECTION_INCOMPLETE\`, le message dit ce qui manque). La version augmente ; le locataire est prévenu. Au retour, il a 48 h pour répondre, puis l’état des lieux est accepté tacitement.`,
   })
   @ApiOkResponse({ description: 'État des lieux envoyé', standardSchema: inspectionStateSchema })
   @ApiErrorResponses(400, 401, 403, 404, 409, 422)
@@ -264,7 +266,7 @@ export class InspectionsController {
   @Params()
   @ApiOperation({
     summary: 'Signer l’état des lieux',
-    description: `${PARTIES} Le locataire signe depuis son compte ; le loueur peut faire signer avec le code reçu par le locataire (\`code\`, 400 s’il manque ou est faux). \`version\` est celle relue (409 \`INSPECTION_CHANGED\` si elle a changé). Au départ : la location passe En cours et le versement au loueur est créé, une seule fois.`,
+    description: `${PARTIES} Le locataire signe depuis son compte ; le loueur peut faire signer avec le code reçu par le locataire (\`code\`, 400 s’il manque ou est faux). \`version\` est celle relue (409 \`INSPECTION_CHANGED\` si elle a changé). Au départ : la location passe En cours et le versement au loueur est créé, une seule fois. Au retour (accepter, avec ou sans retenue, avant le délai de réponse, 409 après) : la location est Terminée, la caution moins la retenue est remboursée et la retenue versée au loueur sans commission.`,
   })
   @ApiOkResponse({ description: 'État des lieux signé', standardSchema: inspectionStateSchema })
   @ApiErrorResponses(400, 401, 403, 404, 409, 429)
@@ -283,7 +285,7 @@ export class InspectionsController {
   @Params()
   @ApiOperation({
     summary: 'Signaler une différence',
-    description: `${PARTIES} Réservé au locataire (403 sinon) : commentaire obligatoire ; l’état des lieux revient en saisie et le loueur est prévenu. Rien ne démarre.`,
+    description: `${PARTIES} Départ seulement (409 au retour : accepter ou contester). Réservé au locataire (403 sinon) : commentaire obligatoire ; l’état des lieux revient en saisie et le loueur est prévenu. Rien ne démarre.`,
   })
   @ApiOkResponse({ description: 'État des lieux', standardSchema: inspectionStateSchema })
   @ApiErrorResponses(400, 401, 403, 404, 409)
@@ -295,5 +297,24 @@ export class InspectionsController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.inspections.reportDifference(user, id, kind, body, contextOf(request));
+  }
+
+  @Post('contest')
+  @HttpCode(HttpStatus.OK)
+  @Params()
+  @ApiOperation({
+    summary: 'Contester la retenue',
+    description: `${PARTIES} Retour seulement (404 au départ), réservé au locataire depuis son compte (403 sinon), avant le délai de réponse (409 après), quand une retenue est demandée (409 sinon). Explication obligatoire. La location est Terminée, la part non contestée de la caution remboursée tout de suite ; la retenue reste conservée par la plateforme jusqu’au litige.`,
+  })
+  @ApiOkResponse({ description: 'Retenue contestée', standardSchema: inspectionStateSchema })
+  @ApiErrorResponses(400, 401, 403, 404, 409)
+  contest(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Param('kind', { schema: inspectionKindParamSchema }) kind: InspectionKindParam,
+    @Body({ schema: contestSchema }) body: Contest,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.inspections.contest(user, id, kind, body, contextOf(request));
   }
 }

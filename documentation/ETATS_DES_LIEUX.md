@@ -83,8 +83,8 @@ Le PDF est produit par `pdfkit` avec les polices standard.
 
 ## API de l'état des lieux de départ (tâche 7.3)
 
-Routes sous `/api/v1/bookings/{id}/inspections/{kind}`, `kind` = `departure` (le retour, `return`,
-arrive avec la tâche 7.4) :
+Routes sous `/api/v1/bookings/{id}/inspections/{kind}`, `kind` = `departure` ou `return` (retour,
+tâche 7.4, ci-dessous) :
 
 | Méthode | Route | Qui | Rôle |
 | --- | --- | --- | --- |
@@ -110,6 +110,40 @@ crée le versement de départ (`DEPARTURE`) et prévient les deux parties (`RENT
 **Véhicule non remis** : `POST /api/v1/bookings/mine/{id}/not-provided` (locataire), à partir de 12 h le
 jour du départ, si aucun état des lieux de départ n'a été envoyé (même rouvert ensuite). La réservation est
 annulée côté loueur (`VEHICLE_NOT_PROVIDED`) avec remboursement complet ; 409 avant l'heure ou après un envoi.
+
+## API de l'état des lieux de retour (tâche 7.4)
+
+Mêmes routes avec `kind` = `return`, ouvertes du démarrage de la location (signature du départ) jusqu'à
+la clôture automatique, 48 h après la fin (409 `INSPECTION_CLOSED` en dehors). Ce qui change :
+
+| Route | Au retour |
+| --- | --- |
+| `GET` | Ajoute l'état des lieux de départ signé (`departure`, photos comprises) pour comparer, les kilomètres parcourus et inclus (`mileage`), le délai de réponse (`respondBy`), la retenue, et `contestable` pour le locataire |
+| `PUT` | Accepte `retention` : `{ amount, reason, comment }` (montant entier, au plus la caution ; motif `DAMAGE`, `FUEL`, `MILEAGE`, `CLEANING`, `LATE_RETURN` ou `OTHER` ; explication obligatoire), ou `null` pour l'annuler ; 400 sinon, et 400 au départ |
+| `POST /files` | Le justificatif `RETENTION_PROOF` (image ou PDF) |
+| `POST /submit` | Exige aussi un kilométrage au moins égal à celui du départ (422) ; fixe `respondBy` (48 h) et prévient le locataire (`RETURN_TO_REVIEW`) |
+| `POST /sign` | Le locataire accepte (application, ou code SMS sur le téléphone du loueur) ; 409 après `respondBy` |
+| `POST /contest` | Nouvelle, retour seulement : le locataire conteste la retenue depuis son compte, explication obligatoire ; 409 sans retenue ou après `respondBy` |
+| `POST /difference` | 409 au retour : accepter ou contester |
+
+**Règlement de la caution** (`ReturnSettlementService`), dans la transaction de la réponse, sous le
+verrou de la réservation : la réservation passe à Terminée (`completedAt`), la caution moins la retenue
+est remboursée (`DEPOSIT_RETURN`, au numéro du paiement) ; la retenue acceptée est versée au bénéficiaire
+sans commission (`DEPOSIT_RETENTION`, dette déduite) ; contestée, elle reste conservée (litige, phase 9).
+Les deux parties sont prévenues (`RENTAL_COMPLETED`, `RETENTION_CONTESTED` pour le loueur).
+
+**Délais** (`InspectionDeadlinesService`) : programmés à l'heure exacte dans la file `payments`
+(`inspection-deadline`), rattrapés par son balayage toutes les 2 minutes, décidés sous le verrou de la
+réservation (une réponse et un délai simultanés ne règlent la caution qu'une fois) :
+
+| Moment | Effet |
+| --- | --- |
+| `respondBy` − 24 h | Rappel au locataire (`RETURN_RESPONSE_REMINDER`), une fois par envoi |
+| `respondBy` | Acceptation tacite (`TACIT`) : même règlement qu'une acceptation |
+| Fin + 24 h, sans retour envoyé | Rappel au loueur (`RETURN_INSPECTION_REMINDER`), une fois |
+| Fin + 48 h, sans retour envoyé | Location terminée, caution rendue en totalité ; un brouillon ne retient rien |
+
+Une réponse arrivée après `respondBy` déclenche l'acceptation tacite et reçoit 409.
 
 ## États des lieux
 

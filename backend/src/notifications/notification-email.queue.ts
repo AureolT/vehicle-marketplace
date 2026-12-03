@@ -5,6 +5,9 @@ import { Redis } from 'ioredis';
 import type { Env } from '../config/env.schema.js';
 import { EmailSender } from '../email/email-sender.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { familyInfo, familyOf, isOptionalFamily } from './email-families.js';
+import { renderNotificationEmail } from './email-template.js';
+import { UnsubscribeTokens } from './unsubscribe-token.js';
 
 export const NOTIFICATION_EMAIL_QUEUE = 'notification-emails';
 
@@ -32,6 +35,7 @@ export class NotificationEmailQueue implements OnModuleInit, OnApplicationShutdo
   constructor(
     private readonly prisma: PrismaService,
     private readonly email: EmailSender,
+    private readonly tokens: UnsubscribeTokens,
     config: ConfigService<Env, true>,
   ) {
     this.redisUrl = config.get('REDIS_URL', { infer: true });
@@ -69,17 +73,42 @@ export class NotificationEmailQueue implements OnModuleInit, OnApplicationShutdo
     );
   }
 
+  // Mis en forme au moment de l'envoi : un choix d'e-mail fait entre-temps est respecté. Une famille
+  // coupée n'envoie rien ; la notification reste dans l'application.
   async deliver({ notificationId }: NotificationEmailJob): Promise<void> {
     const notification = await this.prisma.notification.findUnique({
       where: { id: notificationId },
-      include: { user: { select: { email: true, firstName: true } } },
+      include: {
+        user: {
+          select: { email: true, firstName: true, emailOptOuts: { select: { family: true } } },
+        },
+      },
     });
     if (!notification) return;
-    const link = notification.link ? `\n\n${this.frontendUrl}${notification.link}` : '';
+    const family = familyOf(notification.type);
+    const optional = isOptionalFamily(family);
+    if (optional && notification.user.emailOptOuts.some((optOut) => optOut.family === family)) {
+      return;
+    }
+    const unsubscribeUrl = optional
+      ? `${this.frontendUrl}/desinscription?jeton=${this.tokens.sign(notification.userId, family)}`
+      : null;
+    const content = renderNotificationEmail({
+      firstName: notification.user.firstName,
+      title: notification.title,
+      body: notification.body,
+      url: notification.link ? `${this.frontendUrl}${notification.link}` : null,
+      unsubscribe: unsubscribeUrl
+        ? {
+            label: `Ne plus recevoir les e-mails « ${familyInfo(family).label.toLowerCase()} »`,
+            url: unsubscribeUrl,
+          }
+        : null,
+    });
     await this.email.send({
       to: notification.user.email,
-      subject: notification.title,
-      text: `Bonjour ${notification.user.firstName},\n\n${notification.body}${link}\n\nL’équipe Dohoun`,
+      ...content,
+      ...(unsubscribeUrl ? { headers: { 'List-Unsubscribe': `<${unsubscribeUrl}>` } } : {}),
     });
   }
 

@@ -743,6 +743,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/email-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes choix d’e-mails
+         * @description Chaque famille d’e-mails, si elle se coupe (`optional`) et si elle est envoyée (`enabled`). La notification dans l’application est toujours enregistrée.
+         */
+        get: operations["EmailPreferencesController_list_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/email-preferences/{family}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Couper ou rétablir une famille d’e-mails
+         * @description Seulement REMINDERS et REVIEWS ; 400 pour une famille toujours envoyée. Inscrit au journal d’audit.
+         */
+        put: operations["EmailPreferencesController_update_v1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email-preferences/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire un lien de désinscription
+         * @description Public, sans session. Famille du lien et si elle est envoyée ; ne change rien. 400 « Lien invalide. » pour un jeton modifié ou inconnu.
+         */
+        get: operations["EmailPreferencesController_read_v1"];
+        put?: never;
+        /**
+         * Se désinscrire par le lien d’un e-mail
+         * @description Public, sans session : le jeton signé tient lieu de preuve, pour ce compte et cette famille seulement. Coupe la famille (ou la rétablit avec `enabled: true`). 400 « Lien invalide. » sinon.
+         */
+        post: operations["EmailPreferencesController_unsubscribe_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cities": {
         parameters: {
             query?: never;
@@ -2755,10 +2819,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance ; BOOKING_REQUESTED : nouvelle demande de réservation à traiter ; BOOKING_ACCEPTED : demande acceptée, paiement attendu ; BOOKING_DECLINED : demande refusée ; BOOKING_EXPIRED : demande sans réponse ou réservation non payée dans le délai ; BOOKING_CANCELLED : réservation annulée par le locataire ou le loueur ; MISSION_ASSIGNED : nouvelle mission pour le chauffeur ; MISSION_REMOVED : mission retirée, annulée ou expirée ; AGENCY_DRIVER_LEFT : chauffeur parti, missions à réaffecter
+             * @description VERIFICATION_APPROVED : pièce, agence ou documents validés ; VERIFICATION_REJECTED : refusés ; VEHICLE_DOCUMENT_EXPIRING : assurance ou visite technique à renouveler (30 jours avant) ; VEHICLE_SUSPENDED : annonce suspendue à l’échéance ; BOOKING_REQUESTED : nouvelle demande de réservation à traiter ; BOOKING_ACCEPTED : demande acceptée, paiement attendu ; BOOKING_DECLINED : demande refusée ; BOOKING_EXPIRED : demande sans réponse ou réservation non payée dans le délai ; BOOKING_CANCELLED : réservation annulée par le locataire ou le loueur ; MISSION_ASSIGNED : nouvelle mission pour le chauffeur ; MISSION_REMOVED : mission retirée, annulée ou expirée ; AGENCY_DRIVER_LEFT : chauffeur parti, missions à réaffecter. Paiements (phase 6) : BOOKING_PAID, PAYMENT_REFUNDED, REFUND_SENT, REFUND_ACTION_REQUIRED, PAYOUT_SENT, PAYOUT_ACTION_REQUIRED, PAYOUT_ACCOUNT_CHANGED. États des lieux (phase 7) : INSPECTION_TO_SIGN, INSPECTION_DIFFERENCE, RENTAL_STARTED, VEHICLE_NOT_PROVIDED, RETURN_TO_REVIEW, RETURN_RESPONSE_REMINDER, RETURN_INSPECTION_REMINDER, RETENTION_CONTESTED, RENTAL_COMPLETED. Avis (phase 8) : REVIEW_INVITATION, REVIEW_REMINDER, REVIEW_PUBLISHED. Rappels (phase 8) : BOOKING_RESPONSE_REMINDER (6 h avant l’expiration d’une demande), PAYMENT_REMINDER (3 h avant la fin du délai de paiement), DEPARTURE_REMINDER (veille du départ), RETURN_REMINDER (dernier jour)
              * @enum {string}
              */
-            type: "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VEHICLE_DOCUMENT_EXPIRING" | "VEHICLE_SUSPENDED" | "BOOKING_REQUESTED" | "BOOKING_ACCEPTED" | "BOOKING_DECLINED" | "BOOKING_EXPIRED" | "BOOKING_CANCELLED" | "MISSION_ASSIGNED" | "MISSION_REMOVED" | "AGENCY_DRIVER_LEFT";
+            type: "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VEHICLE_DOCUMENT_EXPIRING" | "VEHICLE_SUSPENDED" | "BOOKING_REQUESTED" | "BOOKING_ACCEPTED" | "BOOKING_DECLINED" | "BOOKING_EXPIRED" | "BOOKING_CANCELLED" | "MISSION_ASSIGNED" | "MISSION_REMOVED" | "AGENCY_DRIVER_LEFT" | "BOOKING_PAID" | "PAYMENT_REFUNDED" | "REFUND_SENT" | "REFUND_ACTION_REQUIRED" | "PAYOUT_SENT" | "PAYOUT_ACTION_REQUIRED" | "PAYOUT_ACCOUNT_CHANGED" | "INSPECTION_TO_SIGN" | "INSPECTION_DIFFERENCE" | "RENTAL_STARTED" | "VEHICLE_NOT_PROVIDED" | "RETURN_TO_REVIEW" | "RETURN_RESPONSE_REMINDER" | "RETURN_INSPECTION_REMINDER" | "RETENTION_CONTESTED" | "RENTAL_COMPLETED" | "REVIEW_INVITATION" | "REVIEW_REMINDER" | "REVIEW_PUBLISHED" | "BOOKING_RESPONSE_REMINDER" | "PAYMENT_REMINDER" | "DEPARTURE_REMINDER" | "RETURN_REMINDER";
             /** @example Pièce d’identité vérifiée */
             title: string;
             body: string;
@@ -2774,6 +2838,41 @@ export interface components {
             readAt: string | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        EmailPreferences: {
+            families: components["schemas"]["EmailPreference"][];
+        };
+        EmailPreference: {
+            family: components["schemas"]["EmailFamily"];
+            /** @example Rappels */
+            label: string;
+            description: string;
+            /** @description false : toujours envoyés */
+            optional: boolean;
+            enabled: boolean;
+        };
+        /**
+         * @description Famille d’e-mails. Seules REMINDERS (rappels) et REVIEWS (avis) se coupent ; les autres partent toujours
+         * @enum {string}
+         */
+        EmailFamily: "ACCOUNT" | "BOOKINGS" | "PAYMENTS" | "INSPECTIONS" | "REMINDERS" | "REVIEWS";
+        UpdateEmailPreference: {
+            enabled: boolean;
+        };
+        /** @description Sans adresse ni nom */
+        UnsubscribeState: {
+            family: components["schemas"]["EmailFamily"];
+            label: string;
+            enabled: boolean;
+        };
+        Unsubscribe: {
+            /** @description Jeton du lien en bas de l’e-mail (`jeton`) */
+            token: string;
+            /**
+             * @description false : couper (par défaut) ; true : rétablir
+             * @default false
+             */
+            enabled: boolean;
         };
         CityList: components["schemas"]["City"][];
         City: {
@@ -6657,6 +6756,144 @@ export interface operations {
             };
             /** @description Ressource introuvable */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    EmailPreferencesController_list_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Choix des e-mails */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailPreferences"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    EmailPreferencesController_update_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family: components["schemas"]["EmailFamily"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateEmailPreference"];
+            };
+        };
+        responses: {
+            /** @description Choix des e-mails */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailPreferences"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    EmailPreferencesController_read_v1: {
+        parameters: {
+            query: {
+                /** @description Jeton du lien en bas de l’e-mail (`jeton`) */
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Famille du lien */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnsubscribeState"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    EmailPreferencesController_unsubscribe_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Unsubscribe"];
+            };
+        };
+        responses: {
+            /** @description Famille du lien */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnsubscribeState"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

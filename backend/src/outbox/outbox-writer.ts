@@ -7,6 +7,8 @@ export interface OutboxMessage {
   to: string;
   subject?: string;
   text: string;
+  html?: string;
+  headers?: Record<string, string>;
 }
 
 // Réservé aux tests de bout en bout (NODE_ENV=test) : le navigateur de test lit les codes dans ce dossier.

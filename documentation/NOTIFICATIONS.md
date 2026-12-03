@@ -30,7 +30,10 @@ L'e-mail n'est pas envoyé pendant l'action qui le déclenche : il est placé da
 - **Un seul e-mail par notification**, même si l'envoi est planifié plusieurs fois.
 - **Cohérence** : la notification est enregistrée dans la même transaction que l'action. Si l'action
   échoue, il n'y a ni notification ni e-mail ; l'e-mail n'est planifié qu'une fois l'action validée.
-- L'e-mail contient le titre, le message et le lien complet vers le site (`FRONTEND_URL`).
+- L'e-mail est **mis en forme au moment de l'envoi** (HTML aux styles en ligne, avec sa version texte) :
+  le titre, « Bonjour {prénom} », le message, un bouton « Ouvrir sur Dohoun » vers la page concernée
+  (`FRONTEND_URL`), et pour les familles facultatives un lien de désinscription (et l'en-tête
+  `List-Unsubscribe`). Un choix d'e-mail fait entre la notification et l'envoi est respecté.
 
 La même file servira aux autres envois différés (rappels de réservation, versements, SMS). Les contrôles
 périodiques passent eux aussi par BullMQ (tâche planifiée `vehicle-expiries`, voir [`VEHICULES.md`](VEHICULES.md) ;
@@ -73,12 +76,52 @@ Détail des notifications des paiements et des états des lieux dans [`PAIEMENTS
 
 ## Phase 8 : rappels, avis et choix des e-mails
 
-Décidé le 3 décembre 2026 ([`AVIS.md`](AVIS.md), [CU-NOT-01](cas-utilisation/CU-NOT-01-rappels-preferences.md)) :
+Décidé le 3 décembre 2026 ([`AVIS.md`](AVIS.md), [CU-NOT-01](cas-utilisation/CU-NOT-01-rappels-preferences.md)).
+Toujours **aucun SMS** en dehors des codes.
 
-- **Rappels de la réservation**, dans l'application et par e-mail : réponse attendue (6 h avant
-  l'expiration), paiement attendu (3 h avant la fin du délai), veille du départ (18 h), dernier jour (8 h).
-- **Avis** : invitation à la fin de la location, rappel au 7e jour, avis publiés.
-- **E-mails mis en forme** (HTML et texte) avec un bouton vers la page concernée.
-- **Choix des e-mails** : les familles « rappels » et « avis » se coupent depuis le compte ou par un lien signé
-  en bas de chaque e-mail ; les autres partent toujours. La notification dans l'application reste.
-- Toujours **aucun SMS** en dehors des codes.
+### Rappels de la réservation (tâche 8.4)
+
+Dans l'application et par e-mail. Le balayage de la file `payments` (toutes les 2 minutes) cherche les
+rappels dus (`BookingRemindersService`) ; chacun est décidé sous le verrou de la réservation et inscrit
+dans `booking_reminders` (clé réservation et échéance) : **un seul envoi par échéance**, et aucun si la
+réservation a changé de statut. Un rappel n'est envoyé que si l'étape qui ouvre l'échéance est arrivée
+avant son heure (demande envoyée, acceptation, paiement, départ) : une réservation payée après 18 h la
+veille n'a pas de rappel de départ.
+
+| Échéance | Statut | Heure | Destinataires | Titre |
+|---|---|---|---|---|
+| Réponse | Demande en attente | 6 h avant l'expiration | Propriétaire, ou titulaire et gérants | « Demande en attente : plus que 6 h pour répondre » |
+| Paiement | Acceptée | 3 h avant la fin du délai | Locataire | « Paiement attendu avant 18:00 » |
+| Départ | Payée | Veille, 18 h (Bénin) | Locataire ; propriétaire, ou titulaire et gérants (avec « Aucun chauffeur affecté » s'il en faut un) ; chauffeur affecté | « Votre location commence demain » ; « Remise du véhicule demain » |
+| Retour | En cours | Dernier jour, 8 h | Locataire ; propriétaire, ou titulaire et gérants | « Dernier jour de location » |
+
+Les délais sont des réglages (`BOOKING_RESPONSE_REMINDER_HOURS`, `PAYMENT_REMINDER_HOURS`,
+`DEPARTURE_REMINDER_HOUR`, `RETURN_REMINDER_HOUR`, voir [`AVIS.md`](AVIS.md#réglages)). Les rappels d'avis
+(7e jour) sont décrits dans [`AVIS.md`](AVIS.md).
+
+### Familles d'e-mails et désinscription
+
+Chaque type de notification appartient à une famille (`email-families.ts`). Seules deux se coupent ; la
+notification dans l'application est enregistrée dans tous les cas.
+
+| Famille | Contenu | Se coupe |
+|---|---|---|
+| `ACCOUNT` Compte et sécurité | Vérifications, documents et annonces | Non |
+| `BOOKINGS` Réservations | Demandes, réponses, annulations, missions | Non |
+| `PAYMENTS` Paiements | Paiements, remboursements, versements, compte de versement | Non |
+| `INSPECTIONS` États des lieux | Départ, retour, caution, fin de location, et leurs rappels (acceptation tacite, retenue) | Non |
+| `REMINDERS` Rappels | Réponse, paiement, départ, retour, avis à écrire | Oui |
+| `REVIEWS` Avis | Invitation à noter une location, avis publiés | Oui |
+
+| Route | Rôle |
+|---|---|
+| `GET /api/v1/users/me/email-preferences` | Les familles, si elles se coupent et si elles sont envoyées |
+| `PUT /api/v1/users/me/email-preferences/{family}` | `{ "enabled": false }` coupe, `true` rétablit ; 400 pour une famille toujours envoyée |
+| `GET /api/v1/email-preferences/unsubscribe?token=` | Public : famille d'un lien et son état, sans rien changer |
+| `POST /api/v1/email-preferences/unsubscribe` | Public : `{ token }` coupe la famille du lien, `{ token, enabled: true }` la rétablit ; 400 « Lien invalide. » |
+
+**Lien de désinscription** : `{FRONTEND_URL}/desinscription?jeton={compte}.{famille}.{signature}`, propre au
+compte et à la famille, sans adresse ni nom. La signature est un HMAC-SHA256 dont la clé est dérivée de
+`OTP_SECRET` avec une étiquette propre à cet usage : un jeton ne vaut que pour se désinscrire, et changer
+de secret invalide les anciens liens. **Journal d'audit** : `email.preference.changed` (famille, activée ou
+non, `account` ou `link` ; sans auteur pour un lien).

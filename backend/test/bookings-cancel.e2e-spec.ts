@@ -6,7 +6,9 @@ import { AppModule } from '../src/app.module.js';
 import { BookingExpiryService } from '../src/bookings/booking-expiry.service.js';
 import { configureApp } from '../src/configure-app.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { SmsSender } from '../src/sms/sms-sender.js';
 import { day, inDays, publishedVehicle, verifiedRenter } from './support/bookings.js';
+import { FakeSmsSender } from './support/fake-sms.sender.js';
 import { resetState } from './support/reset.js';
 import { createUser } from './support/users.js';
 
@@ -19,6 +21,7 @@ describe('Annulation d’une réservation (e2e)', () => {
   let renter: Actor;
   let vehicleId: string;
   const http = () => request(app.getHttpServer());
+  const sms = new FakeSmsSender();
 
   // 7 jours à 25 000 FCFA avec 10 % à la semaine : 157 500 FCFA, caution 100 000 FCFA.
   const requestBooking = async (from = 10, cookie = renter.cookie) => {
@@ -51,7 +54,10 @@ describe('Annulation d’une réservation (e2e)', () => {
     http().get(`/api/v1/bookings/mine/${id}/cancellation`).set('Cookie', renter.cookie);
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(SmsSender)
+      .useValue(sms)
+      .compile();
     app = configureApp(moduleRef.createNestApplication()) as INestApplication<App>;
     await app.init();
     prisma = app.get(PrismaService);
@@ -66,6 +72,12 @@ describe('Annulation d’une réservation (e2e)', () => {
     owner = await createUser(app, { roles: ['RENTER', 'OWNER'], firstName: 'Koffi' });
     renter = await verifiedRenter(app);
     vehicleId = await publishedVehicle(app, { ownerUserId: owner.user.id });
+    sms.clear();
+  });
+
+  // Les deux parties sont prévenues dans l'application et par e-mail, jamais par SMS (CU-RES-03).
+  afterEach(() => {
+    expect(sms.sent).toEqual([]);
   });
 
   it('laisse le locataire retirer une demande en attente, sans frais', async () => {

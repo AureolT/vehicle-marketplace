@@ -13,7 +13,9 @@ import {
 import { BookingExpiryService } from '../src/bookings/booking-expiry.service.js';
 import { configureApp } from '../src/configure-app.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { SmsSender } from '../src/sms/sms-sender.js';
 import { inDays, publishedVehicle, verifiedRenter } from './support/bookings.js';
+import { FakeSmsSender } from './support/fake-sms.sender.js';
 import { resetState } from './support/reset.js';
 import { createUser } from './support/users.js';
 
@@ -30,6 +32,7 @@ describe('Expiration des réservations (e2e)', () => {
   let renter: Actor;
   let vehicleId: string;
   const http = () => request(app.getHttpServer());
+  const sms = new FakeSmsSender();
 
   const requestBooking = async (cookie = renter.cookie, vehicle = vehicleId, from = 10) => {
     const res = await http()
@@ -61,7 +64,10 @@ describe('Expiration des réservations (e2e)', () => {
     });
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(SmsSender)
+      .useValue(sms)
+      .compile();
     app = configureApp(moduleRef.createNestApplication()) as INestApplication<App>;
     await app.init();
     prisma = app.get(PrismaService);
@@ -83,6 +89,12 @@ describe('Expiration des réservations (e2e)', () => {
     owner = await createUser(app, { roles: ['RENTER', 'OWNER'], firstName: 'Koffi' });
     renter = await verifiedRenter(app);
     vehicleId = await publishedVehicle(app, { ownerUserId: owner.user.id });
+    sms.clear();
+  });
+
+  // Les deux parties sont prévenues dans l'application et par e-mail, jamais par SMS (CU-RES-03).
+  afterEach(() => {
+    expect(sms.sent).toEqual([]);
   });
 
   it('fait expirer une demande sans réponse et prévient les deux parties', async () => {

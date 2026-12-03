@@ -95,14 +95,16 @@ Exemple : Awa, gérante de « Cotonou Auto Location », affecte Sèna à la loca
 
 ## Critères d'acceptation
 
-- [ ] Le titulaire et un gérant peuvent inviter un chauffeur ; un gérant ne peut toujours pas inviter un gérant (403).
-- [ ] À l'acceptation, le chauffeur a le rôle Chauffeur et ne voit ni les demandes, ni les réservations, ni les véhicules, ni l'équipe de l'agence (404 ou 403 sur l'API).
-- [ ] Une réservation avec chauffeur acceptée ou payée reçoit un chauffeur de l'agence au permis vérifié ; le chauffeur est prévenu.
-- [ ] L'affectation est refusée pour une réservation sans chauffeur, d'un particulier, inactive ou après le départ (409).
-- [ ] L'affectation est refusée pour une personne qui n'est pas chauffeur de l'agence ou dont le permis n'est pas vérifié (422).
-- [ ] Un chauffeur ne peut pas avoir deux missions qui se chevauchent, même avec deux affectations simultanées (409).
-- [ ] Le chauffeur voit ses missions sans aucun montant ; le téléphone du locataire n'apparaît qu'après le paiement.
-- [ ] Changer ou retirer le chauffeur prévient les chauffeurs concernés ; une annulation ou une expiration aussi.
-- [ ] Un chauffeur qui quitte l'agence ou en est retiré perd ses missions à venir ; le titulaire et les gérants sont prévenus.
-- [ ] Chaque action listée dans le journal d'audit crée une entrée.
-- [ ] Toutes les routes utilisées sont documentées dans Swagger.
+Vérifiés à la clôture de la phase 5 (tâche 5.9). API : `backend/test/agency-drivers.e2e-spec.ts` ; écrans (affectation, missions sans montant, téléphone après le paiement) : `frontend/src/app/compte/demandes/demandes.test.tsx` et `missions/missions.test.tsx`.
+
+- [x] Le titulaire et un gérant peuvent inviter un chauffeur ; un gérant ne peut toujours pas inviter un gérant (403).
+- [x] À l'acceptation, le chauffeur a le rôle Chauffeur et ne voit ni les demandes, ni les réservations, ni les véhicules, ni l'équipe de l'agence (404 ou 403 sur l'API).
+- [x] Une réservation avec chauffeur acceptée ou payée reçoit un chauffeur de l'agence au permis vérifié ; le chauffeur est prévenu.
+- [x] L'affectation est refusée pour une réservation sans chauffeur, d'un particulier, inactive ou après le départ (409).
+- [x] L'affectation est refusée pour une personne qui n'est pas chauffeur de l'agence ou dont le permis n'est pas vérifié (422).
+- [x] Un chauffeur ne peut pas avoir deux missions qui se chevauchent, même avec deux affectations simultanées (409).
+- [x] Le chauffeur voit ses missions sans aucun montant ; le téléphone du locataire n'apparaît qu'après le paiement.
+- [x] Changer ou retirer le chauffeur prévient les chauffeurs concernés ; une annulation ou une expiration aussi.
+- [x] Un chauffeur qui quitte l'agence ou en est retiré perd ses missions à venir ; le titulaire et les gérants sont prévenus.
+- [x] Chaque action listée dans le journal d'audit crée une entrée.
+- [x] Toutes les routes utilisées sont documentées dans Swagger.

@@ -200,7 +200,7 @@ export function BookingRequest() {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <Link
           href={`/vehicules/${id}?debut=${startsOn}&fin=${endsOn}${withDriver ? '&chauffeur=avec' : ''}`}
@@ -311,72 +311,75 @@ export function BookingRequest() {
         )}
       </Card>
 
-      <Card
-        title="Message au propriétaire"
-        description="Facultatif : le motif du voyage, l’heure de prise en charge…"
-      >
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={messageId} className="sr-only">
-            Message au propriétaire
-          </label>
-          <textarea
-            id={messageId}
-            name="message"
-            rows={3}
-            maxLength={MESSAGE_MAX}
-            value={message}
-            onChange={(event) => {
-              setMessage(event.target.value);
-              draftMessage.save(id, event.target.value);
-            }}
-            className="rounded-md border border-strong bg-surface px-3 py-2 text-body text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
-          />
-          <p className="text-right text-caption text-secondary">
-            {message.length} / {MESSAGE_MAX}
+      {/* Formulaire séparé : la vérification du numéro, plus haut, a ses propres formulaires. */}
+      <form onSubmit={submit} className="flex flex-col gap-6">
+        <Card
+          title="Message au propriétaire"
+          description="Facultatif : le motif du voyage, l’heure de prise en charge…"
+        >
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={messageId} className="sr-only">
+              Message au propriétaire
+            </label>
+            <textarea
+              id={messageId}
+              name="message"
+              rows={3}
+              maxLength={MESSAGE_MAX}
+              value={message}
+              onChange={(event) => {
+                setMessage(event.target.value);
+                draftMessage.save(id, event.target.value);
+              }}
+              className="rounded-md border border-strong bg-surface px-3 py-2 text-body text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+            />
+            <p className="text-right text-caption text-secondary">
+              {message.length} / {MESSAGE_MAX}
+            </p>
+          </div>
+        </Card>
+
+        {quote && (
+          <Card title="Prix">
+            <PriceBreakdown
+              price={{
+                dailyPrice: listing.dailyPrice,
+                days: quote.days,
+                baseAmount: quote.rentalAmount,
+                discountPercent: quote.discountPercent,
+                discountAmount: quote.discountAmount,
+                driverAmount: quote.driverAmount,
+                totalAmount: quote.totalAmount,
+                depositAmount: quote.depositAmount,
+              }}
+            />
+          </Card>
+        )}
+
+        {notice && <FormAlert tone="info">{notice}</FormAlert>}
+        {error && (
+          <FormAlert>
+            {error.text}{' '}
+            {error.mine && (
+              <Link href="/compte/reservations" className="underline">
+                Voir mes réservations
+              </Link>
+            )}
+          </FormAlert>
+        )}
+
+        <div className="flex flex-col gap-2">
+          <Button type="submit" fullWidth disabled={!canSend}>
+            {busy
+              ? 'Envoi…'
+              : `Envoyer la demande${quote ? ` · ${formatFcfa(quote.totalAmount)}` : ''}`}
+          </Button>
+          <p className="text-center text-small text-secondary">
+            Le propriétaire a 24 h pour répondre. Vous ne payez qu’après son accord, dans les 12 h.
+            Annulation gratuite jusqu’à 48 h avant le départ.
           </p>
         </div>
-      </Card>
-
-      {quote && (
-        <Card title="Prix">
-          <PriceBreakdown
-            price={{
-              dailyPrice: listing.dailyPrice,
-              days: quote.days,
-              baseAmount: quote.rentalAmount,
-              discountPercent: quote.discountPercent,
-              discountAmount: quote.discountAmount,
-              driverAmount: quote.driverAmount,
-              totalAmount: quote.totalAmount,
-              depositAmount: quote.depositAmount,
-            }}
-          />
-        </Card>
-      )}
-
-      {notice && <FormAlert tone="info">{notice}</FormAlert>}
-      {error && (
-        <FormAlert>
-          {error.text}{' '}
-          {error.mine && (
-            <Link href="/compte/reservations" className="underline">
-              Voir mes réservations
-            </Link>
-          )}
-        </FormAlert>
-      )}
-
-      <div className="flex flex-col gap-2">
-        <Button type="submit" fullWidth disabled={!canSend}>
-          {busy
-            ? 'Envoi…'
-            : `Envoyer la demande${quote ? ` · ${formatFcfa(quote.totalAmount)}` : ''}`}
-        </Button>
-        <p className="text-center text-small text-secondary">
-          Le propriétaire a 24 h pour répondre. Vous ne payez qu’après son accord, dans les 12 h.
-          Annulation gratuite jusqu’à 48 h avant le départ.
-        </p>
-      </div>
-    </form>
+      </form>
+    </div>
   );
 }

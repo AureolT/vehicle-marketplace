@@ -71,6 +71,11 @@ Les listes sont paginées par curseur :
 
 Le curseur est opaque et stable même si des éléments sont ajoutés pendant le parcours.
 
+Exceptions paginées par numéro de page, parce que leur tri n'est pas chronologique ou que l'écran affiche un
+total : recherche publique, demandes reçues (`GET /bookings/received`) et missions des chauffeurs
+(`GET /bookings/missions`) — requête `?page=1`, réponse
+`{ "data": [...], "page": 1, "pageSize": 20, "total": 42 }`.
+
 ## Authentification
 
 Les routes protégées (à partir de la phase 1) exigent un jeton Bearer :

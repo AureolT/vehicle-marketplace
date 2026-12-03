@@ -96,15 +96,17 @@ Le locataire choisit « Avec chauffeur » sur une annonce qui le propose. Le sup
 
 ## Critères d'acceptation
 
-- [ ] Un locataire vérifié envoie une demande valide : statut En attente, prix figé enregistré en entiers, délai de réponse correct, notification et e-mail aux destinataires.
-- [ ] Le prix enregistré est identique à celui de la recherche pour les mêmes dates et options, et ne change pas si le propriétaire modifie ses tarifs ensuite.
-- [ ] Un locataire sans numéro vérifié, sans identité vérifiée, ou sans permis vérifié alors qu'il conduit lui-même reçoit 403 avec la liste des conditions manquantes.
-- [ ] Une location avec chauffeur ne demande pas le permis.
-- [ ] Des dates qui ne respectent pas le préavis ou les durées de l'annonce sont refusées (422).
-- [ ] Des dates qui chevauchent une indisponibilité ou une réservation acceptée sont refusées (409).
-- [ ] Deux locataires peuvent envoyer une demande sur les mêmes dates.
-- [ ] Un propriétaire ou un membre de l'agence ne peut pas réserver son propre véhicule (403).
-- [ ] Une sixième demande en attente est refusée (429).
-- [ ] Un visiteur non connecté qui clique sur « Réserver » s'inscrit puis revient au récapitulatif avec ses dates, son option et son message.
-- [ ] Le corps de la requête n'accepte aucun montant : un prix envoyé par le navigateur n'est jamais enregistré.
-- [ ] Toutes les routes utilisées sont documentées dans Swagger.
+Vérifiés à la clôture de la phase 5 (tâche 5.9). API : `backend/test/bookings-request.e2e-spec.ts` et `bookings-model.e2e-spec.ts` ; écran : `frontend/src/app/compte/reserver/[id]/booking-request.test.tsx` ; dans le navigateur, inscription depuis la fiche puis retour au récapitulatif avec les dates et le message : `e2e/tests/booking.spec.ts` ; Swagger : `backend/test/openapi.e2e-spec.ts`.
+
+- [x] Un locataire vérifié envoie une demande valide : statut En attente, prix figé enregistré en entiers, délai de réponse correct, notification et e-mail aux destinataires.
+- [x] Le prix enregistré est identique à celui de la recherche pour les mêmes dates et options, et ne change pas si le propriétaire modifie ses tarifs ensuite.
+- [x] Un locataire sans numéro vérifié, sans identité vérifiée, ou sans permis vérifié alors qu'il conduit lui-même reçoit 403 avec la liste des conditions manquantes.
+- [x] Une location avec chauffeur ne demande pas le permis.
+- [x] Des dates qui ne respectent pas le préavis ou les durées de l'annonce sont refusées (422).
+- [x] Des dates qui chevauchent une indisponibilité ou une réservation acceptée sont refusées (409).
+- [x] Deux locataires peuvent envoyer une demande sur les mêmes dates.
+- [x] Un propriétaire ou un membre de l'agence ne peut pas réserver son propre véhicule (403).
+- [x] Une sixième demande en attente est refusée (429).
+- [x] Un visiteur non connecté qui clique sur « Réserver » s'inscrit puis revient au récapitulatif avec ses dates, son option et son message.
+- [x] Le corps de la requête n'accepte aucun montant : un prix envoyé par le navigateur n'est jamais enregistré.
+- [x] Toutes les routes utilisées sont documentées dans Swagger.

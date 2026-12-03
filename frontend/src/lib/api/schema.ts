@@ -2167,6 +2167,172 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/listings/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Avis d’une annonce
+         * @description Public, sans session. Avis des locataires sur ce véhicule et moyennes par critère. 10 avis par page, du plus récent au plus ancien ; seuls les avis publiés et non masqués, qui seuls comptent dans les moyennes (montrées à partir de 3 avis). `reportedByMe` si le compte connecté les a signalés. 404 si l’annonce n’est pas publique.
+         */
+        get: operations["ReviewPagesController_listing_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/renter-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Avis sur le locataire d’une demande
+         * @description Réservé au loueur de la demande (propriétaire, titulaire ou gérant ; 404 pour les autres comptes, le locataire et le chauffeur). Avis des loueurs précédents sur ce locataire. 10 avis par page, du plus récent au plus ancien ; seuls les avis publiés et non masqués, qui seuls comptent dans les moyennes (montrées à partir de 3 avis). `reportedByMe` si le compte connecté les a signalés.
+         */
+        get: operations["ReviewPagesController_renter_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes avis
+         * @description `received` : avis publiés sur le compte, comme locataire et comme loueur (propriétaire, ou titulaire et gérant pour l’agence). `written` : avis écrits par le compte, publiés ou non. 10 par page, les plus récents d’abord.
+         */
+        get: operations["ReviewPagesController_mine_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/{id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signaler un avis
+         * @description Avis publié et visible du compte : tout avis sur un loueur ; un avis sur un locataire pour ce locataire et les loueurs qui ont reçu une demande de sa part (404 sinon).
+         *
+         *     L’avis reste visible : l’opératrice décide (phase 9).
+         *
+         *     409 : son propre avis (`REVIEW_OWN`), ou déjà signalé par ce compte (`REVIEW_ALREADY_REPORTED`).
+         *
+         *     429 : plus de 20 signalements en une heure.
+         */
+        post: operations["ReviewPagesController_report_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/owners/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Profil public d’un propriétaire
+         * @description Public, sans session. Badges, ancienneté, locations terminées, note moyenne (à partir de 3 avis) et annonces publiées ; jamais de nom complet, téléphone, e-mail ni plaque. 404 pour un compte suspendu ou qui n’est pas propriétaire.
+         */
+        get: operations["ProfilesController_owner_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/owners/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Avis sur un propriétaire
+         * @description Public, sans session. Avis des locataires sur tous ses véhicules, y compris les annonces retirées ; 10 par page, du plus récent au plus ancien. `reportedByMe` si le compte connecté les a signalés.
+         */
+        get: operations["ProfilesController_ownerReviews_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/agencies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Profil public d’une agence
+         * @description Public, sans session. Badges, ancienneté, locations terminées, note moyenne (à partir de 3 avis) et annonces publiées ; jamais de nom complet, téléphone, e-mail ni plaque. 404 pour une agence non vérifiée ou suspendue.
+         */
+        get: operations["ProfilesController_agency_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/agencies/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Avis sur une agence
+         * @description Public, sans session. Avis des locataires sur tous ses véhicules, y compris les annonces retirées ; 10 par page, du plus récent au plus ancien. `reportedByMe` si le compte connecté les a signalés.
+         */
+        get: operations["ProfilesController_agencyReviews_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -3094,13 +3260,15 @@ export interface components {
                 /** @enum {string} */
                 view: "FRONT" | "BACK" | "SIDE" | "INTERIOR" | "OTHER";
             } | null;
-            publisher: components["schemas"]["ListingPublisher"];
+            publisher: components["schemas"]["PublicPublisher"];
+            /** @description Avis des locataires sur ce véhicule ; moyennes à partir de 3 avis */
+            rating: components["schemas"]["RatingSummary"];
             /** @description Prix des dates recherchées ; null sans dates */
             quote: components["schemas"]["ListingQuote"] | null;
             /** Format: date-time */
             publishedAt: string;
         };
-        ListingPublisher: {
+        PublicPublisher: {
             /** @enum {string} */
             kind: "OWNER" | "AGENCY";
             /**
@@ -3110,6 +3278,23 @@ export interface components {
             displayName: string;
             /** @enum {string} */
             badge: "Identité vérifiée" | "Agence vérifiée";
+            /**
+             * Format: uuid
+             * @description Profil public du loueur : `GET /profiles/owners/{id}` (OWNER) ou `GET /profiles/agencies/{id}` (AGENCY)
+             */
+            profileId: string;
+        };
+        RatingSummary: {
+            /** @description Avis publiés et non masqués */
+            count: number;
+            /** @description Moyenne des notes générales, au dixième ; null sous 3 avis */
+            average: number | null;
+            /** @description Moyenne des notes sur le véhicule, au dixième ; null sous 3 avis */
+            vehicleAverage: number | null;
+            /** @description Moyenne des notes de ponctualité, au dixième ; null sous 3 avis */
+            punctualityAverage: number | null;
+            /** @description Moyenne des notes de communication, au dixième ; null sous 3 avis */
+            communicationAverage: number | null;
         };
         ListingQuote: {
             days: number;
@@ -3122,7 +3307,7 @@ export interface components {
             depositAmount: number;
             withDriver: boolean;
         };
-        /** @description Fiche publique : jamais d’immatriculation ni d’identifiant de compte */
+        /** @description Fiche publique : jamais d’immatriculation ni de coordonnées ; le loueur par son profil public */
         ListingDetail: {
             /** Format: uuid */
             id: string;
@@ -3156,7 +3341,9 @@ export interface components {
                 /** @enum {string} */
                 view: "FRONT" | "BACK" | "SIDE" | "INTERIOR" | "OTHER";
             } | null;
-            publisher: components["schemas"]["ListingPublisher"];
+            publisher: components["schemas"]["PublicPublisher"];
+            /** @description Avis des locataires sur ce véhicule ; moyennes à partir de 3 avis */
+            rating: components["schemas"]["RatingSummary"];
             /** @description Prix des dates recherchées ; null sans dates */
             quote: components["schemas"]["ListingQuote"] | null;
             /** Format: date-time */
@@ -3613,6 +3800,17 @@ export interface components {
          * @enum {string}
          */
         BookingStatus: "PENDING" | "DECLINED" | "EXPIRED" | "ACCEPTED" | "CONFIRMED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+        ListingPublisher: {
+            /** @enum {string} */
+            kind: "OWNER" | "AGENCY";
+            /**
+             * @description Prénom et initiale du propriétaire, ou nom de l’agence
+             * @example Koffi Z.
+             */
+            displayName: string;
+            /** @enum {string} */
+            badge: "Identité vérifiée" | "Agence vérifiée";
+        };
         BookingPrice: {
             /** @example XOF */
             currency: string;
@@ -4348,6 +4546,8 @@ export interface components {
             publishedAt: string | null;
             /** Format: date-time */
             createdAt: string;
+            /** @description Le compte connecté a signalé cet avis ; false sans session */
+            reportedByMe: boolean;
         };
         NewReview: {
             /** @description Note générale, de 1 à 5 */
@@ -4360,6 +4560,95 @@ export interface components {
             communicationRating: number;
             /** @description Facultatif ; sans numéro de téléphone, adresse e-mail ni lien */
             comment?: string | null;
+        };
+        /** @description Avis publiés, du plus récent au plus ancien */
+        ReviewPage: {
+            rating: components["schemas"]["RatingSummary"];
+            data: components["schemas"]["Review"][];
+            page: number;
+            pageSize: number;
+            total: number;
+        };
+        AccountReviewPage: {
+            data: components["schemas"]["AccountReview"][];
+            page: number;
+            pageSize: number;
+            total: number;
+        };
+        AccountReview: {
+            /** Format: uuid */
+            id: string;
+            side: components["schemas"]["ReviewSide"];
+            /** @description Prénom et initiale, ou nom de l’agence */
+            author: string;
+            /**
+             * @description Mois de la location (AAAA-MM)
+             * @example 2026-12
+             */
+            period: string;
+            rating: number;
+            vehicleRating: number;
+            punctualityRating: number;
+            communicationRating: number;
+            comment: string | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Le compte connecté a signalé cet avis ; false sans session */
+            reportedByMe: boolean;
+            /** Format: uuid */
+            bookingId: string;
+            /** @example Toyota RAV4 */
+            vehicle: string;
+            /** @description Qui est noté : le loueur ou le locataire */
+            subject: string;
+        };
+        NewReviewReport: {
+            reason: components["schemas"]["ReviewReportReason"];
+            /** @description Précision facultative pour l’opératrice */
+            comment?: string | null;
+        };
+        /**
+         * @description ABUSIVE : propos injurieux ; PERSONAL_DATA : données personnelles ; OFF_TOPIC : hors sujet ; FAKE : faux avis
+         * @enum {string}
+         */
+        ReviewReportReason: "ABUSIVE" | "PERSONAL_DATA" | "OFF_TOPIC" | "FAKE";
+        ReviewReport: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            reviewId: string;
+            reason: components["schemas"]["ReviewReportReason"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @description Profil public d’un loueur : jamais de nom complet, téléphone, e-mail ni plaque */
+        PublicProfile: {
+            /** @enum {string} */
+            kind: "OWNER" | "AGENCY";
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Prénom et initiale du propriétaire, ou nom de l’agence
+             * @example Koffi A.
+             */
+            displayName: string;
+            /** @description Vérifications faites par la plateforme */
+            badges: ("Identité vérifiée" | "Téléphone vérifié" | "Agence vérifiée")[];
+            /**
+             * Format: date-time
+             * @description Création du compte ou de l’agence
+             */
+            memberSince: string;
+            /** @description Ville de l’agence, ou de la dernière annonce du propriétaire */
+            city: string | null;
+            /** @description Locations terminées */
+            completedRentals: number;
+            /** @description Avis des locataires sur tous ses véhicules ; moyennes à partir de 3 avis */
+            rating: components["schemas"]["RatingSummary"];
+            /** @description Annonces publiées, les plus récentes d’abord (20 au plus) */
+            listings: components["schemas"]["ListingSummary"][];
         };
         /**
          * @example {
@@ -11190,6 +11479,383 @@ export interface operations {
             };
             /** @description Conflit avec l’état actuel de la ressource */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReviewPagesController_listing_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant de l’annonce */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Avis du véhicule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPage"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReviewPagesController_renter_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant de la demande reçue */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Avis sur le locataire */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPage"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReviewPagesController_mine_v1: {
+        parameters: {
+            query?: {
+                /** @description received : avis publiés reçus ; written : avis écrits, publiés ou non */
+                direction?: "received" | "written";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Avis du compte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountReviewPage"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReviewPagesController_report_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de l’avis */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewReviewReport"];
+            };
+        };
+        responses: {
+            /** @description Signalement enregistré */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewReport"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ProfilesController_owner_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du profil (`publisher.profileId`) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profil public */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicProfile"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ProfilesController_ownerReviews_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du profil */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Avis du propriétaire */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPage"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ProfilesController_agency_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du profil (`publisher.profileId`) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profil public */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicProfile"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ProfilesController_agencyReviews_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du profil */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Avis de l’agence */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPage"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

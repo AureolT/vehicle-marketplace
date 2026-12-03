@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { citySchema } from '../cities/cities.schemas.js';
+import { ratingSummarySchema } from '../reviews/reviews.schemas.js';
 import { driverOptionSchema, vehicleCategorySchema } from './vehicles.schemas.js';
 
 export const LISTING_SEARCH_POLICY = {
@@ -82,6 +83,15 @@ export const publisherSchema = z
   })
   .meta({ id: 'ListingPublisher' });
 
+const publicPublisherSchema = publisherSchema
+  .extend({
+    profileId: z.uuid().meta({
+      description:
+        'Profil public du loueur : `GET /profiles/owners/{id}` (OWNER) ou `GET /profiles/agencies/{id}` (AGENCY)',
+    }),
+  })
+  .meta({ id: 'PublicPublisher' });
+
 export const photoSchema = z.object({
   url: z.string(),
   thumbnailUrl: z.string(),
@@ -106,7 +116,10 @@ export const listingSummarySchema = z
     driverOption: driverOptionSchema,
     driverDailyPrice: z.int().nullable(),
     coverPhoto: photoSchema.nullable(),
-    publisher: publisherSchema,
+    publisher: publicPublisherSchema,
+    rating: ratingSummarySchema.meta({
+      description: 'Avis des locataires sur ce véhicule ; moyennes à partir de 3 avis',
+    }),
     quote: quoteSchema
       .nullable()
       .meta({ description: 'Prix des dates recherchées ; null sans dates' }),
@@ -142,7 +155,8 @@ export const listingDetailSchema = listingSummarySchema
   })
   .meta({
     id: 'ListingDetail',
-    description: 'Fiche publique : jamais d’immatriculation ni d’identifiant de compte',
+    description:
+      'Fiche publique : jamais d’immatriculation ni de coordonnées ; le loueur par son profil public',
   });
 
 export const listingQuoteQuerySchema = z.object({

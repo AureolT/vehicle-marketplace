@@ -24,7 +24,19 @@ const listing: ListingSummary = {
     thumbnailUrl: '/api/v1/vehicle-photos/p1?taille=miniature',
     view: 'FRONT',
   },
-  publisher: { kind: 'OWNER', displayName: 'Koffi Z.', badge: 'Identité vérifiée' },
+  publisher: {
+    kind: 'OWNER',
+    displayName: 'Koffi Z.',
+    badge: 'Identité vérifiée',
+    profileId: '0193a000-0000-7000-8000-000000000002',
+  },
+  rating: {
+    count: 0,
+    average: null,
+    vehicleAverage: null,
+    punctualityAverage: null,
+    communicationAverage: null,
+  },
   quote: null,
   publishedAt: '2026-11-29T08:00:00.000Z',
 };

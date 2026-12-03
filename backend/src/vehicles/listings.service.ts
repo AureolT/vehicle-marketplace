@@ -1,7 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { toCityDto } from '../cities/cities.service.js';
+import type { Env } from '../config/env.schema.js';
 import type { Prisma, VehiclePhotoView } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { emptyRating, type RatingSummary, ratingStats } from '../reviews/review-stats.js';
 import { quote } from './pricing.js';
 import { localToday, rentalDays, rentalWindowProblem } from './rental-calendar.js';
 import { publicPhotoPath } from './vehicle-photos.service.js';
@@ -38,6 +41,8 @@ const listingSelect = {
   maxRentalDays: true,
   noticeDays: true,
   publishedAt: true,
+  ownerUserId: true,
+  agencyId: true,
   city: { select: { id: true, name: true, slug: true } },
   owner: { select: { firstName: true, lastName: true } },
   agency: { select: { name: true } },
@@ -80,7 +85,10 @@ interface Stay {
 
 @Injectable()
 export class ListingsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService<Env, true>,
+  ) {}
 
   async search(query: ListingSearchQuery) {
     const stay = this.stay(query.startsOn, query.endsOn);
@@ -110,8 +118,9 @@ export class ListingsService {
       this.prisma.vehicle.count({ where }),
     ]);
     const withDriver = query.driver === 'with';
+    const ratings = await this.ratings(rows);
     return {
-      data: rows.map((row) => this.toSummary(row, stay, withDriver)),
+      data: rows.map((row) => this.toSummary(row, ratings, stay, withDriver)),
       page: query.page,
       pageSize: LISTING_SEARCH_POLICY.pageSize,
       total,
@@ -129,7 +138,7 @@ export class ListingsService {
       const problem = rentalWindowProblem(row, stay.start, stay.end);
       if (problem) throw new BadRequestException(`startsOn: ${problem}`);
     }
-    const summary = this.toSummary(row, stay, query.withDriver ?? false);
+    const summary = this.toSummary(row, await this.ratings([row]), stay, query.withDriver ?? false);
     return {
       ...summary,
       color: row.color,
@@ -144,6 +153,27 @@ export class ListingsService {
       photos: row.photos.map(toPublicPhoto),
       available: stay ? await this.isFree(vehicleId, stay) : null,
     };
+  }
+
+  // Annonces publiées d'un loueur, pour son profil public : les plus récentes d'abord.
+  async publishedBy(owner: { ownerUserId: string } | { agencyId: string }) {
+    const rows = await this.prisma.vehicle.findMany({
+      where: { ...VISIBLE, ...owner },
+      orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+      take: LISTING_SEARCH_POLICY.pageSize,
+      select: listingSelect,
+    });
+    const ratings = await this.ratings(rows);
+    return rows.map((row) => this.toSummary(row, ratings, null, false));
+  }
+
+  private ratings(rows: { id: string }[]) {
+    return ratingStats(
+      this.prisma,
+      'vehicle',
+      rows.map(({ id }) => id),
+      this.config.get('REVIEW_MIN_FOR_AVERAGE', { infer: true }),
+    );
   }
 
   async isFree(vehicleId: string, { start, end }: Stay): Promise<boolean> {
@@ -182,7 +212,12 @@ export class ListingsService {
     };
   }
 
-  private toSummary(row: ListingRow, stay: Stay | null, wantsDriver: boolean) {
+  private toSummary(
+    row: ListingRow,
+    ratings: Map<string, RatingSummary>,
+    stay: Stay | null,
+    wantsDriver: boolean,
+  ) {
     const withDriver =
       row.driverOption === 'WITH_DRIVER' || (row.driverOption === 'BOTH' && wantsDriver);
     const [cover] = row.photos;
@@ -203,7 +238,8 @@ export class ListingsService {
       driverOption: row.driverOption,
       driverDailyPrice: row.driverDailyPrice,
       coverPhoto: cover ? toPublicPhoto(cover) : null,
-      publisher: toPublisher(row),
+      publisher: { ...toPublisher(row), profileId: (row.agencyId ?? row.ownerUserId)! },
+      rating: ratings.get(row.id) ?? emptyRating(),
       quote: stay
         ? {
             ...quote(row, rentalDays(stay.start, stay.end), withDriver),

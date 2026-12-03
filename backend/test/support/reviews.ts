@@ -51,3 +51,37 @@ export async function completedBooking(
   });
   return booking.id;
 }
+
+// Avis écrit directement en base : publié (par défaut), en attente ou masqué.
+export async function addReview(
+  app: INestApplication,
+  bookingId: string,
+  side: 'RENTER' | 'OWNER',
+  input: {
+    authorId: string;
+    rating?: number;
+    criteria?: number;
+    comment?: string;
+    state?: 'published' | 'pending' | 'hidden';
+    publishedDaysAgo?: number;
+  },
+): Promise<string> {
+  const state = input.state ?? 'published';
+  const publishedAt =
+    state === 'pending' ? null : new Date(Date.now() - (input.publishedDaysAgo ?? 0) * DAY_MS);
+  const review = await app.get(PrismaService).review.create({
+    data: {
+      bookingId,
+      side,
+      authorId: input.authorId,
+      rating: input.rating ?? 5,
+      vehicleRating: input.criteria ?? input.rating ?? 5,
+      punctualityRating: input.criteria ?? input.rating ?? 5,
+      communicationRating: input.criteria ?? input.rating ?? 5,
+      comment: input.comment ?? null,
+      publishedAt,
+      hiddenAt: state === 'hidden' ? new Date() : null,
+    },
+  });
+  return review.id;
+}

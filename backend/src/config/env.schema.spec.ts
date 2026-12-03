@@ -27,6 +27,13 @@ const paymentDefaults = {
   VEHICLE_NOT_PROVIDED_AFTER_HOUR: 12,
   RETURN_RESPONSE_HOURS: 48,
   RETURN_INSPECTION_DEADLINE_HOURS: 48,
+  REVIEW_WINDOW_DAYS: 14,
+  REVIEW_REMINDER_DAYS: 7,
+  REVIEW_MIN_FOR_AVERAGE: 3,
+  BOOKING_RESPONSE_REMINDER_HOURS: 6,
+  PAYMENT_REMINDER_HOURS: 3,
+  DEPARTURE_REMINDER_HOUR: 18,
+  RETURN_REMINDER_HOUR: 8,
   FEEXPAY_API_URL: 'https://sandbox-api.feexpay.me',
 };
 
@@ -203,5 +210,14 @@ describe('validateEnv — connexion Google', () => {
     expect(() => validateEnv({ ...validEnv, GOOGLE_CLIENT_ID: google.GOOGLE_CLIENT_ID })).toThrow(
       /GOOGLE_CLIENT_SECRET: obligatoire[\s\S]*GOOGLE_REDIRECT_URI: obligatoire/,
     );
+  });
+
+  it('exige que le rappel d’avis parte avant la fin du délai pour écrire', () => {
+    expect(() =>
+      validateEnv({ ...validEnv, REVIEW_WINDOW_DAYS: '7', REVIEW_REMINDER_DAYS: '7' }),
+    ).toThrow(/REVIEW_REMINDER_DAYS: le rappel d’avis doit partir avant la fin du délai/);
+    expect(
+      validateEnv({ ...validEnv, REVIEW_WINDOW_DAYS: '10', REVIEW_REMINDER_DAYS: '5' }),
+    ).toMatchObject({ REVIEW_WINDOW_DAYS: 10, REVIEW_REMINDER_DAYS: 5 });
   });
 });

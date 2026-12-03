@@ -381,6 +381,37 @@ Garanties en base (migration `20261203120000_inspections`) :
 - **Retenue versée sans commission** : un versement `DEPOSIT_RETENTION` n'a jamais de commission
   (`transfers_kind_check`).
 
+## Avis et e-mails (phase 8)
+
+Règles dans [`AVIS.md`](AVIS.md).
+
+```mermaid
+erDiagram
+    bookings ||--o{ reviews : "un par côté"
+    users ||--o{ reviews : "auteur"
+    reviews ||--o{ review_reports : "signalements"
+    users ||--o{ review_reports : "signale"
+    users ||--o{ email_opt_outs : "familles coupées"
+    bookings ||--o{ booking_reminders : "rappels envoyés"
+```
+
+| Table | Rôle |
+| --- | --- |
+| `reviews` | Avis d'une réservation : côté de l'auteur (`RENTER` pour le locataire, `OWNER` pour le loueur), auteur, note générale et trois notes (véhicule, ponctualité, communication), commentaire, date de publication. La personne notée se déduit de la réservation (locataire, propriétaire ou agence, véhicule). `hidden_at` et `moderated_comment` servent à la modération (phase 9). |
+| `review_reports` | Signalements d'un avis : compte, motif (`ABUSIVE`, `PERSONAL_DATA`, `OFF_TOPIC`, `FAKE`), précision, date de traitement. |
+| `email_opt_outs` | Familles d'e-mails coupées par un compte (`REMINDERS`, `REVIEWS`) ; sans ligne, la famille est envoyée. |
+| `booking_reminders` | Rappels déjà envoyés pour une réservation (`RESPONSE`, `PAYMENT`, `DEPARTURE`, `RETURN`, `REVIEW_RENTER`, `REVIEW_OWNER`) : un seul par échéance. |
+
+Garanties en base (migration `20261203180000_reviews`) :
+
+- **Un avis par côté et par réservation**, et seulement sur une réservation terminée après un départ signé
+  (déclencheur `reviews_booking_completed`).
+- **Notes de 1 à 5** (`reviews_ratings_check`) ; commentaire absent ou non vide (`reviews_comment_check`).
+- **Modération sur un avis publié seulement** (`reviews_moderation_check`).
+- **Un signalement par compte et par avis**, effacé avec l'avis ; précision absente ou non vide.
+- **Un rappel par réservation et par échéance**, une ligne par famille coupée et par compte (clés primaires).
+- L'auteur d'un avis peut disparaître (compte supprimé) sans effacer l'avis.
+
 ## Règles
 
 - **Identifiants** : UUID v7, générés par l'application (uniques et triés dans le temps).

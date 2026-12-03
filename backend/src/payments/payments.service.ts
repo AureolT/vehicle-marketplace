@@ -12,7 +12,6 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Redis } from 'ioredis';
-import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthenticatedUser, RequestContext } from '../auth/session.service.js';
 import { bookingManagers, formatFcfa, period, shortName } from '../bookings/booking-messages.js';
@@ -29,6 +28,7 @@ import { type Payment, Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { REDIS } from '../redis/redis.constants.js';
+import { maskedPhone } from './payment-labels.js';
 import { PaymentJobs } from './payment-jobs.js';
 import { PaymentProvider, PaymentProviderError, type ProviderResult } from './payment-provider.js';
 import {
@@ -70,20 +70,6 @@ const FAILURE_MESSAGES: [RegExp, string][] = [
 export const failureMessage = (reason: string | null) =>
   FAILURE_MESSAGES.find(([pattern]) => reason && pattern.test(reason))?.[1] ??
   'Le paiement n’a pas abouti.';
-
-// Numéro masqué pour l'affichage et le journal : indicatif, préfixe et deux derniers chiffres.
-export function maskedPhone(phone: string | null): string | null {
-  if (!phone) return null;
-  const formatted = parsePhoneNumberFromString(phone)?.formatInternational() ?? phone;
-  const total = formatted.replace(/\D/g, '').length;
-  let position = 0;
-  return formatted.replace(/\d/g, (digit) => {
-    position++;
-    return position > 7 && position <= total - 2 ? '•' : digit;
-  });
-}
-
-const NETWORK_LABELS = { MTN: 'MTN Mobile Money', MOOV: 'Moov Money', CELTIIS: 'Celtiis Cash' };
 
 const bookingForPayment = {
   vehicle: { select: { make: true, model: true } },
@@ -526,7 +512,7 @@ export class PaymentsService implements OnModuleInit {
       }
 
       // Arrivé trop tard ou en double : rendu en totalité, frais compris.
-      const transferIds = await this.transfers.createRefund(tx, {
+      const refund = await this.transfers.createRefund(tx, {
         bookingId: booking.id,
         renterId: booking.renterId,
         renterPhone: booking.renter.phoneVerifiedAt ? booking.renter.phone : null,
@@ -535,16 +521,14 @@ export class PaymentsService implements OnModuleInit {
         source: payment,
         key: payment.id,
       });
+      const transferIds = refund.ids;
       const why =
         alreadyPaid > 0
           ? 'la réservation était déjà payée'
           : booking.status === 'EXPIRED'
             ? 'le délai de paiement était passé'
             : 'la réservation n’attendait plus de paiement';
-      const destination =
-        payment.method === 'MOBILE_MONEY' && payment.network
-          ? `sur votre ${NETWORK_LABELS[payment.network]} ${maskedPhone(payment.phone)}`
-          : 'sur votre Mobile Money (choisissez le réseau depuis la réservation)';
+      const destination = refund.destination;
       const notification = await this.notifications.record(
         {
           userId: booking.renterId,

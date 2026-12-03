@@ -96,10 +96,14 @@ function QueueRow({ queue }: { queue: Queue }) {
     <>
       <span className="flex flex-1 flex-col">
         <span className="text-small font-medium">{queue.label}</span>
-        {queue.count > 0 && queue.detail && (
-          <span className={cx('text-caption', queue.urgent ? 'text-danger' : 'text-secondary')}>
-            {queue.detail}
-          </span>
+        {queue.count === 0 ? (
+          <span className="text-caption text-secondary">Rien à traiter</span>
+        ) : (
+          queue.detail && (
+            <span className={cx('text-caption', queue.urgent ? 'text-danger' : 'text-secondary')}>
+              {queue.detail}
+            </span>
+          )
         )}
       </span>
       <span

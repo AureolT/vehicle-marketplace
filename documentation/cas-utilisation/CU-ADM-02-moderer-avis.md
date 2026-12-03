@@ -66,8 +66,10 @@ Exemple : un avis sur Koffi cite son numéro de téléphone ; Koffi l'a signalé
 
 ## Critères d'acceptation
 
-- [ ] Seul un compte `ADMIN` voit les avis signalés, regroupés par avis, avec leurs motifs, l'avis entier et la réservation.
-- [ ] Conserver, masquer un passage ou masquer l'avis clôt tous ses signalements ; un passage absent du commentaire est refusé (400).
-- [ ] Un passage masqué est remplacé partout par « [passage retiré par la modération] » ; un avis masqué disparaît et ne compte plus dans les moyennes.
-- [ ] Un avis masqué peut être rétabli et revient dans les moyennes.
-- [ ] L'auteur, la personne notée et ceux qui ont signalé sont prévenus ; chaque décision est journalisée.
+Vérifiés à la clôture de la phase 9 (tâche 9.8). API : `backend/test/admin-operations.e2e-spec.ts` ; écrans : `frontend/src/app/compte/administration/argent/admin-money-reviews.test.tsx` et `frontend/src/components/reviews/review-pages.test.tsx` ; parcours : `e2e/tests/reviews.spec.ts`.
+
+- [x] Seul un compte `ADMIN` voit les avis signalés, regroupés par avis, avec leurs motifs, l'avis entier et la réservation.
+- [x] Conserver, masquer un passage ou masquer l'avis clôt tous ses signalements ; un passage absent du commentaire est refusé (400).
+- [x] Un passage masqué est remplacé partout par « [passage retiré par la modération] » ; un avis masqué disparaît et ne compte plus dans les moyennes.
+- [x] Un avis masqué peut être rétabli et revient dans les moyennes.
+- [x] L'auteur, la personne notée et ceux qui ont signalé sont prévenus ; chaque décision est journalisée.

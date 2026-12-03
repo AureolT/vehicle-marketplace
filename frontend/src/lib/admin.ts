@@ -43,6 +43,7 @@ export const transferStatusLabels: Record<string, string> = {
 export const waitingForLabels: Record<string, string> = {
   DISPUTE: 'retenu par le litige',
   PAYOUT_ACCOUNT: 'compte de versement à renseigner',
+  RENTER_NETWORK: 'réseau du locataire à choisir',
   PLATFORM_BALANCE: 'solde du canal insuffisant',
   PROVIDER_SETUP: 'réglage de l’agrégateur',
 };

@@ -70,8 +70,10 @@ Exemple : plusieurs locataires signalent qu'un propriétaire demande d'être pay
 
 ## Critères d'acceptation
 
-- [ ] Seul un compte `ADMIN` recherche les comptes et les annonces, et voit la fiche d'un compte (rôles, vérification, réservations, annulations sur 90 jours, litiges, signalements).
-- [ ] Suspendre un compte exige un motif, ferme ses sessions, clôt ses demandes en attente et masque ses annonces ; la réactivation les rend visibles. L'opératrice ne se suspend pas elle-même.
-- [ ] Suspendre une annonce publiée exige un motif visible du loueur et la retire de la recherche ; la rétablir la remet ; le loueur est prévenu.
-- [ ] L'opératrice ajoute, active, désactive et ordonne les villes ; un doublon est refusé (409).
-- [ ] Les réglages s'affichent en lecture seule ; le journal d'audit se filtre et se pagine, sans modification possible.
+Vérifiés à la clôture de la phase 9 (tâche 9.8). API : `backend/test/admin-operations.e2e-spec.ts` et `backend/test/admin.e2e-spec.ts` ; écrans : `frontend/src/app/compte/administration/comptes/admin-catalog.test.tsx` ; parcours : `e2e/tests/disputes.spec.ts`.
+
+- [x] Seul un compte `ADMIN` recherche les comptes et les annonces, et voit la fiche d'un compte (rôles, vérification, réservations, annulations sur 90 jours, litiges, signalements).
+- [x] Suspendre un compte exige un motif, ferme ses sessions, clôt ses demandes en attente et masque ses annonces ; la réactivation les rend visibles. L'opératrice ne se suspend pas elle-même.
+- [x] Suspendre une annonce publiée exige un motif visible du loueur et la retire de la recherche ; la rétablir la remet ; le loueur est prévenu.
+- [x] L'opératrice ajoute, active, désactive et ordonne les villes ; un doublon est refusé (409).
+- [x] Les réglages s'affichent en lecture seule ; le journal d'audit se filtre et se pagine, sans modification possible.

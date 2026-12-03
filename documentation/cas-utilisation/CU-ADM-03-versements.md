@@ -64,7 +64,9 @@ Exemple : le versement de Houénou Auto (`DOH-9QK1-Z2`) a échoué deux fois, le
 
 ## Critères d'acceptation
 
-- [ ] Seul un compte `ADMIN` voit les virements à traiter (à corriger, en attente de solde), les paiements mis de côté et les soldes négatifs.
-- [ ] Relancer remet un virement à envoyer, essais à zéro, vers le compte actuel ; un virement déjà reçu, en cours ou peut-être envoyé est refusé (409).
-- [ ] Un paiement dont le montant ou la devise reçus diffèrent de l'attendu est mis de côté sans confirmer la réservation ; l'opératrice le rembourse en totalité, une seule fois.
-- [ ] Chaque relance et chaque remboursement est journalisé.
+Vérifiés à la clôture de la phase 9 (tâche 9.8). API : `backend/test/admin-operations.e2e-spec.ts` et `backend/test/disputes-model.e2e-spec.ts` ; écrans : `frontend/src/app/compte/administration/argent/admin-money-reviews.test.tsx` ; parcours : `e2e/tests/disputes.spec.ts`.
+
+- [x] Seul un compte `ADMIN` voit les virements à traiter (à corriger, en attente de solde), les paiements mis de côté et les soldes négatifs.
+- [x] Relancer remet un virement à envoyer, essais à zéro, vers le compte actuel ; un virement déjà reçu, en cours ou peut-être envoyé est refusé (409).
+- [x] Un paiement dont le montant ou la devise reçus diffèrent de l'attendu est mis de côté sans confirmer la réservation ; l'opératrice le rembourse en totalité, une seule fois.
+- [x] Chaque relance et chaque remboursement est journalisé.

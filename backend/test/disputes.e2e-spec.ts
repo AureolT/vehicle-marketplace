@@ -9,13 +9,14 @@ import { InspectionsService } from '../src/inspections/inspections.service.js';
 import { PaymentJobs } from '../src/payments/payment-jobs.js';
 import { PaymentProvider } from '../src/payments/payment-provider.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { RateLimiter } from '../src/redis/rate-limiter.service.js';
 import { SmsSender } from '../src/sms/sms-sender.js';
 import { day, inDays, publishedVehicle, randomPhone, verifiedRenter } from './support/bookings.js';
 import { FakePaymentProvider } from './support/fake-payment.provider.js';
 import { FakeSmsSender } from './support/fake-sms.sender.js';
 import { fillInspection, inspectionPath, jpeg, startRental } from './support/inspections.js';
 import { resetState } from './support/reset.js';
-import { paidBooking } from './support/rentals.js';
+import { agencyTeam, paidBooking } from './support/rentals.js';
 import { createUser } from './support/users.js';
 
 type Actor = Awaited<ReturnType<typeof createUser>>;
@@ -500,5 +501,55 @@ describe('Litiges (e2e)', () => {
       ]),
     );
     expect(await prisma.vehicleUnavailability.count({ where: { bookingId: id } })).toBe(0);
+  });
+
+  it('réserve les litiges aux parties : le chauffeur et l’opératrice d’un autre rôle n’y ont pas accès', async () => {
+    const holder = await createUser(app, {
+      roles: ['OWNER'],
+      firstName: 'Afi',
+      lastName: 'Dossou',
+    });
+    const { agency, manager, driver } = await agencyTeam(app, holder);
+    const agencyVehicle = await publishedVehicle(app, { agencyId: agency.id, ownerUserId: null });
+    const id = await paidBooking(app, provider, { renter, manager, vehicleId: agencyVehicle });
+    await startRental(app, id, manager, renter);
+
+    await http().get(`/api/v1/bookings/${id}/disputes`).set('Cookie', driver.cookie).expect(404);
+    await open(id, driver, 'OTHER').expect(404);
+    const { body } = await open(id, manager, 'LATE_RETURN').expect(201);
+    expect(body).toMatchObject({ openedBy: 'OWNER' });
+    await http().get(`/api/v1/disputes/${body.id}`).set('Cookie', driver.cookie).expect(404);
+    await http().get(`/api/v1/disputes/${body.id}`).set('Cookie', holder.cookie).expect(200);
+    await http().get('/api/v1/admin/disputes').set('Cookie', manager.cookie).expect(403);
+    await http().get(`/api/v1/admin/disputes/${body.id}`).set('Cookie', renter.cookie).expect(403);
+  });
+
+  it('limite les messages à 30 par heure', async () => {
+    const id = await inProgress();
+    const { body } = await open(id, renter, 'OTHER').expect(201);
+    const limiter = app.get(RateLimiter);
+    // L'ouverture compte pour un message.
+    for (let i = 0; i < 29; i++) await limiter.consume(`disputes:user:${renter.user.id}`, 30, 3600);
+    await http()
+      .post(`/api/v1/disputes/${body.id}/messages`)
+      .set('Cookie', renter.cookie)
+      .field('body', 'Encore un message.')
+      .expect(429);
+    expect(await prisma.disputeMessage.count({ where: { disputeId: body.id } })).toBe(1);
+  });
+
+  it('une seule décision quand deux arrivent ensemble', async () => {
+    const id = await inProgress();
+    const { body } = await open(id, renter, 'VEHICLE_PROBLEM').expect(201);
+    const answers = await Promise.all([
+      decide(body.id, { depositToOwnerAmount: 0, renterRefundAmount: 20_000 }),
+      decide(body.id, { depositToOwnerAmount: 0, renterRefundAmount: 30_000 }),
+    ]);
+    expect(answers.map((answer) => answer.status).sort((a, b) => a - b)).toEqual([200, 409]);
+    expect(answers.find((answer) => answer.status === 409)?.body.code).toBe('DISPUTE_CLOSED');
+    expect(
+      await prisma.transfer.count({ where: { bookingId: id, reason: 'DISPUTE_REFUND' } }),
+    ).toBe(1);
+    expect(await prisma.notification.count({ where: { type: 'DISPUTE_RESOLVED' } })).toBe(2);
   });
 });

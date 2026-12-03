@@ -14,7 +14,7 @@ Une phase n'est terminée que lorsque tous ses critères de validation sont remp
 | 6 | Paiements | Mobile Money et carte, caution, commissions, versements aux propriétaires | 🟢 Terminée sur develop (v0.6.0 à publier) |
 | 7 | Contrats & états des lieux | Contrat numérique, état des lieux photo avant/après | 🟢 Terminée sur develop (v0.7.0 à publier) |
 | 8 | Avis & notifications | Avis croisés, notifications email / SMS / in-app | 🟢 Terminée sur develop (v0.8.0 à publier) |
-| 9 | Administration & litiges | Tableau de bord admin, modération, gestion des incidents et litiges | 🟡 En cours |
+| 9 | Administration & litiges | Tableau de bord admin, modération, gestion des incidents et litiges | 🟢 Terminée sur develop (v0.9.0 à publier) |
 | 10 | Pré-production | Audit sécurité, performances, déploiement, version bêta | ⚪ À venir |
 
 Légende : ⚪ À venir · 🟡 En cours · 🟢 Terminée

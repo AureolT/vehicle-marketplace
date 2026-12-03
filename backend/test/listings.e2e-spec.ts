@@ -141,6 +141,7 @@ describe('Recherche publique (e2e)', () => {
       kind: 'AGENCY',
       displayName: 'Bill car',
       badge: 'Agence vérifiée',
+      profileId: agency.id,
     });
   });
 

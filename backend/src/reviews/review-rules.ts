@@ -49,3 +49,9 @@ export function averageOf(values: number[], minimum: number): number | null {
   const sum = values.reduce((total, value) => total + value, 0);
   return Math.round((sum / values.length) * 10) / 10;
 }
+
+// Même règle à partir d'une somme SQL : évite de charger chaque note.
+export function roundedAverage(sum: number, count: number, minimum: number): number | null {
+  if (count === 0 || count < minimum) return null;
+  return Math.round((sum / count) * 10) / 10;
+}

@@ -44,6 +44,9 @@ export const reviewSchema = z
     comment: z.string().nullable(),
     publishedAt: z.iso.datetime().nullable(),
     createdAt: z.iso.datetime(),
+    reportedByMe: z
+      .boolean()
+      .meta({ description: 'Le compte connecté a signalé cet avis ; false sans session' }),
   })
   .meta({ id: 'Review' });
 export type ReviewView = z.infer<typeof reviewSchema>;
@@ -65,3 +68,92 @@ export const bookingReviewsSchema = z
   })
   .meta({ id: 'BookingReviews' });
 export type BookingReviews = z.infer<typeof bookingReviewsSchema>;
+
+const averageField = (description: string) =>
+  z
+    .number()
+    .nullable()
+    .meta({ description: `${description}, au dixième ; null sous 3 avis` });
+
+export const ratingSummarySchema = z
+  .object({
+    count: z.int().meta({ description: 'Avis publiés et non masqués' }),
+    average: averageField('Moyenne des notes générales'),
+    vehicleAverage: averageField('Moyenne des notes sur le véhicule'),
+    punctualityAverage: averageField('Moyenne des notes de ponctualité'),
+    communicationAverage: averageField('Moyenne des notes de communication'),
+  })
+  .meta({ id: 'RatingSummary' });
+
+const page = z.coerce.number().int().min(1).max(500).default(1);
+
+export const reviewPageQuerySchema = z.object({ page });
+export type ReviewPageQuery = z.output<typeof reviewPageQuerySchema>;
+
+export const reviewPageSchema = z
+  .object({
+    rating: ratingSummarySchema,
+    data: z.array(reviewSchema),
+    page: z.int(),
+    pageSize: z.int(),
+    total: z.int(),
+  })
+  .meta({ id: 'ReviewPage', description: 'Avis publiés, du plus récent au plus ancien' });
+export type ReviewPage = z.infer<typeof reviewPageSchema>;
+
+export const myReviewsQuerySchema = z.object({
+  direction: z.enum(['received', 'written']).default('received').meta({
+    description: 'received : avis publiés reçus ; written : avis écrits, publiés ou non',
+  }),
+  page,
+});
+export type MyReviewsQuery = z.output<typeof myReviewsQuerySchema>;
+
+export const myReviewSchema = reviewSchema
+  .extend({
+    bookingId: z.uuid(),
+    vehicle: z.string().meta({ example: 'Toyota RAV4' }),
+    subject: z.string().meta({ description: 'Qui est noté : le loueur ou le locataire' }),
+  })
+  .meta({ id: 'AccountReview' });
+
+export const myReviewPageSchema = z
+  .object({
+    data: z.array(myReviewSchema),
+    page: z.int(),
+    pageSize: z.int(),
+    total: z.int(),
+  })
+  .meta({ id: 'AccountReviewPage' });
+
+export const reviewReportReasonSchema = z
+  .enum(['ABUSIVE', 'PERSONAL_DATA', 'OFF_TOPIC', 'FAKE'])
+  .meta({
+    id: 'ReviewReportReason',
+    description:
+      'ABUSIVE : propos injurieux ; PERSONAL_DATA : données personnelles ; OFF_TOPIC : hors sujet ; FAKE : faux avis',
+  });
+
+export const newReviewReportSchema = z
+  .object({
+    reason: reviewReportReasonSchema,
+    comment: z
+      .string()
+      .trim()
+      .max(REVIEW_POLICY.reportCommentMaxLength)
+      .nullable()
+      .optional()
+      .meta({ description: 'Précision facultative pour l’opératrice' }),
+  })
+  .strict()
+  .meta({ id: 'NewReviewReport' });
+export type NewReviewReport = z.infer<typeof newReviewReportSchema>;
+
+export const reviewReportSchema = z
+  .object({
+    id: z.uuid(),
+    reviewId: z.uuid(),
+    reason: reviewReportReasonSchema,
+    createdAt: z.iso.datetime(),
+  })
+  .meta({ id: 'ReviewReport' });

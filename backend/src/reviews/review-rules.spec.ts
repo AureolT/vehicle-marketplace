@@ -3,6 +3,7 @@ import {
   containsContactDetails,
   reviewDeadline,
   reviewReminderAt,
+  roundedAverage,
 } from './review-rules.js';
 
 const settings = { windowDays: 14, reminderDays: 7, minForAverage: 3 };
@@ -40,5 +41,11 @@ describe('Règles des avis', () => {
     expect(averageOf([], 1)).toBeNull();
     expect(averageOf([5, 4, 5], 3)).toBe(4.7);
     expect(averageOf([5, 5, 4, 4], 3)).toBe(4.5);
+  });
+
+  it('applique la même règle à une somme', () => {
+    expect(roundedAverage(9, 2, 3)).toBeNull();
+    expect(roundedAverage(0, 0, 0)).toBeNull();
+    expect(roundedAverage(14, 3, 3)).toBe(4.7);
   });
 });

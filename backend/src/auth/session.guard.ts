@@ -7,7 +7,12 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Role } from '../generated/prisma/client.js';
-import { type AuthenticatedRequest, IS_PUBLIC, REQUIRED_ROLES } from './auth.decorators.js';
+import {
+  type AuthenticatedRequest,
+  IDENTIFY_VIEWER,
+  IS_PUBLIC,
+  REQUIRED_ROLES,
+} from './auth.decorators.js';
 import { SESSION_COOKIE } from './auth.constants.js';
 import { SessionService } from './session.service.js';
 
@@ -23,10 +28,19 @@ export class SessionGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    if (isPublic) return true;
-
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const token: unknown = request.cookies?.[SESSION_COOKIE];
+    if (isPublic) {
+      const identify = this.reflector.getAllAndOverride<boolean | undefined>(IDENTIFY_VIEWER, [
+        context.getHandler(),
+        context.getClass(),
+      ]);
+      if (identify && typeof token === 'string') {
+        request.user = (await this.sessions.authenticate(token)) ?? undefined;
+      }
+      return true;
+    }
+
     const user = typeof token === 'string' ? await this.sessions.authenticate(token) : null;
     if (!user) throw new UnauthorizedException('Authentification requise.');
 

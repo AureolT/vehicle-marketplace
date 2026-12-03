@@ -74,6 +74,33 @@ termine, et rattrapés par son balayage toutes les 2 minutes :
 **Journal d'audit** : `review.submitted` (côté, note générale), `review.published` (nombre, ensemble ou à
 l'échéance).
 
+## Avis publiés, profils publics et signalements (tâche 8.3)
+
+Seuls les avis **publiés et non masqués** sont renvoyés et comptent dans les moyennes. Une note
+(`RatingSummary`) porte le nombre d'avis, la moyenne générale et celle de chaque critère, au dixième, à
+partir de 3 avis (`null` avant). Les listes donnent 10 avis par page, du plus récent au plus ancien ;
+`reportedByMe` dit si le compte connecté a signalé l'avis (les routes publiques reconnaissent une session
+sans l'exiger).
+
+| Route | Accès | Rôle |
+| --- | --- | --- |
+| `GET /api/v1/listings` et `/listings/{id}` | Public | Chaque annonce porte `rating` (avis des locataires sur ce véhicule) et `publisher.profileId`, l'identifiant du profil public du loueur |
+| `GET /api/v1/listings/{id}/reviews` | Public | Note et avis du véhicule ; 404 si l'annonce n'est pas publique |
+| `GET /api/v1/profiles/owners/{id}` | Public | Profil d'un propriétaire : prénom et initiale, badges (identité, téléphone), ancienneté, ville de sa dernière annonce, locations terminées, note sur tous ses véhicules, annonces publiées. 404 pour un compte suspendu ou qui n'est pas propriétaire |
+| `GET /api/v1/profiles/agencies/{id}` | Public | Profil d'une agence vérifiée, mêmes rubriques ; 404 sinon |
+| `GET /api/v1/profiles/{owners,agencies}/{id}/reviews` | Public | Tous les avis du loueur, y compris ceux des annonces retirées |
+| `GET /api/v1/bookings/{id}/renter-reviews` | Loueur de la demande | Note et avis des loueurs précédents sur le locataire ; 404 pour les autres comptes, le locataire et le chauffeur |
+| `GET /api/v1/reviews/mine` | Compte | `received` : avis publiés sur le compte (locataire, propriétaire, agence qu'il gère) ; `written` : ses avis, publiés ou non |
+| `POST /api/v1/reviews/{id}/reports` | Compte | Signale un avis visible pour ce compte avec un motif (`ABUSIVE`, `PERSONAL_DATA`, `OFF_TOPIC`, `FAKE`) et une précision facultative (500 caractères) |
+
+Un profil public ne montre ni nom complet, ni téléphone, ni e-mail, ni plaque.
+
+**Signalement** : 404 pour un avis non publié, masqué ou invisible pour ce compte (un avis sur un
+locataire n'est visible que de ce locataire et des loueurs qui ont reçu une demande de sa part) ; 409
+`REVIEW_OWN` pour son propre avis (ou celui de son agence) ; 409 `REVIEW_ALREADY_REPORTED` au second
+signalement d'un même compte ; 429 au-delà de 20 signalements par heure. L'avis reste visible ; journal
+d'audit `review.reported` (motif).
+
 ## Réglages
 
 | Variable | Défaut | Rôle |

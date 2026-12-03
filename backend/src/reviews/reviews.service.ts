@@ -59,6 +59,7 @@ export const authorOf = (
 export function toReviewView(
   review: Review,
   booking: Pick<ReviewBooking, 'agency' | 'ownerUser' | 'renter' | 'startsOn'>,
+  reportedByMe = false,
 ): ReviewView {
   return {
     id: review.id,
@@ -72,6 +73,7 @@ export function toReviewView(
     comment: review.moderatedComment ?? review.comment,
     publishedAt: review.publishedAt?.toISOString() ?? null,
     createdAt: review.createdAt.toISOString(),
+    reportedByMe,
   };
 }
 
@@ -117,7 +119,13 @@ export class ReviewsService implements OnModuleInit {
     });
     const side = booking && (await this.sideOf(user.id, booking));
     if (!booking || !side) throw new NotFoundException('Réservation introuvable.');
-    return this.view(booking, side, now);
+    const theirs = visible(booking.reviews.find((review) => review.side === otherSide(side)));
+    const reported =
+      theirs !== undefined &&
+      (await this.prisma.reviewReport.count({
+        where: { reviewId: theirs.id, reporterId: user.id },
+      })) > 0;
+    return this.view(booking, side, now, reported);
   }
 
   async submit(
@@ -312,7 +320,12 @@ export class ReviewsService implements OnModuleInit {
     return result.notificationIds.length > 0 || result.published > 0;
   }
 
-  private view(booking: ReviewBooking, side: ReviewSide, now: Date): BookingReviews {
+  private view(
+    booking: ReviewBooking,
+    side: ReviewSide,
+    now: Date,
+    theirsReported: boolean,
+  ): BookingReviews {
     const mine = booking.reviews.find((review) => review.side === side);
     const theirs = visible(booking.reviews.find((review) => review.side === otherSide(side)));
     const writeBy =
@@ -326,7 +339,7 @@ export class ReviewsService implements OnModuleInit {
       writable: !mine && writeBy !== null && now < writeBy,
       writeBy: writeBy?.toISOString() ?? null,
       mine: mine ? toReviewView(mine, booking) : null,
-      theirs: theirs ? toReviewView(theirs, booking) : null,
+      theirs: theirs ? toReviewView(theirs, booking, theirsReported) : null,
     };
   }
 

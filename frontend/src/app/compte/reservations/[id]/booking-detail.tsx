@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { BookingStatusBadge, PriceBreakdown } from '@/components/bookings/booking-ui';
 import { ContractCard, ContractNotice } from '@/components/bookings/contract';
 import { InspectionsCard } from '@/components/inspections/inspections-card';
+import { BookingReviewsCard } from '@/components/reviews/booking-reviews-card';
 import { RefundsCard } from '@/components/payments/refunds-card';
 import { buttonClasses } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -207,6 +208,8 @@ export function BookingDetail() {
         </FormAlert>
       )}
       <Outcome booking={booking} />
+
+      <BookingReviewsCard bookingId={booking.id} audience="renter" bookingStatus={booking.status} />
 
       <InspectionsCard bookingId={booking.id} audience="renter" bookingStatus={booking.status} />
 

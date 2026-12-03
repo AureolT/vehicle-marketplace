@@ -45,7 +45,7 @@ Exemple : Rodrigue a payé 257 500 FCFA par MTN Mobile Money (prix 157 500 FCFA,
 
 **C. Paiement en trop** : un paiement réussi arrive sur une réservation expirée, annulée ou déjà payée par une autre tentative. Ce paiement est rendu en totalité, frais compris, et le locataire reçoit une explication.
 
-**D. Restitution de la caution** (déclencheur branché en phase 7) : après l'état des lieux de retour, la caution est rendue, moins une retenue acceptée par les deux parties ; une retenue contestée reste bloquée jusqu'à la décision de l'opératrice (phase 9).
+**D. Restitution de la caution** (déclencheur branché en phase 7, [CU-EDL-02](CU-EDL-02-etat-des-lieux-retour.md)) : après l'état des lieux de retour, la caution est rendue, moins une retenue acceptée (ou acceptée tacitement au bout de 48 h) ; une retenue contestée reste bloquée jusqu'à la décision de l'opératrice (phase 9), la part non contestée est rendue tout de suite.
 
 **E. Paiement par carte, réseau pas encore choisi** : le virement attend le choix du réseau ; un rappel est envoyé dans l'application et par e-mail.
 

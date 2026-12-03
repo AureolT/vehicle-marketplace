@@ -191,6 +191,28 @@ après un changement ; versement au départ et restitution de la caution déclen
 - [ ] 6.7 Écrans du propriétaire et de l'agence : compte de versement, mes versements
 - [ ] 6.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.6.0)
 
+## PHASE 7 — CONTRATS ET ÉTATS DES LIEUX
+
+Décisions (3 décembre 2026, détail dans `documentation/ETATS_DES_LIEUX.md` et les cas d'utilisation CU-CON-01,
+CU-EDL-01 et 02) : contrat produit par le serveur à partir d'un modèle versionné, figé au paiement avec son
+empreinte, accepté par le loueur en acceptant la demande et par le locataire en payant ; état des lieux
+rempli par le loueur, un gérant, le titulaire ou le chauffeur affecté, 8 photos horodatées par le serveur ;
+le locataire signe dans son compte ou par un code SMS sur son numéro vérifié ; la signature des deux côtés
+passe la réservation en cours et crée le versement ; véhicule non remis déclarable à midi le jour du départ
+(remboursement total) ; retenue sur la caution au retour, acceptée ou contestée sous 48 h, acceptation
+tacite ensuite, caution rendue d'office 48 h après la fin sans état des lieux ; aucune commission sur une
+retenue ; délais en réglages.
+
+- [ ] 7.0 Cas d'utilisation CU-CON-01 (contrat), CU-EDL-01 (départ), CU-EDL-02 (retour et caution), réglages
+- [ ] 7.1 Modèle de données : contrats, états des lieux, photos, dégâts, retenues
+- [ ] 7.2 Contrat côté API : génération figée, consultation, PDF
+- [ ] 7.3 État des lieux de départ côté API : photos, relevés, signature (application ou code SMS), départ et versement, véhicule non remis
+- [ ] 7.4 État des lieux de retour côté API : retenue, réponse, acceptation tacite, caution, clôture automatique
+- [ ] 7.5 Écrans du contrat
+- [ ] 7.6 Écrans de l'état des lieux de départ (loueur, chauffeur, locataire)
+- [ ] 7.7 Écrans de l'état des lieux de retour et de la caution
+- [ ] 7.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.7.0)
+
 ## Journal des commits
 | Tâche | Branche | Message |
 |-------|---------|---------|

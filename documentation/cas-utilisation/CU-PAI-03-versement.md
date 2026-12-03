@@ -10,7 +10,7 @@ Le bénéficiaire d'une réservation (propriétaire particulier ou agence) reço
 | Acteur principal | Le système (file des virements) |
 | Acteurs secondaires | Le propriétaire particulier, ou le titulaire de l'agence ; l'agrégateur de paiement (FeexPay) |
 | Objectif | Verser une seule fois le montant net dû, sans action manuelle |
-| Déclencheur | Départ confirmé par l'état des lieux signé des deux côtés (branché en phase 7) ; annulation tardive par le locataire, pour la part retenue (dès la phase 6) |
+| Déclencheur | Départ confirmé par l'état des lieux signé des deux côtés ([CU-EDL-01](CU-EDL-01-etat-des-lieux-depart.md), phase 7) ; annulation tardive par le locataire, pour la part retenue (dès la phase 6) ; retenue sur la caution acceptée ([CU-EDL-02](CU-EDL-02-etat-des-lieux-retour.md), sans commission) |
 | Préconditions | Paiement réussi de la réservation ; montant net calculé |
 | Résultat attendu | Virement réussi vers le compte de versement, inscrit au journal des mouvements, bénéficiaire prévenu |
 | Résultat minimal en cas d'échec | Le montant reste dû et visible dans « Mes versements » ; nouvel essai automatique ; jamais deux versements pour la même réservation et la même raison |

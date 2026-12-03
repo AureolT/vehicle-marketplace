@@ -139,7 +139,7 @@ describe('Administration des comptes (e2e)', () => {
       .patch(`/api/v1/admin/users/${adminId}/status`)
       .set('Cookie', adminCookie)
       .send({ status: 'SUSPENDED', reason: 'Test' })
-      .expect(400);
+      .expect(409);
   });
 
   it('exige un motif et un identifiant valide', async () => {

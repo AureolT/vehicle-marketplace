@@ -48,7 +48,7 @@ revoir avec l'usage.
 | Appel | Pas d'appel dans l'application : la décision est définitive sur Dohoun ; elle rappelle que le recours hors plateforme reste possible |
 | Avis signalés | L'opératrice **conserve** l'avis, **masque un passage** (remplacé par « [passage retiré par la modération] ») ou **masque l'avis** entier. Tous les signalements de l'avis sont clos ensemble. Un avis masqué peut être rétabli. L'auteur, la personne notée et ceux qui ont signalé sont prévenus |
 | Versements à traiter | Virements « à corriger » et en attente de solde : l'opératrice voit le motif et **relance** l'envoi (les essais repartent de zéro). Elle ne change jamais le compte de destination : seul le bénéficiaire le fait, avec un code SMS |
-| Paiements mis de côté | Montant ou devise reçus différents de l'attendu ([CU-PAI-01](cas-utilisation/CU-PAI-01-paiement-reservation.md), erreur 7). Ce contrôle n'est pas encore fait : l'état redemandé à FeexPay porte le montant, la phase 9 le compare. L'opératrice voit ces paiements et les **rembourse en totalité** ; la réservation reste non confirmée |
+| Paiements mis de côté | Montant ou devise reçus différents de l'attendu ([CU-PAI-01](cas-utilisation/CU-PAI-01-paiement-reservation.md), erreur 7). L'état redemandé à FeexPay porte le montant : il est comparé depuis la tâche 9.3. L'opératrice voit ces paiements et les **rembourse en totalité** ; la réservation reste non confirmée |
 | Soldes négatifs | Liste des bénéficiaires qui ont une dette, avec ce qui a déjà été retenu. Lecture seule |
 | Comptes | Recherche par nom, e-mail ou téléphone ; fiche avec rôles, vérification, agence, réservations, annulations par le loueur sur 90 jours, litiges et signalements. **Suspension** avec un motif obligatoire, puis **réactivation** (l'API existe). Une suspension ferme les sessions ; les demandes en attente du compte sont refusées ou retirées ; les réservations payées se poursuivent |
 | Annonces | Suspendre une annonce publiée avec un motif visible du loueur, puis la rétablir. Les réservations déjà acceptées ne changent pas |
@@ -100,6 +100,37 @@ Le règlement du retour appelle le litige avant de rendre la caution : une conte
 automatique « Désaccord sur la caution » (ou s'ajoute au litige ouvert) et retient les versements ; un
 litige ouvert par le loueur fait attendre toute la caution, quelle que soit la réponse du locataire. Sans
 réponse dans le délai (48 h), la tâche de fond met le litige en analyse.
+
+## API de l'administration (tâche 9.3)
+
+Toutes les routes demandent le rôle `ADMIN` (403 sinon) et chaque action est inscrite au journal d'audit
+avec l'identité de l'opératrice.
+
+| Route | Rôle |
+| --- | --- |
+| `GET /api/v1/admin/dashboard` | Files (vérifications de personnes, d'agences et de véhicules ; litiges avec la prochaine décision due et ceux en retard ; avis signalés ; virements à corriger et en attente de solde ; paiements mis de côté) avec leur nombre et l'ancienneté du plus ancien élément. Chiffres du mois au Bénin : réservations confirmées, paiements reçus, commission (moins celle rendue), annonces publiées dont celles d'agences |
+| `GET /api/v1/admin/money` | Chiffres du jour, virements à corriger (`retryable` et `blockedBy`), virements en attente de solde groupés par réseau avec le total, paiements mis de côté, soldes négatifs. Numéros masqués |
+| `POST /api/v1/admin/transfers/{id}/retry` | Remet à envoyer, essais à zéro, vers le compte actuel. 409 pour un virement reçu, en cours ou peut-être envoyé ; pour un versement dont le compte n'a pas changé depuis le refus ; pour un remboursement dont le locataire n'a pas choisi de réseau. Des essais épuisés sans réponse repartent vers la même destination, avec la même clé |
+| `POST /api/v1/admin/transfers/retry-waiting` | `network` : relance les virements de ce réseau en attente de solde ou de réglage de l'agrégateur (409 s'il n'y en a aucun) |
+| `POST /api/v1/admin/payments/{id}/refund` | Rembourse en totalité un paiement mis de côté (le montant reçu ; dans une autre devise, le montant d'origine), une seule fois (409 ensuite) ; le locataire est prévenu |
+| `GET /api/v1/admin/reviews?state=reported\|hidden` | Avis signalés (le plus ancien signalement ouvert en tête) ou masqués, avec l'avis entier, les signalements et la réservation (et ses litiges) |
+| `POST /api/v1/admin/reviews/{id}/moderation` | `action` : `KEEP`, `MASK_PASSAGE` (avec `passage`, 400 s'il n'est pas dans le commentaire) ou `HIDE`. Tous les signalements ouverts sont clos (409 s'il n'y en a plus) ; l'auteur, la personne notée et ceux qui ont signalé sont prévenus |
+| `POST /api/v1/admin/reviews/{id}/restore` | `reason` : rétablit un avis masqué (409 sinon) |
+| `GET /api/v1/admin/users` | Recherche par numéro, e-mail, prénom ou nom (existante), avec le motif de suspension |
+| `GET /api/v1/admin/users/{id}` | Fiche : rôles, vérifications, agences, réservations comme locataire et comme propriétaire, annulations par le propriétaire sur 90 jours, annonces par statut, litiges, signalements |
+| `PATCH /api/v1/admin/users/{id}/status` | Suspension ou réactivation avec un motif, communiqué au compte. 409 sur son propre compte ou un compte déjà dans cet état. La suspension ferme les sessions, refuse les demandes reçues en attente et retire celles envoyées |
+| `GET /api/v1/admin/vehicles` | Recherche par marque, modèle, plaque, propriétaire ou agence, filtre par statut |
+| `POST /api/v1/admin/vehicles/{id}/suspend` | `reason` : suspend une annonce publiée (409 sinon). Le loueur voit le motif et ne peut ni renouveler ses documents ni changer la plaque tant qu'elle est suspendue par l'équipe |
+| `POST /api/v1/admin/vehicles/{id}/reinstate` | `reason` : republie une annonce suspendue par l'équipe ; si un document a expiré entre-temps, elle reste suspendue pour ce motif et le loueur peut envoyer des documents à jour |
+| `GET/POST /api/v1/admin/cities`, `PATCH /admin/cities/{id}`, `PUT /admin/cities/order` | Villes du pays, actives ou non ; ajout (409 en double), renommage, activation, ordre complet |
+| `GET /api/v1/admin/settings` | Réglages en lecture seule (variables d'environnement et règles du code), sans aucun secret |
+| `GET /api/v1/admin/audit` | Journal filtré par début d'action, compte, cible, référence (`DH-…` avec ses paiements et virements, `LIT-…`) et période ; 50 par page |
+
+**Contrôle du montant reçu** : la route d'état de FeexPay rend le montant (et la devise, celle de la
+boutique par défaut). Un paiement Mobile Money reçu pour un autre montant, une carte reçue pour un montant
+inférieur (les frais de la carte peuvent s'y ajouter) ou une autre devise : le paiement passe « mis de
+côté » (`SET_ASIDE`) avec le montant et la devise reçus, rien n'est confirmé ni versé, et la réservation
+attend toujours son paiement. Le locataire voit pourquoi et peut payer de nouveau.
 
 ## Tâches
 

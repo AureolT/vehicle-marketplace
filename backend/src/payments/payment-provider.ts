@@ -12,6 +12,13 @@ export interface ProviderResult {
   reason: string | null;
 }
 
+// État d'un paiement : avec le montant et la devise reçus, quand l'agrégateur les donne (comparés au
+// montant attendu avant de confirmer la réservation).
+export interface PaymentStatusResult extends ProviderResult {
+  amount: number | null;
+  currency: string | null;
+}
+
 export interface Person {
   firstName: string;
   lastName: string;
@@ -89,7 +96,7 @@ export abstract class PaymentProvider {
   abstract readonly name: string;
   abstract collectMobileMoney(request: MobileMoneyCollection): Promise<ProviderResult>;
   abstract startCardPayment(request: CardCollection): Promise<CardSession>;
-  abstract paymentStatus(reference: string): Promise<ProviderResult>;
+  abstract paymentStatus(reference: string): Promise<PaymentStatusResult>;
   abstract sendTransfer(request: TransferRequest): Promise<ProviderResult>;
   abstract transferStatus(reference: string): Promise<ProviderResult>;
   // Lève InvalidWebhookError si le message n'est pas authentique ; null s'il est à ignorer.

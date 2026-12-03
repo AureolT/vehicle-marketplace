@@ -285,6 +285,7 @@ export function PayBooking() {
           {payment.failure} Vous pouvez réessayer ou choisir un autre moyen de paiement.
         </FormAlert>
       )}
+      {payment?.status === 'SET_ASIDE' && <FormAlert>{payment.failure}</FormAlert>}
       {error && <FormAlert>{error}</FormAlert>}
 
       <Card title="Moyen de paiement">

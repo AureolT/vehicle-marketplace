@@ -26,9 +26,9 @@ export const paymentSchema = z
       .string()
       .nullable()
       .meta({ description: 'Numéro masqué', example: '+229 01 97 •• •• 00' }),
-    status: z.enum(['PENDING', 'SUCCEEDED', 'FAILED']).meta({
+    status: z.enum(['PENDING', 'SUCCEEDED', 'FAILED', 'SET_ASIDE']).meta({
       description:
-        'PENDING : en attente de confirmation ; SUCCEEDED : reçu ; FAILED : n’a pas abouti',
+        'PENDING : en attente de confirmation ; SUCCEEDED : reçu ; FAILED : n’a pas abouti ; SET_ASIDE : reçu avec un montant ou une devise inattendus, mis de côté sans confirmer la réservation puis remboursé par Dohoun',
     }),
     amount: z.int().meta({ description: 'Montant demandé, en FCFA' }),
     feeAmount: z

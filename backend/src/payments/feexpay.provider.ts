@@ -10,6 +10,7 @@ import {
   PaymentProviderError,
   type ProviderErrorKind,
   type ProviderEvent,
+  type PaymentStatusResult,
   type ProviderResult,
   type ProviderStatus,
   plainText,
@@ -45,6 +46,8 @@ export const WEBHOOK_TOLERANCE_SECONDS = 300;
 interface FeexPayTransaction {
   reference?: string;
   status?: string;
+  amount?: number | string;
+  currency?: string;
   reason?: string | null;
   payment_url?: string;
   expires_at?: string;
@@ -172,10 +175,17 @@ export class FeexPayProvider extends PaymentProvider {
     };
   }
 
-  async paymentStatus(reference: string): Promise<ProviderResult> {
-    return this.result(
-      await this.get(`/api/transactions/public/single/status/${encodeURIComponent(reference)}`),
+  // Le montant reçu est rendu par la route d'état ; sans devise, c'est celle de la boutique (XOF).
+  async paymentStatus(reference: string): Promise<PaymentStatusResult> {
+    const body: FeexPayTransaction = await this.get(
+      `/api/transactions/public/single/status/${encodeURIComponent(reference)}`,
     );
+    const amount = body.amount === undefined || body.amount === '' ? NaN : Number(body.amount);
+    return {
+      ...this.result(body),
+      amount: Number.isFinite(amount) ? amount : null,
+      currency: body.currency ? body.currency.toUpperCase() : null,
+    };
   }
 
   async sendTransfer(request: TransferRequest): Promise<ProviderResult> {

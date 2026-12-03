@@ -235,6 +235,7 @@ model AuditEvent {
 
   @@index([actorId, createdAt])
   @@index([action, createdAt])
+  @@index([targetType, targetId, createdAt], map: "audit_events_target_idx")
   @@map("audit_events")
 }
 
@@ -483,6 +484,8 @@ model Vehicle {
   publishedAt            DateTime?       @map("published_at") @db.Timestamptz(3)
   suspendedAt            DateTime?       @map("suspended_at") @db.Timestamptz(3)
   suspensionReason       String?         @map("suspension_reason") @db.VarChar(500)
+  // Suspendue par l'opératrice (et non par l'expiration d'un document) : seule elle la rétablit.
+  suspendedByOperator    Boolean         @default(false) @map("suspended_by_operator")
   createdAt              DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt              DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 

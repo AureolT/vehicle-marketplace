@@ -6,6 +6,7 @@ import {
   PaymentProvider,
   PaymentProviderError,
   type ProviderEvent,
+  type PaymentStatusResult,
   type ProviderResult,
   type ProviderStatus,
   type TransferRequest,
@@ -17,6 +18,8 @@ interface Operation {
   status: ProviderStatus;
   reason: string | null;
   request: MobileMoneyCollection | CardCollection | TransferRequest;
+  // Montant et devise rendus par la route d'état ; par défaut, ceux demandés.
+  received?: { amount: number; currency: string };
 }
 
 // Agrégateur de test : tout reste en attente jusqu'à ce que le test décide de l'issue.
@@ -33,10 +36,15 @@ export class FakePaymentProvider extends PaymentProvider {
     this.nextError = null;
   }
 
-  settle(reference: string, status: ProviderStatus, reason: string | null = null): void {
+  settle(
+    reference: string,
+    status: ProviderStatus,
+    reason: string | null = null,
+    received?: { amount: number; currency: string },
+  ): void {
     const operation = this.operations.get(reference);
     if (!operation) throw new Error(`Opération inconnue : ${reference}`);
-    Object.assign(operation, { status, reason });
+    Object.assign(operation, { status, reason, received });
   }
 
   last(kind: Operation['kind'] = 'payment'): Operation {
@@ -98,8 +106,13 @@ export class FakePaymentProvider extends PaymentProvider {
     });
   }
 
-  paymentStatus(reference: string): Promise<ProviderResult> {
-    return Promise.resolve(this.result(this.find(reference, 'payment')));
+  paymentStatus(reference: string): Promise<PaymentStatusResult> {
+    const operation = this.find(reference, 'payment');
+    return Promise.resolve({
+      ...this.result(operation),
+      amount: operation.received?.amount ?? operation.request.amount,
+      currency: operation.received?.currency ?? 'XOF',
+    });
   }
 
   sendTransfer(request: TransferRequest): Promise<ProviderResult> {

@@ -1,3 +1,4 @@
+import type { PaymentStatusResult, ProviderResult } from './payment-provider.js';
 import type { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.schema.js';
 
@@ -98,4 +99,20 @@ export function splitAmount(total: number, max: number): number[] {
   return Array.from({ length: parts }, (_, index) =>
     index < total - base * parts ? base + 1 : base,
   );
+}
+
+// Montant ou devise reçus différents de l'attendu, quand l'agrégateur les donne. Une carte peut porter
+// en plus les frais de la carte, payés par le client : seul un montant inférieur y est inattendu.
+export function unexpectedAmount(
+  payment: { amount: number; method: 'MOBILE_MONEY' | 'CARD' },
+  result: ProviderResult | PaymentStatusResult,
+): { amount: number; currency: string } | null {
+  if (!('amount' in result) || result.amount === null) return null;
+  const currency = result.currency ?? 'XOF';
+  const expected =
+    currency === 'XOF' &&
+    (payment.method === 'CARD'
+      ? result.amount >= payment.amount
+      : result.amount === payment.amount);
+  return expected ? null : { amount: result.amount, currency };
 }

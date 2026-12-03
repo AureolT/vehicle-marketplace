@@ -434,6 +434,8 @@ erDiagram
 Colonnes ajoutées :
 
 - `users.suspended_at` et `users.suspension_reason` : suspension par l'opératrice, avec son motif.
+- `vehicles.suspended_by_operator` (tâche 9.3) : annonce suspendue par l'opératrice, avec un motif ; seule elle la rétablit (des documents à jour ne la republient pas). Contrainte : l'annonce est alors suspendue, avec un motif non vide.
+- Index `audit_events (target_type, target_id, created_at)` (tâche 9.3) : journal d'audit filtré par référence.
 - `payments.received_amount` et `payments.received_currency` : ce que l'agrégateur dit avoir reçu ;
   statut `SET_ASIDE` pour un paiement au montant ou à la devise inattendus.
 - Raisons de virement `DISPUTE_REFUND`, `DISPUTE_PAYOUT` et `SET_ASIDE_REFUND` ; mouvement

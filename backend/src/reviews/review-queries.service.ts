@@ -79,7 +79,7 @@ export class ReviewQueriesService {
     });
     const where: Prisma.ReviewWhereInput =
       query.direction === 'written'
-        ? { authorId: user.id, hiddenAt: null }
+        ? { authorId: user.id }
         : {
             ...SHOWN,
             OR: [
@@ -112,6 +112,7 @@ export class ReviewQueriesService {
         vehicle: `${review.booking.vehicle.make} ${review.booking.vehicle.model}`,
         subject:
           review.side === 'RENTER' ? ownerNameOf(review.booking) : shortName(review.booking.renter),
+        hidden: review.hiddenAt !== null,
       })),
       page: query.page,
       pageSize: REVIEW_POLICY.pageSize,

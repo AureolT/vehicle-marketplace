@@ -31,5 +31,6 @@ import { ReceivedBookingsService } from './received-bookings.service.js';
     BookingExpiryService,
     BookingExpiryScheduler,
   ],
+  exports: [BookingCancellationService],
 })
 export class BookingsModule {}

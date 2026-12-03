@@ -114,6 +114,10 @@ export const myReviewSchema = reviewSchema
     bookingId: z.uuid(),
     vehicle: z.string().meta({ example: 'Toyota RAV4' }),
     subject: z.string().meta({ description: 'Qui est noté : le loueur ou le locataire' }),
+    hidden: z.boolean().meta({
+      description:
+        'Masqué par la modération : seul son auteur le voit encore, dans ses avis écrits',
+    }),
   })
   .meta({ id: 'AccountReview' });
 

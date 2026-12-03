@@ -14,6 +14,7 @@ import { validateEnv } from './config/env.schema.js';
 import { HealthModule } from './health/health.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
+import { PaymentsModule } from './payments/payments.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -39,6 +40,7 @@ import { UsersModule } from './users/users.module.js';
     NotificationsModule,
     VehiclesModule,
     BookingsModule,
+    PaymentsModule,
     VerificationModule,
     HealthModule,
   ],

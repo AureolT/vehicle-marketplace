@@ -44,6 +44,7 @@ export const payoutStatusLabels: Record<Payout['status'], string> = {
 export const payoutReasonLabels: Record<Payout['reason'], string> = {
   DEPARTURE: 'Départ de la location',
   LATE_CANCELLATION: 'Annulation tardive',
+  DEPOSIT_RETENTION: 'Retenue sur la caution',
 };
 
 // Le locataire doit choisir le réseau de son numéro vérifié pour que le remboursement parte.

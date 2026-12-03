@@ -65,9 +65,9 @@ export const payoutSchema = z
     bookingId: z.uuid(),
     bookingReference: z.string().meta({ example: 'DH-7K3M9QX2' }),
     vehicle: z.string().meta({ example: 'Toyota RAV4' }),
-    reason: z.enum(['DEPARTURE', 'LATE_CANCELLATION']).meta({
+    reason: z.enum(['DEPARTURE', 'LATE_CANCELLATION', 'DEPOSIT_RETENTION']).meta({
       description:
-        'DEPARTURE : départ confirmé ; LATE_CANCELLATION : annulation tardive du locataire',
+        'DEPARTURE : départ confirmé ; LATE_CANCELLATION : annulation tardive du locataire ; DEPOSIT_RETENTION : retenue sur la caution, sans commission',
     }),
     status: z.enum(['WAITING', 'READY', 'SENT', 'SUCCEEDED', 'ACTION_REQUIRED']).meta({
       description:

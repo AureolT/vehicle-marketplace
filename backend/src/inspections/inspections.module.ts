@@ -4,12 +4,14 @@ import { FilesModule } from '../files/files.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { OtpModule } from '../otp/otp.module.js';
 import { PaymentsModule } from '../payments/payments.module.js';
+import { InspectionDeadlinesService } from './inspection-deadlines.service.js';
 import { InspectionsController } from './inspections.controller.js';
 import { InspectionsService } from './inspections.service.js';
+import { ReturnSettlementService } from './return-settlement.service.js';
 
 @Module({
   imports: [AgenciesModule, FilesModule, NotificationsModule, OtpModule, PaymentsModule],
   controllers: [InspectionsController],
-  providers: [InspectionsService],
+  providers: [InspectionsService, ReturnSettlementService, InspectionDeadlinesService],
 })
 export class InspectionsModule {}

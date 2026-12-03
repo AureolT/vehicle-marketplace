@@ -1,11 +1,20 @@
 import { ConflictException, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../audit/audit.service.js';
 import type { RequestContext } from '../auth/session.service.js';
+import type { Env } from '../config/env.schema.js';
+import {
+  type InspectionSettings,
+  inspectionSettings,
+  notProvidedFrom,
+  rentalEndOf,
+} from '../inspections/inspection-rules.js';
 import type {
   Booking,
   BookingCancelReason,
   BookingParty,
   BookingStatus,
+  Prisma,
 } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PayoutsService } from '../payments/payouts.service.js';
@@ -31,6 +40,14 @@ export const CANCEL_REASON_LABELS: Record<BookingCancelReason, string> = {
   OTHER: 'autre motif',
 };
 
+const dateTime = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Africa/Porto-Novo',
+});
+
 const CANCELLABLE: Record<BookingParty, BookingStatus[]> = {
   RENTER: ['PENDING', 'ACCEPTED', 'CONFIRMED'],
   OWNER: ['ACCEPTED', 'CONFIRMED'],
@@ -44,19 +61,27 @@ export interface Cancellation {
   actorId: string;
   reason?: BookingCancelReason;
   comment?: string;
+  // Véhicule non remis, déclaré par le locataire (CU-EDL-01, variante D) : annulation par le loueur,
+  // possible après le départ, tant qu'aucun état des lieux de départ n'a été envoyé.
+  notProvided?: boolean;
 }
 
 type CancellableStatus = 'PENDING' | 'ACCEPTED' | 'CONFIRMED';
 
 @Injectable()
 export class BookingCancellationService {
+  readonly inspectionSettings: InspectionSettings;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
     private readonly transfers: TransfersService,
     private readonly payouts: PayoutsService,
-  ) {}
+    config: ConfigService<Env, true>,
+  ) {
+    this.inspectionSettings = inspectionSettings(config);
+  }
 
   // Ce que l'annulation donnerait maintenant ; `problem` explique pourquoi elle est impossible.
   preview(booking: Booking, by: BookingParty, now = new Date()) {
@@ -89,7 +114,9 @@ export class BookingCancellationService {
         },
       });
       const departure = departureOf(booking.startsOn);
-      const problem = this.problem(booking, input.by, departure, now);
+      const problem = input.notProvided
+        ? await this.notProvidedProblem(tx, booking, now)
+        : this.problem(booking, input.by, departure, now);
       if (problem) throw new ConflictException(problem);
       const amounts = cancellationAmounts(
         booking as typeof booking & { status: CancellableStatus },
@@ -168,7 +195,22 @@ export class BookingCancellationService {
       const renterLink = `/compte/reservations/${booking.id}`;
       const managerLink = `/compte/demandes/${booking.id}`;
 
-      if (input.by === 'RENTER') {
+      if (input.notProvided) {
+        for (const userId of managers) {
+          messages.push({
+            userId,
+            title: 'Véhicule déclaré non remis',
+            body: `${shortName(booking.renter)} déclare que la ${vehicle} ne lui a pas été remise (${dates}) : aucun état des lieux de départ n’avait été envoyé. La réservation est annulée et le locataire remboursé en totalité. En cas de désaccord, contactez Dohoun.`,
+            link: managerLink,
+          });
+        }
+        messages.push({
+          userId: booking.renterId,
+          title: 'Réservation annulée : véhicule non remis',
+          body: `Vous avez déclaré que la ${vehicle} ne vous a pas été remise. La réservation ${dates} est annulée ; ${formatFcfa(refundAmount)} vous seront remboursés${destination}.`,
+          link: renterLink,
+        });
+      } else if (input.by === 'RENTER') {
         const withdrawn = booking.status === 'PENDING';
         const payoutAmount =
           payout?.amounts.amount ?? amounts.retainedAmount - amounts.retainedCommissionAmount;
@@ -208,7 +250,10 @@ export class BookingCancellationService {
       }
       const notifications = await Promise.all(
         messages.map((message) =>
-          this.notifications.record({ ...message, type: 'BOOKING_CANCELLED' }, tx),
+          this.notifications.record(
+            { ...message, type: input.notProvided ? 'VEHICLE_NOT_PROVIDED' : 'BOOKING_CANCELLED' },
+            tx,
+          ),
         ),
       );
       return {
@@ -228,7 +273,7 @@ export class BookingCancellationService {
     await this.transfers.schedule(result.transferIds);
     if (result.payout) await this.transfers.schedule(result.payout.ids, result.payout.holdUntil);
     await this.audit.record({
-      action: 'booking.cancelled',
+      action: input.notProvided ? 'booking.vehicle_not_provided' : 'booking.cancelled',
       actorId: input.actorId,
       targetType: 'booking',
       targetId: input.bookingId,
@@ -243,6 +288,35 @@ export class BookingCancellationService {
       },
     });
     return result.amounts;
+  }
+
+  // Le locataire déclare le véhicule non remis : réservation payée, à partir de midi le jour du départ
+  // (réglage) et jusqu'à la fin de la location, si aucun état des lieux de départ n'a été envoyé. Vérifié
+  // sous le verrou de la réservation, comme l'envoi de l'état des lieux.
+  private async notProvidedProblem(
+    tx: Prisma.TransactionClient,
+    booking: Pick<Booking, 'id' | 'status' | 'startsOn' | 'endsOn'>,
+    now: Date,
+  ): Promise<string | null> {
+    if (booking.status !== 'CONFIRMED') {
+      return booking.status === 'IN_PROGRESS' || booking.status === 'COMPLETED'
+        ? 'La location a commencé : l’état des lieux de départ est signé.'
+        : 'Cette réservation n’est pas payée ou n’est plus active.';
+    }
+    const from = notProvidedFrom(booking.startsOn, this.inspectionSettings);
+    if (now < from) {
+      return `Vous pourrez déclarer le véhicule non remis à partir du ${dateTime.format(from)}.`;
+    }
+    if (now >= rentalEndOf(booking.endsOn)) {
+      return 'La période de location est passée : contactez Dohoun pour ouvrir un litige.';
+    }
+    const sent = await tx.inspection.count({
+      where: { bookingId: booking.id, kind: 'DEPARTURE', version: { gt: 0 } },
+    });
+    if (sent > 0) {
+      return 'Le loueur a envoyé l’état des lieux de départ : signez-le ou signalez une différence.';
+    }
+    return null;
   }
 
   private problem(

@@ -27,6 +27,8 @@ const smsMessages: Partial<Record<OtpPurpose, (code: string) => string>> = {
     `Dohoun : votre code pour transférer la titularité de votre agence est ${code}. Il expire dans 10 minutes. Si vous n'avez rien demandé, ne le communiquez à personne.`,
   PAYOUT_ACCOUNT_CHANGE: (code) =>
     `Dohoun : votre code pour modifier le compte qui reçoit vos versements est ${code}. Il expire dans 10 minutes. Si vous n'avez rien demandé, ne le communiquez à personne.`,
+  INSPECTION_SIGNATURE: (code) =>
+    `Dohoun : votre code pour signer l'état des lieux du véhicule est ${code}. Il expire dans 10 minutes. Ne le donnez qu'après avoir vérifié les photos et les relevés.`,
   PASSWORD_RESET: (code) =>
     `Dohoun : votre code de réinitialisation est ${code}. Il expire dans 10 minutes. Si vous n'avez rien demandé, ignorez ce message.`,
 };

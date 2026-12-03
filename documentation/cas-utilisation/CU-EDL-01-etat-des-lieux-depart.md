@@ -94,7 +94,7 @@ Si un état des lieux a été envoyé, la déclaration n'est plus possible : Rod
 - Un seul état des lieux de départ par réservation (contrainte d'unicité en base).
 - Le chauffeur ne voit aucun montant, même au moment de la signature.
 
-**Journal d'audit** : création, envoi, réouverture, différence signalée, signature (application ou code), déclaration de véhicule non remis, démarrage de la location.
+**Journal d'audit** : envoi (version), réouverture, différence signalée, signature (application ou code, qui démarre la location), déclaration de véhicule non remis.
 
 ## Critères d'acceptation
 

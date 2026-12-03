@@ -332,6 +332,22 @@ export class BookingsService {
     return this.findMine(user.id, bookingId);
   }
 
+  // Le locataire déclare que le véhicule ne lui a pas été remis (CU-EDL-01, variante D).
+  async declareNotProvided(user: AuthenticatedUser, bookingId: string, context: RequestContext) {
+    await this.mine(user.id, bookingId);
+    await this.cancellations.cancel(
+      {
+        bookingId,
+        by: 'OWNER',
+        actorId: user.id,
+        reason: 'VEHICLE_NOT_PROVIDED',
+        notProvided: true,
+      },
+      context,
+    );
+    return this.findMine(user.id, bookingId);
+  }
+
   private async mine(userId: string, bookingId: string) {
     const booking = await this.prisma.booking.findFirst({
       where: { id: bookingId, renterId: userId },

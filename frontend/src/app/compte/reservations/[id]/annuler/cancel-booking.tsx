@@ -63,7 +63,8 @@ function Amounts({ booking, preview }: { booking: Booking; preview: Cancellation
         </div>
       </dl>
       <p className="text-small text-secondary">
-        Remboursé sur le moyen de paiement utilisé. Vous serez prévenu dès le remboursement.
+        Remboursé sur le numéro Mobile Money qui a payé (après un paiement par carte, vous choisirez
+        le réseau de votre numéro vérifié). Vous serez prévenu dès le remboursement.
       </p>
     </div>
   );

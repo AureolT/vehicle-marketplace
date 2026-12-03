@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BookingStatusBadge, PriceBreakdown } from '@/components/bookings/booking-ui';
+import { RefundsCard } from '@/components/payments/refunds-card';
 import { buttonClasses } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
@@ -38,7 +39,9 @@ function Steps({ booking }: { booking: Booking }) {
     {
       title: 'Paiement',
       detail: paid
-        ? 'Payé'
+        ? booking.paidAt
+          ? `Payé le ${formatDateTime(booking.paidAt)}`
+          : 'Payé'
         : booking.payBy
           ? `Avant ${formatDeadline(booking.payBy)} (${timeLeft(booking.payBy) ?? 'délai dépassé'})`
           : 'Mobile Money ou carte, dans les 12 h suivant l’accord',
@@ -107,17 +110,26 @@ function Outcome({ booking }: { booking: Booking }) {
           : `${booking.publisher.displayName} a annulé cette réservation`}
         {cancellation.reason ? ` (${cancelReasonLabels[cancellation.reason].toLowerCase()})` : ''}.{' '}
         {cancellation.renterRefundAmount > 0
-          ? `${formatFcfa(cancellation.renterRefundAmount)} vous sont remboursés.`
+          ? `${formatFcfa(cancellation.renterRefundAmount)} vous sont remboursés sur votre Mobile Money : suivez le remboursement ci-dessous.`
           : 'Aucun montant n’a été prélevé.'}
       </FormAlert>
     );
   }
   if (booking.status === 'ACCEPTED') {
     return (
-      <FormAlert tone="success">
-        Demande acceptée ! Le paiement en ligne (Mobile Money ou carte) s’ouvrira ici pour confirmer
-        la réservation.
-      </FormAlert>
+      <div className="flex flex-col gap-3">
+        <FormAlert tone="success">
+          Demande acceptée ! Payez
+          {booking.payBy ? ` avant le ${formatDeadline(booking.payBy)}` : ''} par Mobile Money ou
+          carte pour confirmer la réservation.
+        </FormAlert>
+        <Link
+          href={`/compte/reservations/${booking.id}/paiement`}
+          className={buttonClasses({ fullWidth: true })}
+        >
+          Payer {formatFcfa(booking.price.totalAmount + booking.price.depositAmount)}
+        </Link>
+      </div>
     );
   }
   return null;
@@ -174,6 +186,10 @@ export function BookingDetail() {
         </FormAlert>
       )}
       <Outcome booking={booking} />
+
+      {['CONFIRMED', 'CANCELLED', 'EXPIRED', 'IN_PROGRESS', 'COMPLETED'].includes(
+        booking.status,
+      ) && <RefundsCard bookingId={booking.id} />}
 
       <Card title="La suite">
         <Steps booking={booking} />

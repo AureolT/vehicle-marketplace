@@ -70,9 +70,11 @@ Exemple : Rodrigue demande le RAV4 de « Cotonou Auto Location » du 12 au 18 d�
 
 ## Critères d'acceptation
 
-- [ ] Le loueur est relancé 6 h avant l'expiration d'une demande sans réponse ; le locataire 3 h avant la fin du délai de paiement ; les deux la veille du départ à 18 h et le dernier jour à 8 h (heure du Bénin).
-- [ ] Un rappel n'est envoyé qu'une fois par échéance et par destinataire, et jamais si la réservation a changé de statut entre-temps.
-- [ ] Les e-mails sont mis en forme (HTML et texte), avec un bouton vers la page concernée.
-- [ ] Un compte coupe ou rétablit les e-mails « rappels » et « avis » depuis son compte ou par le lien signé d'un e-mail ; les autres familles ne se coupent pas (400).
-- [ ] Une famille coupée n'envoie plus d'e-mail, mais la notification reste dans l'application.
-- [ ] Aucun SMS n'est envoyé pour un rappel.
+Vérifiés à la clôture de la phase 8 (tâche 8.8). API : `backend/test/reminders.e2e-spec.ts`, `backend/src/reminders/reminder-rules.spec.ts` et `backend/src/notifications/email-template.spec.ts` ; écrans : `frontend/src/app/compte/notifications/e-mails/email-preferences.test.tsx` ; parcours : `e2e/tests/reviews.spec.ts`.
+
+- [x] Le loueur est relancé 6 h avant l'expiration d'une demande sans réponse ; le locataire 3 h avant la fin du délai de paiement ; les deux la veille du départ à 18 h et le dernier jour à 8 h (heure du Bénin).
+- [x] Un rappel n'est envoyé qu'une fois par échéance et par destinataire, et jamais si la réservation a changé de statut entre-temps.
+- [x] Les e-mails sont mis en forme (HTML et texte), avec un bouton vers la page concernée.
+- [x] Un compte coupe ou rétablit les e-mails « rappels » et « avis » depuis son compte ou par le lien signé d'un e-mail ; les autres familles ne se coupent pas (400).
+- [x] Une famille coupée n'envoie plus d'e-mail, mais la notification reste dans l'application.
+- [x] Aucun SMS n'est envoyé pour un rappel.

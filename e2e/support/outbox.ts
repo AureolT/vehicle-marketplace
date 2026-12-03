@@ -6,7 +6,10 @@ import { OUTBOX_DIR } from './env.ts';
 interface StoredMessage {
   channel: 'sms' | 'email';
   to: string;
+  subject?: string;
   text: string;
+  html?: string;
+  headers?: Record<string, string>;
   sentAt: string;
 }
 

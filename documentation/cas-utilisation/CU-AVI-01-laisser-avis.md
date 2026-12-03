@@ -80,9 +80,11 @@ Exemple : Rodrigue a loué le Toyota RAV4 de « Cotonou Auto Location » du 12 a
 
 ## Critères d'acceptation
 
-- [ ] Seules les parties d'une réservation terminée après un départ signé écrivent un avis, dans les 14 jours ; un chauffeur, un autre compte ou une réservation annulée reçoivent 404 ou 409.
-- [ ] Un seul avis par côté et par réservation (409 au second, y compris entre deux gérants).
-- [ ] Notes de 1 à 5 obligatoires ; un commentaire avec un numéro, une adresse e-mail ou un lien est refusé (400).
-- [ ] Un avis reste invisible de l'autre partie et du public jusqu'à sa publication.
-- [ ] Les deux avis sont publiés ensemble à l'envoi du second ; un avis seul est publié à la fin des 14 jours, une seule fois même si les deux arrivent ensemble.
-- [ ] Les deux parties sont invitées à la fin de la location, relancées au 7e jour si elles n'ont pas écrit, et la personne notée est prévenue de la publication.
+Vérifiés à la clôture de la phase 8 (tâche 8.8). API : `backend/test/reviews.e2e-spec.ts` et `backend/test/reviews-model.e2e-spec.ts` ; écrans : `frontend/src/components/reviews/reviews.test.tsx` ; parcours : `e2e/tests/reviews.spec.ts`.
+
+- [x] Seules les parties d'une réservation terminée après un départ signé écrivent un avis, dans les 14 jours ; un chauffeur, un autre compte ou une réservation annulée reçoivent 404 ou 409.
+- [x] Un seul avis par côté et par réservation (409 au second, y compris entre deux gérants).
+- [x] Notes de 1 à 5 obligatoires ; un commentaire avec un numéro, une adresse e-mail ou un lien est refusé (400).
+- [x] Un avis reste invisible de l'autre partie et du public jusqu'à sa publication.
+- [x] Les deux avis sont publiés ensemble à l'envoi du second ; un avis seul est publié à la fin des 14 jours, une seule fois même si les deux arrivent ensemble.
+- [x] Les deux parties sont invitées à la fin de la location, relancées au 7e jour si elles n'ont pas écrit, et la personne notée est prévenue de la publication.

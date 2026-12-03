@@ -46,6 +46,34 @@ revoir avec l'usage.
 | E-mails | Mis en forme (HTML avec le logo, un bouton vers la page concernée), avec une version texte |
 | Choix des e-mails | Deux familles facultatives, activées par défaut, désactivables dans le compte et par un lien en bas de chaque e-mail : **rappels** et **avis**. Les autres e-mails (compte et sécurité, réservations, paiements, états des lieux) partent toujours. La notification dans l'application est toujours enregistrée |
 
+## API des avis (tâche 8.2)
+
+Swagger, groupe « Avis ». Réservées au locataire et au loueur (propriétaire, titulaire ou gérant) : 404
+pour les autres comptes et pour le chauffeur.
+
+| Route | Rôle |
+| --- | --- |
+| `GET /api/v1/bookings/{id}/reviews` | Côté du compte (`RENTER` ou `OWNER`), qui il note (`subject`), `writable` et `writeBy`, son avis (`mine`, publié ou non) et celui de l'autre partie (`theirs`) une fois publié seulement |
+| `POST /api/v1/bookings/{id}/reviews` | Envoie l'avis : `rating`, `vehicleRating`, `punctualityRating`, `communicationRating` (1 à 5), `comment` facultatif (1 000 caractères, sans coordonnées ni lien : 400). 409 `REVIEW_NOT_OPEN` avant la fin de la location, `REVIEW_CLOSED` après le délai, `REVIEW_ALREADY_SENT` au second avis d'un même côté |
+
+Un avis montré (`Review`) porte l'auteur (prénom et initiale, ou nom de l'agence), le mois de la location
+(`period`), les notes, le commentaire (le passage masqué par l'opératrice le remplace, phase 9) et la date
+de publication.
+
+**Publication** (`ReviewsService`), sous le verrou de la réservation : l'envoi du second avis publie les
+deux ; les délais sont programmés dans la file `payments` (`review-deadline`) quand la location se
+termine, et rattrapés par son balayage toutes les 2 minutes :
+
+| Moment | Effet |
+| --- | --- |
+| Fin de la location | Invitation des deux parties (`REVIEW_INVITATION`), dans la transaction qui termine la location |
+| Fin + 7 jours | Rappel à chaque côté qui n'a pas écrit (`REVIEW_REMINDER`), une fois (`booking_reminders`) |
+| Envoi du second avis | Les deux avis publiés ; les deux parties prévenues (`REVIEW_PUBLISHED`) |
+| Fin + 14 jours | L'avis écrit est publié seul : « Votre avis est publié » à son auteur, « Nouvel avis » à la personne notée ; l'autre côté ne peut plus écrire |
+
+**Journal d'audit** : `review.submitted` (côté, note générale), `review.published` (nombre, ensemble ou à
+l'échéance).
+
 ## Réglages
 
 | Variable | Défaut | Rôle |

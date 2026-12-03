@@ -7,6 +7,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { PayoutsService } from '../payments/payouts.service.js';
 import { TransfersService } from '../payments/transfers.service.js';
 import { depositSettlement } from './inspection-rules.js';
+import { ReviewsService } from '../reviews/reviews.service.js';
 
 // Fin de la location : le locataire accepte (application, code SMS, ou tacitement), conteste la
 // retenue, ou aucun état des lieux de retour n'a été envoyé dans le délai.
@@ -38,6 +39,7 @@ export interface Settlement {
   refundIds: string[];
   payoutIds: string[];
   holdUntil: Date | null;
+  completedAt: Date;
   notificationIds: string[];
 }
 
@@ -63,6 +65,7 @@ export class ReturnSettlementService {
     private readonly transfers: TransfersService,
     private readonly payouts: PayoutsService,
     private readonly audit: AuditService,
+    private readonly reviews: ReviewsService,
   ) {}
 
   async settle(
@@ -142,6 +145,8 @@ export class ReturnSettlementService {
         ),
       ),
     ]);
+    // La location a eu lieu : les deux parties sont invitées à laisser un avis (CU-AVI-01).
+    const invitations = await this.reviews.invite(tx, booking.id, now);
     return {
       bookingId: booking.id,
       outcome,
@@ -151,7 +156,12 @@ export class ReturnSettlementService {
       refundIds: refund?.ids ?? [],
       payoutIds: payout?.ids ?? [],
       holdUntil: payout?.holdUntil ?? null,
-      notificationIds: [...notifications.map(({ id }) => id), ...(payout?.notificationIds ?? [])],
+      completedAt: now,
+      notificationIds: [
+        ...notifications.map(({ id }) => id),
+        ...(payout?.notificationIds ?? []),
+        ...invitations,
+      ],
     };
   }
 
@@ -164,6 +174,7 @@ export class ReturnSettlementService {
     await Promise.all(settlement.notificationIds.map((id) => this.notifications.scheduleEmail(id)));
     await this.transfers.schedule(settlement.refundIds);
     await this.transfers.schedule(settlement.payoutIds, settlement.holdUntil);
+    await this.reviews.schedule(settlement.bookingId, settlement.completedAt);
     await this.audit.record({
       action: AUDIT_ACTIONS[settlement.outcome],
       actorId,

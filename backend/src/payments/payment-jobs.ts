@@ -23,6 +23,8 @@ export interface PaymentJobData {
   'booking-expire': { bookingId: string };
   // Délais de l'état des lieux de retour (traités par les états des lieux).
   'inspection-deadline': { bookingId: string };
+  // Rappel et publication des avis (traités par les avis).
+  'review-deadline': { bookingId: string };
   sweep: Record<string, never>;
 }
 

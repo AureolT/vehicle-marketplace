@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BookingStatusBadge, PriceBreakdown } from '@/components/bookings/booking-ui';
 import { ContractCard, ContractNotice } from '@/components/bookings/contract';
+import { DisputesCard } from '@/components/disputes/disputes-card';
 import { InspectionsCard } from '@/components/inspections/inspections-card';
 import { BookingReviewsCard } from '@/components/reviews/booking-reviews-card';
 import { RefundsCard } from '@/components/payments/refunds-card';
@@ -212,6 +213,8 @@ export function BookingDetail() {
       <BookingReviewsCard bookingId={booking.id} audience="renter" bookingStatus={booking.status} />
 
       <InspectionsCard bookingId={booking.id} audience="renter" bookingStatus={booking.status} />
+
+      <DisputesCard bookingId={booking.id} audience="renter" bookingStatus={booking.status} />
 
       {['CONFIRMED', 'CANCELLED', 'EXPIRED', 'IN_PROGRESS', 'COMPLETED'].includes(
         booking.status,

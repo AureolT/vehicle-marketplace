@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useId, useState } from 'react';
 import { BookingStatusBadge } from '@/components/bookings/booking-ui';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { ContractCard, ContractNotice } from '@/components/bookings/contract';
+import { DisputesCard } from '@/components/disputes/disputes-card';
 import { InspectionsCard } from '@/components/inspections/inspections-card';
 import { BookingReviewsCard } from '@/components/reviews/booking-reviews-card';
 import { ReviewList } from '@/components/reviews/review-list';
@@ -398,6 +399,8 @@ export function ReceivedDetail() {
       />
 
       <InspectionsCard bookingId={booking.id} audience="manager" bookingStatus={booking.status} />
+
+      <DisputesCard bookingId={booking.id} audience="manager" bookingStatus={booking.status} />
 
       <RenterCard booking={booking} />
 

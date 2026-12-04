@@ -20,7 +20,9 @@ propriétaire, l'usage, le type réel, la taille et l'empreinte SHA-256 (table `
 est inscrit au journal d'audit (`file.uploaded`).
 
 Avant l'envoi, le site réduit les photos à 2000 pixels de côté (JPEG) : une photo de téléphone de
-plusieurs Mo n'en pèse plus que quelques centaines de Ko, ce qui économise les données mobiles. Les PDF sont
+plusieurs Mo n'en pèse plus que quelques centaines de Ko, ce qui économise les données mobiles. Les photos
+d'annonce, vues surtout sur téléphone, sont réduites à 960 pixels (60 à 100 Ko, voir
+[`PERFORMANCES.md`](PERFORMANCES.md#site-sur-mobile)). Les PDF sont
 envoyés tels quels.
 
 Pourquoi passer par l'API plutôt qu'envoyer directement au stockage : le contenu est vérifié avant

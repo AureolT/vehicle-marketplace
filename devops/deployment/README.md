@@ -4,7 +4,8 @@ Pile Docker Compose décrite dans [`documentation/MISE_EN_PRODUCTION.md`](../../
 un serveur, Caddy devant le site, l'API et ses tâches planifiées, PostgreSQL, Redis et les sauvegardes. Les
 fichiers sont dans le stockage objet S3 de l'hébergeur. Surveillance :
 [`SURVEILLANCE.md`](../../documentation/SURVEILLANCE.md) ; sauvegardes :
-[`SAUVEGARDES.md`](../../documentation/SAUVEGARDES.md).
+[`SAUVEGARDES.md`](../../documentation/SAUVEGARDES.md) ; tests de charge sur la recette :
+[`devops/load-tests`](../load-tests/README.md).
 
 ```mermaid
 flowchart LR

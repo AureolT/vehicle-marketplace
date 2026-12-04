@@ -100,5 +100,5 @@ Les contrats restent tels quels (empreinte SHA-256) pendant 10 ans : point à co
 | 10.5 | Bêta fermée côté API : codes d'invitation, inscription par e-mail et par Google réservée aux invités, pages non indexées |
 | 10.6 | Écrans : code d'invitation à l'inscription, codes de l'opératrice, « Mes données », pages légales, bandeau bêta |
 | 10.7 | Surveillance et sauvegardes : journaux structurés, suivi des erreurs, surveillance externe, alertes, sauvegardes chiffrées et restauration testée ([`SURVEILLANCE.md`](SURVEILLANCE.md), [`SAUVEGARDES.md`](SAUVEGARDES.md)) |
-| 10.8 | Performances : tests de charge, budgets du site sur mobile, index et cache des pages publiques |
+| 10.8 | Performances : tests de charge, budgets du site sur mobile, index et cache des pages publiques ([`PERFORMANCES.md`](PERFORMANCES.md)) |
 | 10.9 | Livraison et ouverture : déploiement continu de la recette, production sur tag, guide d'exploitation, ouverture de la bêta, clôture (v0.10.0) |

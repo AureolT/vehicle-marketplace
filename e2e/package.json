@@ -9,13 +9,15 @@
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"**/*.ts\"",
-    "format:check": "prettier --check \"**/*.ts\""
+    "format:check": "prettier --check \"**/*.ts\"",
+    "lighthouse": "node scripts/lighthouse.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@types/node": "^24.19.2",
     "@types/pg": "^8.23.1",
     "ioredis": "6.1.0",
+    "lighthouse": "13.6.0",
     "pg": "8.23.1",
     "prettier": "^3.10.1",
     "typescript": "~6.0.3"

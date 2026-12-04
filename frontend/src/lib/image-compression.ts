@@ -1,7 +1,12 @@
 export const IMAGE_MAX_SIDE = 2000;
+// Photos d'annonce : la plus grande est la première image de la fiche sur téléphone (environ 720 pixels
+// réels de large). 960 px suffisent à l'écran et la gardent vers 60 à 100 Ko : la fiche s'affiche en
+// moins de 2,5 s en 4G lente, contre 4,5 s à 2000 px (tâche 10.8, documentation/PERFORMANCES.md).
+export const LISTING_PHOTO_MAX_SIDE = 960;
 export const THUMBNAIL_MAX_SIDE = 480;
 export const THUMBNAIL_MAX_BYTES = 300 * 1024;
 const JPEG_QUALITY = 0.85;
+const LISTING_PHOTO_QUALITY = 0.75;
 const THUMBNAIL_QUALITY = 0.7;
 
 const jpegName = (file: File, suffix = '') => `${file.name.replace(/\.\w+$/, '')}${suffix}.jpg`;
@@ -28,10 +33,18 @@ async function resizeToJpeg(file: File, maxSide: number, quality: number): Promi
 
 // Une photo de téléphone pèse souvent 4 à 8 Mo : réduite à 2000 px, elle reste lisible pour la
 // vérification et ne coûte que quelques centaines de Ko de données mobiles.
-export async function compressImage(file: File): Promise<File> {
-  const blob = await resizeToJpeg(file, IMAGE_MAX_SIDE, JPEG_QUALITY);
+export async function compressImage(
+  file: File,
+  maxSide: number = IMAGE_MAX_SIDE,
+  quality: number = JPEG_QUALITY,
+): Promise<File> {
+  const blob = await resizeToJpeg(file, maxSide, quality);
   if (!blob || blob.size >= file.size) return file;
   return new File([blob], jpegName(file), { type: 'image/jpeg' });
+}
+
+export function compressListingPhoto(file: File): Promise<File> {
+  return compressImage(file, LISTING_PHOTO_MAX_SIDE, LISTING_PHOTO_QUALITY);
 }
 
 // Petite version (480 px, quelques dizaines de Ko) affichée dans les listes de résultats. Sans

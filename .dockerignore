@@ -2,6 +2,8 @@
 # est installé, construit ou secret.
 **/node_modules
 **/dist
+# Client Prisma généré dans l'image (postinstall) : jamais celui du poste.
+backend/src/generated
 **/.next
 **/.next-e2e
 **/*.tsbuildinfo

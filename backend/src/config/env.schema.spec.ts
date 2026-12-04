@@ -47,6 +47,7 @@ const rawDefaults = {
   OTP_SECRET: validEnv.OTP_SECRET,
   SMS_PROVIDER: 'console' as const,
   EMAIL_PROVIDER: 'console' as const,
+  EMAIL_FROM_NAME: 'Dohoun',
   STORAGE_PROVIDER: 's3' as const,
   S3_REGION: 'us-east-1',
   S3_FORCE_PATH_STYLE: true,
@@ -64,6 +65,7 @@ describe('validateEnv', () => {
       SWAGGER_ENABLED: true,
       SMS_PROVIDER: 'console',
       EMAIL_PROVIDER: 'console',
+      EMAIL_FROM_NAME: 'Dohoun',
       STORAGE_PROVIDER: 's3',
       S3_REGION: 'us-east-1',
       S3_FORCE_PATH_STYLE: true,
@@ -167,6 +169,45 @@ describe('validateEnv', () => {
     );
     expect(() => validateEnv({ ...validEnv, NODE_ENV: 'test', SMS_PROVIDER: 'outbox' })).toThrow(
       /OUTBOX_DIR: obligatoire avec le fournisseur « outbox »/,
+    );
+  });
+
+  it('exige les accès Brevo et BulkGate avec ces fournisseurs, et un expéditeur SMS valide', () => {
+    const providers = { EMAIL_PROVIDER: 'brevo', SMS_PROVIDER: 'bulkgate' };
+    for (const key of [
+      'BREVO_API_KEY',
+      'EMAIL_FROM_ADDRESS',
+      'BULKGATE_APPLICATION_ID',
+      'BULKGATE_APPLICATION_TOKEN',
+    ]) {
+      expect(() => validateEnv({ ...validEnv, ...providers })).toThrow(
+        new RegExp(`${key}: obligatoire avec le fournisseur`),
+      );
+    }
+    const complete = {
+      ...validEnv,
+      ...providers,
+      NODE_ENV: 'production',
+      PAYMENT_PROVIDER: 'feexpay',
+      FEEXPAY_API_URL: 'https://api-v2.feexpay.me',
+      FEEXPAY_API_KEY: 'cle',
+      FEEXPAY_SHOP_ID: 'boutique',
+      FEEXPAY_WEBHOOK_SECRET: 'fxp_whsec_secret',
+      BREVO_API_KEY: 'xkeysib-cle',
+      EMAIL_FROM_ADDRESS: 'notifications@dohoun.test',
+      BULKGATE_APPLICATION_ID: '451',
+      BULKGATE_APPLICATION_TOKEN: 'jeton',
+      SMS_SENDER_ID: 'Dohoun',
+    };
+    expect(validateEnv(complete)).toMatchObject({
+      EMAIL_FROM_NAME: 'Dohoun',
+      SMS_SENDER_ID: 'Dohoun',
+    });
+    for (const senderId of ['Dohoun Location', 'Dohoùn', '2290']) {
+      expect(() => validateEnv({ ...complete, SMS_SENDER_ID: senderId })).toThrow(/SMS_SENDER_ID/);
+    }
+    expect(() => validateEnv({ ...complete, BULKGATE_APPLICATION_ID: 'abc' })).toThrow(
+      /BULKGATE_APPLICATION_ID: identifiant numérique/,
     );
   });
 

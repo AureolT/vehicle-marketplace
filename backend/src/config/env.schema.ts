@@ -7,8 +7,23 @@ const rawEnvSchema = z.object({
   SWAGGER_ENABLED: z.stringbool().optional(),
   REDIS_URL: z.url({ protocol: /^rediss?$/, error: 'doit être une URL redis://…' }),
   OTP_SECRET: z.string().min(32, 'doit contenir au moins 32 caractères'),
-  SMS_PROVIDER: z.enum(['console', 'outbox']).default('console'),
-  EMAIL_PROVIDER: z.enum(['console', 'outbox']).default('console'),
+  SMS_PROVIDER: z.enum(['console', 'outbox', 'bulkgate']).default('console'),
+  EMAIL_PROVIDER: z.enum(['console', 'outbox', 'brevo']).default('console'),
+  // Brevo (EMAIL_PROVIDER=brevo) : clé d'API et expéditeur d'un domaine authentifié (SPF, DKIM, DMARC).
+  BREVO_API_KEY: z.string().min(1).optional(),
+  EMAIL_FROM_ADDRESS: z.email().optional(),
+  EMAIL_FROM_NAME: z.string().min(1).max(70).default('Dohoun'),
+  EMAIL_REPLY_TO: z.email().optional(),
+  // BulkGate (SMS_PROVIDER=bulkgate) : application de l'API et expéditeur enregistré (11 caractères au plus).
+  BULKGATE_APPLICATION_ID: z.string().regex(/^\d+$/, 'identifiant numérique').optional(),
+  BULKGATE_APPLICATION_TOKEN: z.string().min(1).optional(),
+  SMS_SENDER_ID: z
+    .string()
+    .regex(
+      /^(?=.*[A-Za-z])[A-Za-z0-9 ._-]{1,11}$/,
+      '11 caractères au plus, sans accent, une lettre au moins',
+    )
+    .optional(),
   OUTBOX_DIR: z.string().min(1).optional(),
   STORAGE_PROVIDER: z.enum(['s3', 'memory']).default('s3'),
   S3_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
@@ -61,6 +76,10 @@ const rawEnvSchema = z.object({
 const FEEXPAY_KEYS = ['FEEXPAY_API_KEY', 'FEEXPAY_SHOP_ID', 'FEEXPAY_WEBHOOK_SECRET'] as const;
 
 const GOOGLE_KEYS = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI'] as const;
+
+const BREVO_KEYS = ['BREVO_API_KEY', 'EMAIL_FROM_ADDRESS'] as const;
+
+const BULKGATE_KEYS = ['BULKGATE_APPLICATION_ID', 'BULKGATE_APPLICATION_TOKEN'] as const;
 
 type RawEnv = z.output<typeof rawEnvSchema>;
 
@@ -140,6 +159,19 @@ export const envSchema = rawEnvSchema
           message: 'obligatoire avec le fournisseur de paiement « feexpay »',
         });
       }
+    }
+    const providerKeys = [
+      ...(env.EMAIL_PROVIDER === 'brevo' ? BREVO_KEYS.map((key) => [key, 'brevo'] as const) : []),
+      ...(env.SMS_PROVIDER === 'bulkgate'
+        ? BULKGATE_KEYS.map((key) => [key, 'bulkgate'] as const)
+        : []),
+    ];
+    for (const [key, provider] of providerKeys.filter(([key]) => env[key] === undefined)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [key],
+        message: `obligatoire avec le fournisseur « ${provider} »`,
+      });
     }
     const defined = GOOGLE_KEYS.filter((key) => env[key] !== undefined);
     if (defined.length > 0 && defined.length < GOOGLE_KEYS.length) {

@@ -257,6 +257,29 @@ depuis l'espace ; réglages en lecture seule ; journal d'audit consultable, jama
 - [x] 9.7 Écrans de l'opératrice : comptes, annonces, villes, réglages, journal d'audit
 - [x] 9.8 Tests des critères d'acceptation, parcours dans le navigateur, documentation et clôture (v0.9.0)
 
+## PHASE 10 — PRÉ-PRODUCTION
+
+Décisions (4 décembre 2026, détail dans `documentation/MISE_EN_PRODUCTION.md` et les cas d'utilisation
+CU-BETA-01 et CU-DON-01) : un VPS en France avec Docker Compose (adresse IP fixe pour FeexPay), Caddy pour
+HTTPS et les limites de débit par visiteur, fichiers dans le stockage objet S3 de l'hébergeur ; recette sur
+le même serveur depuis `develop`, production depuis un tag publié sur `main` avec accord ; e-mails par Brevo
+(SPF, DKIM, DMARC), SMS par un agrégateur international comparé en 10.2, expéditeur « Dohoun » à faire
+enregistrer au plus tôt ; politique de contenu stricte avec nonces ; copie des données et suppression du
+compte, durées de conservation à valider par un juriste ; bêta fermée à Cotonou sur code d'invitation, pages
+non indexées ; Sentry (UE), surveillance externe, sauvegardes chiffrées toutes les 6 heures et restauration
+testée ; cibles de performance mesurées sur la recette.
+
+- [ ] 10.0 Décisions, cas d'utilisation CU-BETA-01 (inscription sur invitation) et CU-DON-01 (copie des données et suppression du compte), plan
+- [ ] 10.1 Images Docker de l'API et du site, pile de production (Caddy, PostgreSQL, Redis, stockage S3), migrations au démarrage, pile complète lancée en local
+- [ ] 10.2 Fournisseurs réels : e-mails par Brevo, SMS par l'agrégateur retenu après comparaison, SPF, DKIM et DMARC ; tests sans envoi réel
+- [ ] 10.3 Durcissement : politique de contenu stricte (nonces), limites de débit au serveur frontal, proxy et cookies, secrets, revue des dépendances et des images
+- [ ] 10.4 Données personnelles côté API : copie des données, suppression du compte (anonymisation), durées de conservation et purges planifiées
+- [ ] 10.5 Bêta fermée côté API : codes d'invitation, inscription par e-mail et par Google réservée aux invités, pages non indexées
+- [ ] 10.6 Écrans : code d'invitation à l'inscription, codes de l'opératrice, « Mes données », pages légales, bandeau bêta
+- [ ] 10.7 Surveillance et sauvegardes : journaux structurés, suivi des erreurs, surveillance externe, alertes, sauvegardes chiffrées et restauration testée
+- [ ] 10.8 Performances : tests de charge, budgets du site sur mobile, index et cache des pages publiques
+- [ ] 10.9 Livraison et ouverture : déploiement continu de la recette, production sur tag, guide d'exploitation, ouverture de la bêta, clôture (v0.10.0)
+
 ## Journal des commits
 | Tâche | Branche | Message |
 |-------|---------|---------|

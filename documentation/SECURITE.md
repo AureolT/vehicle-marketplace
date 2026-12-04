@@ -252,6 +252,8 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
 
 ## Avant la mise en ligne
 
+Ces points sont planifiés dans la phase 10 : [`MISE_EN_PRODUCTION.md`](MISE_EN_PRODUCTION.md).
+
 - Brancher les vrais fournisseurs de SMS et d'e-mails ; activer SPF, DKIM et DMARC sur le domaine d'envoi.
 - Politique de contenu stricte pour les scripts (nonces Next.js).
 - HTTPS de bout en bout, cookies `Secure`, `TRUST_PROXY=1` derrière le serveur frontal.

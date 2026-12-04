@@ -49,10 +49,11 @@ L'envoi passe par l'interface `EmailSender` (`backend/src/email/`), comme les SM
 
 | `EMAIL_PROVIDER` | Usage                                                                 |
 |------------------|-----------------------------------------------------------------------|
-| `console`        | Développement et tests : l'e-mail s'affiche dans les logs, adresse masquée. Interdit en production. |
+| `console`        | Développement : l'e-mail s'affiche dans les logs, adresse masquée. Interdit en production. |
+| `outbox`         | Tests de bout en bout : l'e-mail est écrit dans un dossier. Réservé à `NODE_ENV=test`. |
+| `brevo`          | Production et recette : API transactionnelle de Brevo. Voir [`NOTIFICATIONS.md`](NOTIFICATIONS.md#fournisseurs-e-mails-et-sms). |
 
-Le fournisseur réel (Brevo, Resend ou Mailjet) sera choisi avant la mise en ligne : l'API refuse de
-démarrer en production avec `console`.
+L'API refuse de démarrer en production avec `console`.
 
 ## Envoi des SMS
 
@@ -60,10 +61,11 @@ L'envoi passe par l'interface `SmsSender` (`backend/src/sms/`). Fournisseurs dis
 
 | `SMS_PROVIDER` | Usage                                                                 |
 |----------------|-----------------------------------------------------------------------|
-| `console`      | Développement et tests : le message s'affiche dans les logs, numéro masqué. Interdit en production. |
+| `console`      | Développement : le message s'affiche dans les logs, numéro masqué. Interdit en production. |
+| `outbox`       | Tests de bout en bout : le message est écrit dans un dossier. Réservé à `NODE_ENV=test`. |
+| `bulkgate`     | Production et recette : API de BulkGate, expéditeur « Dohoun ». Voir [`NOTIFICATIONS.md`](NOTIFICATIONS.md#fournisseurs-e-mails-et-sms). |
 
-Le fournisseur réel (couverture MTN, Moov et Celtiis, nom d'expéditeur « Dohoun ») sera choisi et branché
-avant la mise en ligne : l'API refuse de démarrer en production avec `console`.
+L'API refuse de démarrer en production avec `console`.
 
 ## Limitation des abus
 

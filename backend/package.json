@@ -21,6 +21,7 @@
     "prisma:studio": "prisma studio",
     "openapi:export": "nest build && node dist/openapi/export-openapi.js",
     "admin:create": "nest build && node dist/cli/create-admin.js",
+    "message:test": "nest build && node dist/cli/send-test-message.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",

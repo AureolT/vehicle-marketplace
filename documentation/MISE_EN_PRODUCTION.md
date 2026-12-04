@@ -33,7 +33,7 @@ flowchart LR
 | Recette | Un environnement de recette sur le **même serveur**, sous `recette.<domaine>`, avec ses propres base, Redis, bucket et l'**API de recette de FeexPay** ; e-mails et SMS réels limités aux adresses de l'équipe. Il reçoit `develop` ; la production reçoit `main` |
 | Livraison | La CI construit les images (API, site), les publie dans le registre GitHub (`ghcr.io`) et déploie par SSH : la recette à chaque fusion sur `develop`, la production sur un **tag de version publié sur `main`**, donc seulement avec votre accord. Les migrations Prisma s'appliquent au démarrage, avant l'API ; retour arrière par le tag précédent |
 | E-mails | **Brevo** (API transactionnelle, données dans l'UE). Expéditeur `Dohoun <notifications@<domaine>>`, réponses vers une adresse de contact. Domaine authentifié par **SPF, DKIM et DMARC** (DMARC d'abord en `p=none`, puis `quarantine`). Les rebonds définitifs sont journalisés |
-| SMS | **Agrégateur international** qui livre MTN et Moov au Bénin. Comparaison de 2 ou 3 offres en tâche 10.2 (BulkGate, SMS.to, CommPeak) : livraison vers MTN et Moov, enregistrement de l'expéditeur, accusés de réception, prix. Expéditeur alphanumérique **« Dohoun »** à faire enregistrer au plus tôt : l'accord peut prendre **plusieurs semaines** |
+| SMS | **BulkGate**, retenu en 10.2 après comparaison avec SMS.to et CommPeak ([`NOTIFICATIONS.md`](NOTIFICATIONS.md#fournisseurs-e-mails-et-sms)) : seul prix public par opérateur pour le Bénin, prépayé sans engagement. Expéditeur alphanumérique **« Dohoun »** à faire enregistrer au plus tôt : l'accord de l'opérateur prend **environ 4 semaines**. Livraison vers Celtiis à confirmer avec BulkGate |
 | Politique de contenu | Politique stricte des scripts avec des **nonces** générés à chaque requête par Next.js ; images et connexions limitées au site, au stockage et aux pages de paiement de FeexPay |
 | Limites de débit | Au serveur frontal, **par adresse du visiteur** (module `rate_limit` de Caddy) : recherche et fiches publiques, inscription et connexion en plus des limites déjà dans l'API. Une limite dans l'API verrait le site Next.js comme un seul client |
 | Proxy et cookies | `TRUST_PROXY=1` (Caddy devant le site, le site devant l'API) ; cookies `Secure` (déjà en production) ; HSTS déjà envoyé |
@@ -67,7 +67,7 @@ flowchart LR
 | Nom de domaine | Adresse du site, e-mails authentifiés, certificats | Avant la tâche 10.2 |
 | Commande du VPS et du stockage objet | Hébergement, adresse IP fixe pour FeexPay | Avant la tâche 10.9 (la recette peut être montée dès 10.1) |
 | Compte Brevo et authentification du domaine | Envoi des e-mails | Avant la tâche 10.2 |
-| Compte chez l'agrégateur SMS et enregistrement de l'expéditeur « Dohoun » | Livraison vers MTN (expéditeur enregistré obligatoire) | **Dès le choix en 10.2** : plusieurs semaines |
+| Compte BulkGate, enregistrement de l'expéditeur « Dohoun », question sur Celtiis | Livraison vers MTN (expéditeur enregistré obligatoire) | **Maintenant** : environ 4 semaines |
 | Activation de la production chez FeexPay | Clés de production, virements (adresse IP du serveur), carte | Dès que l'adresse IP du VPS est connue |
 | Compte Sentry (région UE) et service de surveillance | Erreurs et alertes | Avant la tâche 10.7 |
 | Relecture par un juriste | Conditions, confidentialité, contrat de location, durées de conservation | Avant l'ouverture de la bêta |

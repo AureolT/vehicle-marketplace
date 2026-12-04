@@ -7,7 +7,8 @@ name: ${COMPOSE_PROJECT_NAME:-dohoun}
 
 services:
   caddy:
-    image: caddy:2.10.2-alpine
+    # Caddy avec le module de limite de débit (caddy/Dockerfile).
+    image: ${IMAGE_REGISTRY:-ghcr.io/aureolt/vehicle-marketplace}/caddy:${VERSION:?VERSION est obligatoire}
     restart: unless-stopped
     ports:
       - "${HTTP_PORT:-80}:80"
@@ -30,6 +31,8 @@ services:
     restart: unless-stopped
     environment:
       API_URL: http://api:4000
+      # Origine des liens signés du stockage, pour la politique de contenu (images).
+      FILES_ORIGIN: ${FILES_ORIGIN:-}
     depends_on:
       api:
         condition: service_healthy

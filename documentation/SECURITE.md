@@ -14,7 +14,7 @@ la mise en ligne. Les règles détaillées sont dans [`AUTHENTIFICATION.md`](AUT
 | Pompage de SMS | ✅ | Plafonds par compte (codes) et par utilisateur (30 invitations par jour) |
 | Droits et rôles | ✅ | — |
 | Énumération de comptes | ⚠️ accepté | — |
-| En-têtes HTTP | ✅ | Helmet sur l'API, en-têtes de sécurité et CSP minimale sur le site |
+| En-têtes HTTP | ✅ | Helmet sur l'API, en-têtes de sécurité et politique de contenu (CSP) sur le site |
 | Validation des entrées | ✅ | — |
 | Erreurs et journaux | ✅ | — |
 | Secrets et configuration | ✅ | — |
@@ -86,11 +86,55 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
 - **API** (Helmet) : `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy:
   no-referrer`, `Strict-Transport-Security`, `Cross-Origin-Resource-Policy: same-origin` ; pas de
   `X-Powered-By`. La politique de contenu (CSP) est portée par le site : l'API ne sert que du JSON.
-- **Site** (`next.config.ts`) : `Content-Security-Policy` minimale (`frame-ancestors 'none'`,
-  `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`), `X-Frame-Options: DENY`,
-  `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (caméra, micro, position et paiement
-  désactivés), `Strict-Transport-Security` ; pas de `X-Powered-By`.
+- **Site** (`next.config.ts`) : `X-Frame-Options: DENY`, `X-Content-Type-Options`, `Referrer-Policy`,
+  `Permissions-Policy` (caméra, micro, position et paiement désactivés), `Strict-Transport-Security` ;
+  pas de `X-Powered-By`.
 - Vérifiés par les tests e2e de l'API et par les tests du navigateur.
+
+## Politique de contenu (CSP)
+
+Posée sur chaque page par `frontend/src/proxy.ts` (construite par `src/lib/csp.ts`, testée), pas sur `/api` :
+
+```
+default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';
+img-src 'self' blob: data: <FILES_ORIGIN>; font-src 'self'; connect-src 'self'; media-src 'none';
+object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+```
+
+- **Scripts** : seulement ceux du site ; aucun domaine tiers, pas d'`eval` (permis en développement
+  seulement, pour le rechargement à chaud). `'unsafe-inline'` reste nécessaire : les pages sont des
+  coquilles pré-rendues (`cacheComponents`) dont les petits scripts en ligne de Next.js transportent les
+  données de la page. Des nonces bloquaient tous les scripts (une page pré-rendue ne peut pas porter le
+  nonce de chaque requête) et l'intégrité des sous-ressources (SRI) seule ne couvre pas ces scripts en ligne.
+  Essais faits sur la pile locale en 10.3. La protection contre l'injection repose donc sur l'échappement
+  de React (pas de `dangerouslySetInnerHTML` avec des données des utilisateurs) et sur les autres directives :
+  `connect-src 'self'` empêche d'envoyer des données ailleurs, `form-action` et `base-uri` ferment les
+  détournements de formulaires et de liens.
+- **Images** : le site, `blob:` (aperçus avant envoi), `data:` et l'origine des liens signés du stockage
+  (`FILES_ORIGIN`, lue au démarrage du site ; ignorée si elle n'est pas une URL http(s)).
+- **Paiement** : la page de paiement FeexPay s'ouvre par une redirection de premier niveau, que la CSP ne
+  restreint pas ; aucun cadre n'est utilisé.
+- Vérifiée sur la pile locale : aucune violation sur l'accueil, la recherche, la connexion, l'inscription, le
+  mot de passe oublié et le compte, pages hydratées. La CI contrôle la présence de l'en-tête à travers Caddy.
+
+## Limites de débit au serveur frontal
+
+Caddy (module `caddy-ratelimit`, image `devops/deployment/caddy`) limite **par adresse du visiteur**, sur une
+fenêtre glissante d'une minute, en plus des limites de l'API par compte et par adresse :
+
+| Zone | Chemins | Requêtes par minute |
+|---|---|---|
+| `auth` | `/api/v1/auth/*` (connexion, inscription, codes) | 60 |
+| `api` | `/api/*` | 600 |
+| `pages` | tout sauf `/api`, `/_next/static`, `/_next/image` et l'icône | 600 |
+
+- Au-delà : `429` avec `Retry-After` (vérifié sur la pile locale : 61ᵉ requête d'authentification refusée,
+  pages toujours servies).
+- Limites larges à dessein : au Bénin, les opérateurs mobiles partagent une adresse publique entre de
+  nombreux abonnés (NAT). Elles arrêtent les robots et les rafales, pas un usage normal ; à ajuster avec les
+  journaux de la bêta.
+- C'est ici que la recherche et les fiches publiques sont limitées : l'API voit le serveur Next.js comme un
+  seul client.
 
 ## Validation des entrées
 
@@ -255,13 +299,10 @@ Le numéro n'est demandé qu'aux comptes dont l'e-mail est confirmé, et seuleme
 Ces points sont planifiés dans la phase 10 : [`MISE_EN_PRODUCTION.md`](MISE_EN_PRODUCTION.md).
 
 - Brancher les vrais fournisseurs de SMS et d'e-mails ; activer SPF, DKIM et DMARC sur le domaine d'envoi.
-- Politique de contenu stricte pour les scripts (nonces Next.js).
 - HTTPS de bout en bout, cookies `Secure`, `TRUST_PROXY=1` derrière le serveur frontal.
 - Sauvegardes chiffrées de la base, rotation des secrets, comptes de service à privilèges minimaux.
 - Surveillance des pics d'envoi de SMS et alertes.
-- Limite de débit sur la recherche et les fiches publiques, au serveur frontal (par adresse du visiteur) :
-  les pages sont rendues par le serveur Next.js, que l'API voit comme un seul client ; une limite dans l'API
-  bloquerait tout le monde à la fois. Mise en cache des réponses publiques à étudier en même temps.
+- Mise en cache des réponses publiques à étudier avec les journaux de la bêta.
 - Rattachement de Google depuis un compte connecté (prévu plus tard).
 - Revue des données personnelles (durée de conservation, droit d'accès et d'effacement).
 - Paiements : adresse IP fixe du serveur déclarée à FeexPay (virements), clés de production et secret du

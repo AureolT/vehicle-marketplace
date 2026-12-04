@@ -1,13 +1,8 @@
 import path from 'node:path';
 import type { NextConfig } from 'next';
 
-// Politique de contenu minimale : pas d'affichage dans un cadre d'un autre site, formulaires et base
-// limités au site. Une politique stricte des scripts (nonces) viendra avec la mise en production.
+// En-têtes de sécurité du site. La politique de contenu est posée par src/proxy.ts (src/lib/csp.ts).
 const securityHeaders = [
-  {
-    key: 'Content-Security-Policy',
-    value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
-  },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

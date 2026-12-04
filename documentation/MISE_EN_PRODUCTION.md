@@ -34,7 +34,7 @@ flowchart LR
 | Livraison | La CI construit les images (API, site), les publie dans le registre GitHub (`ghcr.io`) et déploie par SSH : la recette à chaque fusion sur `develop`, la production sur un **tag de version publié sur `main`**, donc seulement avec votre accord. Les migrations Prisma s'appliquent au démarrage, avant l'API ; retour arrière par le tag précédent |
 | E-mails | **Brevo** (API transactionnelle, données dans l'UE). Expéditeur `Dohoun <notifications@<domaine>>`, réponses vers une adresse de contact. Domaine authentifié par **SPF, DKIM et DMARC** (DMARC d'abord en `p=none`, puis `quarantine`). Les rebonds définitifs sont journalisés |
 | SMS | **BulkGate**, retenu en 10.2 après comparaison avec SMS.to et CommPeak ([`NOTIFICATIONS.md`](NOTIFICATIONS.md#fournisseurs-e-mails-et-sms)) : seul prix public par opérateur pour le Bénin, prépayé sans engagement. Expéditeur alphanumérique **« Dohoun »** à faire enregistrer au plus tôt : l'accord de l'opérateur prend **environ 4 semaines**. Livraison vers Celtiis à confirmer avec BulkGate |
-| Politique de contenu | Politique stricte des scripts avec des **nonces** générés à chaque requête par Next.js ; images et connexions limitées au site, au stockage et aux pages de paiement de FeexPay |
+| Politique de contenu | Scripts du site seulement (`'self' 'unsafe-inline'`), connexions limitées au site, images au site et au stockage. Les **nonces**, prévus d'abord, bloquent les pages pré-rendues de Next.js : écartés en 10.3 ([`SECURITE.md`](SECURITE.md#politique-de-contenu-csp)) |
 | Limites de débit | Au serveur frontal, **par adresse du visiteur** (module `rate_limit` de Caddy) : recherche et fiches publiques, inscription et connexion en plus des limites déjà dans l'API. Une limite dans l'API verrait le site Next.js comme un seul client |
 | Proxy et cookies | `TRUST_PROXY=1` (Caddy devant le site, le site devant l'API) ; cookies `Secure` (déjà en production) ; HSTS déjà envoyé |
 | Secrets | Fichiers d'environnement sur le serveur seulement, lisibles par root ; jamais dans le dépôt ni dans les images. Liste des secrets et procédure de rotation dans le guide d'exploitation. Clés de production FeexPay, Brevo et SMS distinctes de celles de la recette |
@@ -91,7 +91,7 @@ flowchart LR
 | 10.0 | Décisions, cas d'utilisation et plan (ce document) |
 | 10.1 | Images Docker de l'API et du site, pile de production (Caddy, PostgreSQL, Redis, stockage S3), migrations au démarrage, pile complète lancée en local |
 | 10.2 | Fournisseurs réels : e-mails par Brevo, SMS par l'agrégateur retenu après comparaison, SPF, DKIM et DMARC ; tests sans envoi réel |
-| 10.3 | Durcissement : politique de contenu stricte (nonces), limites de débit au serveur frontal, proxy et cookies, secrets, revue des dépendances et des images |
+| 10.3 | Durcissement : politique de contenu, limites de débit au serveur frontal, proxy et cookies, secrets, revue des dépendances et des images |
 | 10.4 | Données personnelles côté API : copie des données, suppression du compte (anonymisation), durées de conservation et purges planifiées |
 | 10.5 | Bêta fermée côté API : codes d'invitation, inscription par e-mail et par Google réservée aux invités, pages non indexées |
 | 10.6 | Écrans : code d'invitation à l'inscription, codes de l'opératrice, « Mes données », pages légales, bandeau bêta |

@@ -337,8 +337,10 @@ Ces points sont planifiés dans la phase 10 : [`MISE_EN_PRODUCTION.md`](MISE_EN_
 
 - Brancher les vrais fournisseurs de SMS et d'e-mails ; activer SPF, DKIM et DMARC sur le domaine d'envoi.
 - HTTPS de bout en bout, cookies `Secure`, `TRUST_PROXY=1` derrière le serveur frontal.
-- Sauvegardes chiffrées de la base, rotation des secrets, comptes de service à privilèges minimaux.
-- Surveillance des pics d'envoi de SMS et alertes.
+- Rotation des secrets, comptes de service à privilèges minimaux. Les sauvegardes chiffrées (base et
+  fichiers) sont en place : [`SAUVEGARDES.md`](SAUVEGARDES.md).
+- Surveillance des pics d'envoi de SMS. Journaux, suivi des erreurs et alertes :
+  [`SURVEILLANCE.md`](SURVEILLANCE.md).
 - Mise en cache des réponses publiques à étudier avec les journaux de la bêta.
 - Rattachement de Google depuis un compte connecté (prévu plus tard).
 - Durées de conservation et contrats gardés tels quels à faire valider par un juriste ; déclaration à

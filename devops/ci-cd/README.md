@@ -15,7 +15,7 @@ Pipeline GitHub Actions : [`.github/workflows/ci.yml`](../../.github/workflows/c
 | `quality` | installation (`--frozen-lockfile`) → `lint` → `typecheck` → `format:check` → `test` → `build` |
 | `e2e`     | PostgreSQL 17 et Redis 7.4 en service → `prisma migrate deploy` → `test:e2e` → export `openapi.json` |
 | `browser` | PostgreSQL 17 et Redis 7.4 en service → Chromium → parcours Playwright (`test:browser`) |
-| `images`  | Construction des images `api`, `migrate` et `site`, puis la pile de production lancée avec Caddy et vérifiée en HTTPS ([`devops/deployment`](../deployment/README.md)) |
+| `images`  | Construction des images `api`, `migrate`, `site`, `caddy` et `backup`, puis la pile de production lancée avec Caddy et vérifiée en HTTPS, sauvegarde de la base et des fichiers et restauration vérifiée ([`devops/deployment`](../deployment/README.md)) |
 
 La spécification OpenAPI est publiée comme **artefact `openapi`** (conservé 30 jours), téléchargeable
 depuis la page de l'exécution dans l'onglet *Actions* de GitHub.

@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import type { ErrorResponse } from './error-response.schema.js';
+import { reportError } from '../../observability/error-tracking.js';
 
 const statusText = (status: number): string => STATUS_CODES[status] ?? 'Error';
 
@@ -56,6 +57,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
 
     this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+    reportError(exception, { source: 'http' });
     const status = HttpStatus.INTERNAL_SERVER_ERROR;
     httpAdapter.reply(
       reply,

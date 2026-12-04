@@ -1,8 +1,10 @@
 # Déploiement (production et recette)
 
 Pile Docker Compose décrite dans [`documentation/MISE_EN_PRODUCTION.md`](../../documentation/MISE_EN_PRODUCTION.md) :
-un serveur, Caddy devant le site, l'API et ses tâches planifiées, PostgreSQL et Redis. Les fichiers sont
-dans le stockage objet S3 de l'hébergeur.
+un serveur, Caddy devant le site, l'API et ses tâches planifiées, PostgreSQL, Redis et les sauvegardes. Les
+fichiers sont dans le stockage objet S3 de l'hébergeur. Surveillance :
+[`SURVEILLANCE.md`](../../documentation/SURVEILLANCE.md) ; sauvegardes :
+[`SAUVEGARDES.md`](../../documentation/SAUVEGARDES.md).
 
 ```mermaid
 flowchart LR
@@ -17,20 +19,24 @@ flowchart LR
         M[migrate] --> P[(postgres)]
         A --> P
         A --> R[(redis)]
+        K[backup] --> P
     end
-    A -- HTTPS --> X[S3, FeexPay,<br/>e-mails, SMS]
+    A -- HTTPS --> X[S3, FeexPay,<br/>e-mails, SMS, Sentry]
+    K -- "egress, chiffré" --> Y[(Second stockage)]
 ```
 
 ## Fichiers
 
 | Fichier | Rôle |
 | --- | --- |
-| `compose.yml` | Pile de production : `caddy`, `site`, `api`, `migrate`, `postgres`, `redis` |
+| `compose.yml` | Pile de production : `caddy`, `site`, `api`, `migrate`, `postgres`, `redis`, `backup` |
 | `Caddyfile` | HTTPS automatique (Let's Encrypt), `www` redirigé vers le domaine, limites de débit par visiteur, compression, journaux JSON |
 | `caddy/Dockerfile` | Caddy avec le module `caddy-ratelimit` (absent de l'image officielle) |
-| `.env.example` | Variables de la pile : domaine, version déployée, origine du stockage (`FILES_ORIGIN`), indexation par les moteurs de recherche (`ALLOW_INDEXING`), mots de passe de PostgreSQL et Redis |
-| `api.env.example` | Configuration de l'API en production : secrets, fournisseurs, stockage, FeexPay |
-| `compose.local.yml`, `local.env.example`, `api.local.env.example` | La même pile lancée sur un poste, pour l'essayer |
+| `.env.example` | Variables de la pile : domaine, version déployée, origine du stockage (`FILES_ORIGIN`), indexation par les moteurs de recherche (`ALLOW_INDEXING`), suivi des erreurs du site (`SITE_SENTRY_DSN`, `SENTRY_ENVIRONMENT`), mots de passe de PostgreSQL et Redis |
+| `api.env.example` | Configuration de l'API en production : secrets, fournisseurs, stockage, FeexPay, Sentry |
+| `backup.env.example` | Sauvegardes : second stockage, mots de passe de chiffrement, bucket des fichiers, signaux de surveillance |
+| `backup/` | Image des sauvegardes : restic, rclone, client PostgreSQL, calendrier et scripts |
+| `compose.local.yml`, `local.env.example`, `api.local.env.example`, `backup.local.env.example` | La même pile lancée sur un poste, pour l'essayer |
 
 Les images sont construites depuis la racine du dépôt :
 
@@ -40,6 +46,7 @@ Les images sont construites depuis la racine du dépôt :
 | `migrate` | `backend/Dockerfile` (cible `migrate`) | `prisma migrate deploy`, lancé à chaque démarrage de la pile avant l'API |
 | `site` | `frontend/Dockerfile` | Next.js en mode autonome (`NEXT_OUTPUT=standalone`) ; `/maquettes` et `/design-system` renvoient 404 ; politique de contenu posée par `src/proxy.ts` |
 | `caddy` | `devops/deployment/caddy/Dockerfile` (contexte `devops/deployment/caddy`) | Caddy 2.11 et `caddy-ratelimit` |
+| `backup` | `devops/deployment/backup/Dockerfile` (contexte `devops/deployment/backup`) | Alpine 3.23, client PostgreSQL 17, restic, rclone, supercronic ; utilisateur `backup` |
 
 Les images `api`, `migrate` et `site` partent de `node:26-trixie-slim` mis à jour ; les images `api` et `site`
 n'embarquent ni npm ni corepack, inutiles à l'exécution. Analyse avant chaque version, sans accès au démon
@@ -63,8 +70,13 @@ docker compose -f compose.yml -f compose.local.yml --env-file local.env.example 
 docker compose -f compose.yml -f compose.local.yml --env-file local.env.example down -v   # tout effacer
 ```
 
-La CI construit les quatre images et lance cette pile à chaque Pull Request (job « Images Docker et pile de
-production »).
+La CI construit les cinq images, lance cette pile, puis sauvegarde la base et les fichiers et vérifie la
+restauration, à chaque Pull Request (job « Images Docker et pile de production »).
+
+```bash
+docker compose -f compose.yml -f compose.local.yml --env-file local.env.example run --rm backup backup-database
+docker compose -f compose.yml -f compose.local.yml --env-file local.env.example run --rm backup restore-check
+```
 
 ## Sur le serveur
 
@@ -74,6 +86,7 @@ tâche 10.9. En attendant, la pile se lance ainsi, depuis une copie de ce dossie
 ```bash
 cp .env.example .env && chmod 600 .env           # domaine, version, mots de passe
 cp api.env.example api.env && chmod 600 api.env  # secrets de l'API
+cp backup.env.example backup.env && chmod 600 backup.env  # sauvegardes (documentation/SAUVEGARDES.md)
 docker compose up -d --wait
 ```
 
@@ -97,8 +110,11 @@ docker compose exec postgres psql -U dohoun -d dohoun  # console SQL
   `data`, interne : ils ne joignent pas Internet et ne sont pas joignables depuis l'extérieur.
 - **Adresse du visiteur** : Caddy remplace l'en-tête `X-Forwarded-For` reçu ; le site le transmet à l'API,
   réglée avec `TRUST_PROXY=1`. L'API journalise donc l'adresse vue par Caddy (vérifié sur la pile locale).
-- **Secrets** : `.env` et `api.env` restent sur le serveur (ignorés par Git, `chmod 600`), jamais dans les
-  images.
+- **Secrets** : `.env`, `api.env` et `backup.env` restent sur le serveur (ignorés par Git, `chmod 600`),
+  jamais dans les images. Les mots de passe de chiffrement des sauvegardes sont aussi gardés hors du
+  serveur.
+- **Réseau `egress`** : seul le service `backup` y est, à côté de `data`, pour joindre le second stockage.
+  PostgreSQL et Redis restent sans accès extérieur.
 - **Image `migrate`** : environ 1,4 Go, car elle reprend les dépendances de développement pour le CLI
   Prisma. À alléger si le temps de téléchargement gêne.
 - **Limites de débit** : par adresse vue par Caddy (`{remote_host}`), décrites dans
@@ -111,5 +127,5 @@ docker compose exec postgres psql -U dohoun -d dohoun  # console SQL
   changement.
 - **Redis** : le mot de passe passe par la ligne de commande du conteneur (`--requirepass`), visible par
   `docker inspect` ; seul root y accède sur le serveur.
-- **Utilisateurs** : `api` et `site` tournent en `node` ; Caddy en root dans son conteneur, pour ouvrir les
-  ports 80 et 443.
+- **Utilisateurs** : `api` et `site` tournent en `node`, `backup` en `backup` ; Caddy en root dans son
+  conteneur, pour ouvrir les ports 80 et 443.

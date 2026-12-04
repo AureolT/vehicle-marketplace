@@ -72,7 +72,8 @@ Les contrats restent tels quels (empreinte SHA-256) pendant 10 ans : point à co
 | Compte Brevo et authentification du domaine | Envoi des e-mails | Avant la tâche 10.2 |
 | Compte BulkGate, enregistrement de l'expéditeur « Dohoun », question sur Celtiis | Livraison vers MTN (expéditeur enregistré obligatoire) | **Maintenant** : environ 4 semaines |
 | Activation de la production chez FeexPay | Clés de production, virements (adresse IP du serveur), carte | Dès que l'adresse IP du VPS est connue |
-| Compte Sentry (région UE) et service de surveillance | Erreurs et alertes | Avant la tâche 10.7 |
+| Compte Sentry (région UE) et service de surveillance | Erreurs et alertes ([`SURVEILLANCE.md`](SURVEILLANCE.md)) | Avant la tâche 10.9 (le code est prêt, désactivé sans DSN ni signaux) |
+| Second stockage pour les sauvegardes | Copies chiffrées hors de l'hébergeur principal ([`SAUVEGARDES.md`](SAUVEGARDES.md)) | Avant la tâche 10.9 |
 | Relecture par un juriste | Conditions, confidentialité, contrat de location, durées de conservation | Avant l'ouverture de la bêta |
 | Déclaration à l'APDP | Traitement de données personnelles, dont des pièces d'identité | Avant l'ouverture de la bêta |
 | Accord pour publier v0.1.0 à v0.10.0 sur `main` | La production se déploie depuis `main` | Avant l'ouverture de la bêta |
@@ -98,6 +99,6 @@ Les contrats restent tels quels (empreinte SHA-256) pendant 10 ans : point à co
 | 10.4 | Données personnelles côté API : copie des données, suppression du compte (anonymisation), durées de conservation et purges planifiées |
 | 10.5 | Bêta fermée côté API : codes d'invitation, inscription par e-mail et par Google réservée aux invités, pages non indexées |
 | 10.6 | Écrans : code d'invitation à l'inscription, codes de l'opératrice, « Mes données », pages légales, bandeau bêta |
-| 10.7 | Surveillance et sauvegardes : journaux structurés, suivi des erreurs, surveillance externe, alertes, sauvegardes chiffrées et restauration testée |
+| 10.7 | Surveillance et sauvegardes : journaux structurés, suivi des erreurs, surveillance externe, alertes, sauvegardes chiffrées et restauration testée ([`SURVEILLANCE.md`](SURVEILLANCE.md), [`SAUVEGARDES.md`](SAUVEGARDES.md)) |
 | 10.8 | Performances : tests de charge, budgets du site sur mobile, index et cache des pages publiques |
 | 10.9 | Livraison et ouverture : déploiement continu de la recette, production sur tag, guide d'exploitation, ouverture de la bêta, clôture (v0.10.0) |

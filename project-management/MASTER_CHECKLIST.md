@@ -609,6 +609,28 @@ testée ; cibles de performance mesurées sur la recette.
 | 9.6 | develop | Merge pull request #97 (feature/frontend-admin-money → develop) |
 | 9.7 | develop | Merge pull request #98 (feature/frontend-admin-catalog → develop) |
 | 9.8 | develop | Merge pull request #99 (feature/phase-9-closure → develop) |
+| 10.0 | feature/preproduction-plan | docs: pre-production plan, closed beta and personal data use cases for phase 10 |
+| 10.1 | feature/devops-production-stack | feat(devops): Docker images and production stack (10.1) |
+| 10.2 | feature/backend-real-providers | feat(backend): send e-mails with Brevo and SMS with BulkGate (10.2) |
+| 10.3 | feature/devops-hardening | feat(devops): content policy, per-visitor rate limits and image review (10.3) |
+| 10.4 | feature/backend-personal-data | feat(backend): personal data export, account deletion and retention purges (10.4) |
+| 10.5 | feature/backend-closed-beta | feat(backend): closed beta invitation codes (10.5) |
+| 10.6 | feature/frontend-beta-screens | feat(frontend): beta, personal data and legal screens (10.6) |
+| 10.7 | feature/devops-monitoring-backups | feat(devops): structured logs, error tracking, alerts and encrypted backups (10.7) |
+| 10.8 | feature/perf-load-budgets | feat(perf): load tests, mobile budgets and public page cache (10.8) |
+| 10.9 | feature/devops-delivery | feat(devops): continuous delivery, shared edge proxy and operations guide (10.9) |
+| 10.9 | feature/devops-delivery | fix(backend): generate Prisma imports with .js in the API image |
+| 10.9 | feature/devops-delivery | test(e2e): wait for the cached search to show a new listing |
+| 10.0 | develop | Merge pull request #100 (feature/preproduction-plan → develop) |
+| 10.1 | develop | Merge pull request #101 (feature/devops-production-stack → develop) |
+| 10.2 | develop | Merge pull request #102 (feature/backend-real-providers → develop) |
+| 10.3 | develop | Merge pull request #103 (feature/devops-hardening → develop) |
+| 10.4 | develop | Merge pull request #104 (feature/backend-personal-data → develop) |
+| 10.5 | develop | Merge pull request #105 (feature/backend-closed-beta → develop) |
+| 10.6 | develop | Merge pull request #106 (feature/frontend-beta-screens → develop) |
+| 10.7 | develop | Merge pull request #107 (feature/devops-monitoring-backups → develop) |
+| 10.8 | develop | Merge pull request #108 (feature/perf-load-budgets → develop) |
+| 10.9 | develop | Merge pull request #109 (feature/devops-delivery → develop) |
 
 ## Blocages
 | Date | Tâche | Blocage | Résolution |

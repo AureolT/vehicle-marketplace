@@ -1,6 +1,6 @@
 # RENDU — État de ce qui est livré
 
-Dernière mise à jour : 2026-12-03 (tâche 9.8 — dernière version publiée : **v0.0.1**)
+Dernière mise à jour : 2026-12-04 (tâche 10.9 — dernière version publiée : **v0.0.1**)
 
 Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche est dans
 [`MASTER_CHECKLIST.md`](MASTER_CHECKLIST.md), le planning dans [`ROADMAP.md`](ROADMAP.md).
@@ -9,10 +9,13 @@ Vue d'ensemble de ce qui fonctionne aujourd'hui. Le détail tâche par tâche es
 > d'identité, annonces, calendrier et recherche, réservations, paiements avec FeexPay (Mobile Money et carte,
 > remboursements, versements), contrats et états des lieux de départ et de retour avec la caution, avis croisés
 > publiés à l'aveugle, profils publics, rappels et e-mails mis en forme avec le choix des e-mails, litiges
-> tranchés par l'opératrice et espace d'administration.
+> tranchés par l'opératrice et espace d'administration. La **pré-production (phase 10)** y est fusionnée :
+> images Docker et pile de production, e-mails et SMS réels, durcissement, données personnelles, bêta fermée sur
+> invitation, surveillance et sauvegardes, performances, livraison continue et guide d'exploitation.
 > Seule la phase 0 est publiée sur `main`, en version
-> [v0.0.1](https://github.com/AureolT/vehicle-marketplace/releases/tag/v0.0.1) ; les versions v0.1.0 à v0.9.0
-> attendent l'accord pour `main`. Prochaine étape : la pré-production (phase 10).
+> [v0.0.1](https://github.com/AureolT/vehicle-marketplace/releases/tag/v0.0.1) ; les versions v0.1.0 à v0.10.0
+> attendent l'accord pour `main`. Prochaine étape : le serveur, puis l'ouverture de la bêta
+> ([`EXPLOITATION.md`](../documentation/EXPLOITATION.md#ouvrir-la-bêta)).
 
 ## Infrastructure — tâche 0.3
 
@@ -383,6 +386,28 @@ en base avec cookie sécurisé ; fournisseur SMS réel choisi avant la mise en l
   journal, compte, suspension d’une annonce, avis masqué). Critères cochés, revue de sécurité de l’administration
   et des litiges.
 - **Phase 9 terminée sur `develop`.** À venir : version v0.9.0, en attente de l’accord pour `main`.
+
+### Phase 10 — Pré-production
+
+- **10.0 — Décisions et plan** ✅ : un VPS en France avec Docker Compose, recette sur le même serveur, Brevo,
+  BulkGate, bêta fermée à Cotonou, durées de conservation ([`MISE_EN_PRODUCTION.md`](../documentation/MISE_EN_PRODUCTION.md)).
+- **10.1 — Images et pile de production** ✅ : images de l’API, des migrations et du site, Caddy, PostgreSQL,
+  Redis, migrations au démarrage, pile lancée en local et en CI.
+- **10.2 — Fournisseurs réels** ✅ : e-mails par Brevo, SMS par BulkGate, testés sans envoi réel.
+- **10.3 — Durcissement** ✅ : politique de contenu, limites de débit par visiteur au serveur frontal, proxy et
+  cookies, revue des dépendances et des images.
+- **10.4 — Données personnelles** ✅ : copie des données, suppression du compte par anonymisation, purges
+  nocturnes selon les durées de conservation.
+- **10.5 — Bêta fermée** ✅ : inscription sur code d’invitation, y compris par Google, pages non indexées.
+- **10.6 — Écrans** ✅ : code d’invitation, codes de l’opératrice, « Mes données », pages légales, bandeau bêta.
+- **10.7 — Surveillance et sauvegardes** ✅ : journaux JSON, Sentry, alertes de l’opératrice, sauvegardes
+  chiffrées vers un second stockage et restauration vérifiée.
+- **10.8 — Performances** ✅ : API à 42 ms au 95e centile à 50 requêtes par seconde, cache des pages publiques,
+  photos d’annonce allégées, fiche affichée en 2,4 s en 4G lente ; score Lighthouse à la limite de 90
+  ([`PERFORMANCES.md`](../documentation/PERFORMANCES.md)).
+- **10.9 — Livraison et ouverture** 🟡 : serveur frontal commun à la production et à la recette, déploiement par
+  la CI avec retour arrière automatique, guide d’exploitation ([`EXPLOITATION.md`](../documentation/EXPLOITATION.md)).
+  Restent, avec votre accord : le serveur et les réglages GitHub, l’ouverture de la bêta, la version v0.10.0.
 
 Figma figé en l'état (quota de la formule gratuite) : l'interface continue sans Figma, à partir des jetons
 et des composants du code, contrôlés sur `/design-system` et par captures d'écran.

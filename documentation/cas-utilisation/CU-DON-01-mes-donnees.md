@@ -93,9 +93,11 @@ effectué (sans données personnelles).
 
 ## Critères d'acceptation
 
-- [ ] Un utilisateur connecté obtient une archive de ses seules données (JSON et fichiers), préparée en arrière-plan, téléchargeable 7 jours par un lien signé ; une demande au plus par 24 heures.
-- [ ] La suppression est refusée (409) tant qu'une réservation, un litige, un versement ou une dette est en cours, avec ce qui bloque.
-- [ ] La suppression demande le mot de passe ou un code e-mail, ferme les sessions, retire les annonces et les demandes en attente, et bloque la connexion.
-- [ ] Sous 30 jours, les données personnelles et les fichiers d'identité sont effacés ; avis et messages restants portent « Ancien membre » ; les pièces comptables restent, anonymisées.
-- [ ] Les purges planifiées appliquent les durées de conservation (photos d'états des lieux, litiges, journaux).
-- [ ] Chaque demande et chaque effacement est journalisé, sans données personnelles.
+Côté API en 10.4 ([`DONNEES_PERSONNELLES.md`](../DONNEES_PERSONNELLES.md)) ; écrans « Mes données » en 10.6.
+
+- [x] Un utilisateur connecté obtient une archive de ses seules données (JSON et fichiers), préparée en arrière-plan, téléchargeable 7 jours par un lien signé ; une demande au plus par 24 heures.
+- [x] La suppression est refusée (409) tant qu'une réservation, un litige, un versement ou une dette est en cours, avec ce qui bloque.
+- [x] La suppression demande le mot de passe ou un code e-mail, ferme les sessions, retire les annonces et les demandes en attente, et bloque la connexion.
+- [x] Sous 30 jours, les données personnelles et les fichiers d'identité sont effacés ; avis et messages restants portent « Ancien membre » ; les pièces comptables restent, anonymisées.
+- [x] Les purges planifiées appliquent les durées de conservation (photos d'états des lieux, litiges, journaux).
+- [x] Chaque demande et chaque effacement est journalisé, sans données personnelles.

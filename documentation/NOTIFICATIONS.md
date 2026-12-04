@@ -70,6 +70,8 @@ file `booking-expirations`, voir [`RESERVATIONS.md`](RESERVATIONS.md)).
 | Véhicule déclaré non remis | Le loueur ; le locataire | Annulation par le loueur, remboursement total |
 | État des lieux de retour envoyé, rappels | Le locataire ; le loueur | « État des lieux de retour à examiner » (et rappel 24 h avant l’acceptation tacite) ; « État des lieux de retour à faire » |
 | Location terminée, retenue contestée | Les deux parties ; le loueur | « Location terminée », « Contestation enregistrée » ; « Retenue contestée » |
+| Copie des données prête | Le compte | « Copie de vos données prête » (lien vers « Mes données », date d'expiration) |
+| Compte supprimé, suppression annulée par l'opératrice | Le compte | « Suppression de votre compte » (date d'effacement, comment annuler) ; « Suppression annulée » |
 
 Détail des notifications des paiements et des états des lieux dans [`PAIEMENTS.md`](PAIEMENTS.md) et
 [`ETATS_DES_LIEUX.md`](ETATS_DES_LIEUX.md).

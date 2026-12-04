@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { shortName } from '../bookings/booking-messages.js';
 import { toCityDto } from '../cities/cities.service.js';
 import type { Env } from '../config/env.schema.js';
 import type { Prisma, VehiclePhotoView } from '../generated/prisma/client.js';
@@ -68,7 +69,7 @@ export const toPublisher = (row: {
     ? { kind: 'AGENCY' as const, displayName: row.agency.name, badge: 'Agence vérifiée' as const }
     : {
         kind: 'OWNER' as const,
-        displayName: `${row.owner!.firstName} ${row.owner!.lastName.charAt(0).toUpperCase()}.`,
+        displayName: shortName(row.owner!),
         badge: 'Identité vérifiée' as const,
       };
 

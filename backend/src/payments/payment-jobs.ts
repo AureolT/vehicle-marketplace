@@ -8,6 +8,9 @@ export const PAYMENT_QUEUE = 'payments';
 
 export const PAYMENT_JOBS_POLICY = {
   sweepEveryMinutes: 2,
+  // Purges de conservation : chaque nuit à 3 h 30, heure du Bénin.
+  retentionCron: '30 3 * * *',
+  timeZone: 'Africa/Porto-Novo',
   attempts: 5,
   firstRetryDelayMs: 30_000,
 } as const;
@@ -25,6 +28,9 @@ export interface PaymentJobData {
   'inspection-deadline': { bookingId: string };
   // Rappel et publication des avis (traités par les avis).
   'review-deadline': { bookingId: string };
+  // Copie des données d'un compte et purges des durées de conservation (CU-DON-01).
+  'data-export': { exportId: string };
+  retention: Record<string, never>;
   sweep: Record<string, never>;
 }
 
@@ -76,6 +82,11 @@ export class PaymentJobs implements OnModuleInit, OnApplicationShutdown {
       'sweep',
       { every: PAYMENT_JOBS_POLICY.sweepEveryMinutes * 60_000 },
       { name: 'sweep', data: {}, opts: { removeOnComplete: 50, removeOnFail: 200 } },
+    );
+    await this.queue.upsertJobScheduler(
+      'retention',
+      { pattern: PAYMENT_JOBS_POLICY.retentionCron, tz: PAYMENT_JOBS_POLICY.timeZone },
+      { name: 'retention', data: {}, opts: { removeOnComplete: 30, removeOnFail: 100 } },
     );
   }
 

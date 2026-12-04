@@ -28,6 +28,8 @@ const account = (overrides: Partial<AdminUser> = {}): AdminUser => ({
   status: 'ACTIVE',
   suspendedAt: null,
   suspensionReason: null,
+  deletionRequestedAt: null,
+  erasedAt: null,
   ...overrides,
 });
 

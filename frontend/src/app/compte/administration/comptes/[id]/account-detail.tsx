@@ -55,20 +55,25 @@ function StatusCard({
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const suspended = user.status === 'SUSPENDED';
+  const deleted = user.status === 'DELETED';
 
   return (
     <Card
       title="Statut du compte"
       description={
-        suspended
-          ? `Suspendu le ${formatDateTime(user.suspendedAt!)} : « ${user.suspensionReason} ».`
-          : undefined
+        deleted
+          ? user.erasedAt
+            ? `Supprimé ; données personnelles effacées le ${formatDateTime(user.erasedAt)}.`
+            : `Suppression demandée le ${formatDateTime(user.deletionRequestedAt!)} : données personnelles effacées 30 jours plus tard.`
+          : suspended
+            ? `Suspendu le ${formatDateTime(user.suspendedAt!)} : « ${user.suspensionReason} ».`
+            : undefined
       }
     >
-      <StatusBadge tone={suspended ? 'danger' : 'success'}>
+      <StatusBadge tone={suspended || deleted ? 'danger' : 'success'}>
         {accountStatusLabels[user.status]}
       </StatusBadge>
-      {self ? (
+      {deleted ? null : self ? (
         <p className="text-small text-secondary">
           Vous ne pouvez pas modifier votre propre compte.
         </p>

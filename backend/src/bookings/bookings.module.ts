@@ -4,6 +4,7 @@ import { NotificationsModule } from '../notifications/notifications.module.js';
 import { PaymentsModule } from '../payments/payments.module.js';
 import { VehiclesModule } from '../vehicles/vehicles.module.js';
 import { VerificationModule } from '../verification/verification.module.js';
+import { AccountClosureService } from './account-closure.service.js';
 import { BookingCancellationService } from './booking-cancellation.service.js';
 import { BookingDriversController } from './booking-drivers.controller.js';
 import { BookingDriversService } from './booking-drivers.service.js';
@@ -30,7 +31,8 @@ import { ReceivedBookingsService } from './received-bookings.service.js';
     BookingDriversService,
     BookingExpiryService,
     BookingExpiryScheduler,
+    AccountClosureService,
   ],
-  exports: [BookingCancellationService],
+  exports: [BookingCancellationService, AccountClosureService],
 })
 export class BookingsModule {}

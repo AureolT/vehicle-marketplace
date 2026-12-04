@@ -15,8 +15,11 @@ export const deadlineFormat = new Intl.DateTimeFormat('fr-FR', {
 export const period = (booking: { startsOn: Date; endsOn: Date }) =>
   `du ${dateFormat.format(booking.startsOn)} au ${dateFormat.format(booking.endsOn)}`;
 
+// Prénom et initiale du nom. Un compte effacé (CU-DON-01) n'a plus de nom : « Ancien membre ».
 export const shortName = (person: { firstName: string; lastName: string }) =>
-  `${person.firstName} ${person.lastName.charAt(0).toUpperCase()}.`;
+  person.lastName
+    ? `${person.firstName} ${person.lastName.charAt(0).toUpperCase()}.`
+    : person.firstName;
 
 // Personnes prévenues côté loueur : le propriétaire particulier, ou le titulaire et les gérants de l'agence.
 export async function bookingManagers(

@@ -40,6 +40,10 @@ const emailMessages: Partial<
     subject: `${code} est votre code de confirmation Dohoun`,
     text: `Bienvenue sur Dohoun ! Votre code de confirmation est ${code}. Il expire dans 10 minutes. Si vous n'avez pas créé de compte, ignorez cet e-mail.`,
   }),
+  ACCOUNT_DELETION: (code) => ({
+    subject: `${code} est votre code pour supprimer votre compte Dohoun`,
+    text: `Votre code pour confirmer la suppression de votre compte Dohoun est ${code}. Il expire dans 10 minutes. Si vous n'avez rien demandé, ignorez cet e-mail et changez votre mot de passe Google.`,
+  }),
   PASSWORD_RESET: (code) => ({
     subject: `${code} est votre code de réinitialisation Dohoun`,
     text: `Votre code pour choisir un nouveau mot de passe est ${code}. Il expire dans 10 minutes. Si vous n'avez rien demandé, ignorez cet e-mail : votre mot de passe reste inchangé.`,

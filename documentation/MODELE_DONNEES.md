@@ -458,6 +458,24 @@ Garanties en base (migration `20261203210000_disputes`) :
   confirme jamais la réservation.
 - Motif de suspension absent ou non vide.
 
+## Données personnelles (phase 10)
+
+Règles dans [`DONNEES_PERSONNELLES.md`](DONNEES_PERSONNELLES.md).
+
+| Table | Rôle |
+| --- | --- |
+| `data_exports` | Copie des données d'un compte : statut (`PENDING`, `READY`, `FAILED`, `EXPIRED`), opératrice qui l'a demandée (sinon le compte), clé de l'archive dans le stockage, taille, dates de préparation, d'expiration (7 jours) et de premier téléchargement. |
+
+Colonnes et valeurs ajoutées (migration `20261204120000_personal_data`) :
+
+- Statut de compte `DELETED` ; `users.deletion_requested_at` (suppression demandée) et `users.erased_at`
+  (données personnelles effacées, 30 jours plus tard). Index `(status, deletion_requested_at)` pour la purge.
+- Objet de code `ACCOUNT_DELETION` ; notifications `DATA_EXPORT_READY`, `ACCOUNT_DELETION_REQUESTED`,
+  `ACCOUNT_DELETION_CANCELLED`.
+- **Une seule copie en préparation par compte** (index unique partiel `data_exports_one_pending_per_user`).
+- Numéros des paiements, virements et comptes de versement : en plus de l'E.164, le format masqué d'un
+  compte effacé (`+229••••••••42`).
+
 ## Règles
 
 - **Identifiants** : UUID v7, générés par l'application (uniques et triés dans le temps).
@@ -467,9 +485,10 @@ Garanties en base (migration `20261203210000_disputes`) :
 - **Contraintes en base** (défense en profondeur, en plus de la validation applicative) :
   téléphone au format E.164, e-mail normalisé en minuscules, code pays sur deux lettres,
   tentatives positives, expiration postérieure à la création.
-- **Suppression** : supprimer un utilisateur supprime ses rôles et ses sessions. Le journal d'audit
-  est conservé (il ne référence l'acteur que par son identifiant). Les réservations sont des pièces
-  financières : elles empêchent la suppression du locataire, du bénéficiaire et du véhicule.
+- **Suppression** : un compte n'est jamais supprimé de la base. Sa suppression le passe `DELETED`, puis
+  ses données personnelles sont effacées et le reste anonymisé
+  ([`DONNEES_PERSONNELLES.md`](DONNEES_PERSONNELLES.md)). Les réservations sont des pièces financières :
+  la base empêche de supprimer le locataire, le bénéficiaire ou le véhicule qu'elles citent.
 
 ## Migrations
 

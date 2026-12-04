@@ -59,9 +59,10 @@ const toMissionDto = (booking: MissionRow) => {
     pickup: { city: booking.vehicle.city.name, district: booking.vehicle.district },
     renter: {
       firstName: booking.renter.firstName,
-      lastName: paid
-        ? booking.renter.lastName
-        : `${booking.renter.lastName.charAt(0).toUpperCase()}.`,
+      lastName:
+        paid || !booking.renter.lastName
+          ? booking.renter.lastName
+          : `${booking.renter.lastName.charAt(0).toUpperCase()}.`,
       phone: paid ? booking.renter.phone : null,
     },
   };

@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import {
   type AuthenticatedUser,
@@ -7,8 +7,7 @@ import {
   toAuthenticatedUser,
   userSelect,
 } from '../auth/session.service.js';
-import { period } from '../bookings/booking-messages.js';
-import { BookingCancellationService } from '../bookings/booking-cancellation.service.js';
+import { AccountClosureService } from '../bookings/account-closure.service.js';
 import type { Prisma, UserStatus } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -18,6 +17,8 @@ const adminUserSelect = {
   ...userSelect,
   suspendedAt: true,
   suspensionReason: true,
+  deletionRequestedAt: true,
+  erasedAt: true,
 } as const;
 type SelectedUser = Prisma.UserGetPayload<{ select: typeof adminUserSelect }>;
 
@@ -25,6 +26,8 @@ export interface AdminUser extends AuthenticatedUser {
   status: UserStatus;
   suspendedAt: Date | null;
   suspensionReason: string | null;
+  deletionRequestedAt: Date | null;
+  erasedAt: Date | null;
 }
 
 const toAdminUser = (user: SelectedUser): AdminUser => ({
@@ -32,6 +35,8 @@ const toAdminUser = (user: SelectedUser): AdminUser => ({
   status: user.status,
   suspendedAt: user.suspendedAt,
   suspensionReason: user.suspensionReason,
+  deletionRequestedAt: user.deletionRequestedAt,
+  erasedAt: user.erasedAt,
 });
 
 const ACTIVE_BOOKINGS = ['PENDING', 'ACCEPTED', 'CONFIRMED', 'IN_PROGRESS'] as const;
@@ -40,14 +45,12 @@ const DAY_MS = 24 * 3600 * 1000;
 // Comptes (CU-ADM-04) : recherche, fiche, suspension avec un motif et réactivation.
 @Injectable()
 export class AdminUsersService {
-  private readonly logger = new Logger(AdminUsersService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly sessions: SessionService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
-    private readonly cancellations: BookingCancellationService,
+    private readonly closure: AccountClosureService,
   ) {}
 
   async list({ limit, cursor, search }: AdminUserListQuery) {
@@ -186,6 +189,11 @@ export class AdminUsersService {
       select: { status: true },
     });
     if (!current) throw new NotFoundException('Utilisateur introuvable.');
+    if (current.status === 'DELETED') {
+      throw new ConflictException(
+        'Ce compte est supprimé : annulez d’abord la suppression (POST /admin/users/{id}/deletion/cancel).',
+      );
+    }
     if (current.status === status) {
       throw new ConflictException(
         status === 'SUSPENDED' ? 'Ce compte est déjà suspendu.' : 'Ce compte est déjà actif.',
@@ -202,7 +210,9 @@ export class AdminUsersService {
       });
       if (count === 0) throw new ConflictException('Ce compte a changé : rechargez la fiche.');
       const notificationIds: string[] = [];
-      const declined = suspended ? await this.declineReceived(tx, userId, admin.id, now) : [];
+      const declined = suspended
+        ? await this.closure.declineReceived(tx, { userId, actorId: admin.id, now })
+        : [];
       notificationIds.push(...declined.flatMap(({ notificationId }) => notificationId));
       const account = await this.notifications.record(
         suspended
@@ -226,7 +236,13 @@ export class AdminUsersService {
       return { notificationIds, declined: declined.length };
     });
     const revokedSessions = suspended ? await this.sessions.revokeAllForUser(userId) : 0;
-    const withdrawn = suspended ? await this.withdrawSent(userId, admin, context) : 0;
+    const withdrawn = suspended
+      ? await this.closure.withdrawSent(
+          userId,
+          { actorId: admin.id, comment: 'Compte suspendu' },
+          context,
+        )
+      : 0;
     await Promise.all(outcome.notificationIds.map((id) => this.notifications.scheduleEmail(id)));
     await this.audit.record({
       action: suspended ? 'admin.user.suspended' : 'admin.user.reactivated',
@@ -244,78 +260,5 @@ export class AdminUsersService {
     return toAdminUser(
       await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: adminUserSelect }),
     );
-  }
-
-  // Demandes en attente reçues par le propriétaire particulier : refusées, le locataire prévenu.
-  private async declineReceived(
-    tx: Prisma.TransactionClient,
-    userId: string,
-    adminId: string,
-    now: Date,
-  ) {
-    const pending = await tx.booking.findMany({
-      where: { ownerUserId: userId, agencyId: null, status: 'PENDING' },
-      include: { vehicle: { select: { make: true, model: true } } },
-    });
-    const declined: { bookingId: string; notificationId: string }[] = [];
-    for (const booking of pending) {
-      const { count } = await tx.booking.updateMany({
-        where: { id: booking.id, status: 'PENDING' },
-        data: {
-          status: 'DECLINED',
-          declineReason: 'OTHER',
-          respondedAt: now,
-          respondedById: adminId,
-        },
-      });
-      if (count === 0) continue;
-      await tx.bookingEvent.create({
-        data: {
-          bookingId: booking.id,
-          actorId: adminId,
-          fromStatus: 'PENDING',
-          toStatus: 'DECLINED',
-        },
-      });
-      const notification = await this.notifications.record(
-        {
-          userId: booking.renterId,
-          type: 'BOOKING_DECLINED',
-          title: 'Demande refusée',
-          body: `Le loueur de la ${booking.vehicle.make} ${booking.vehicle.model} ne peut plus recevoir de réservations sur Dohoun : votre demande ${period(booking)} est refusée. Aucun montant n’a été prélevé.`,
-          link: `/compte/reservations/${booking.id}`,
-        },
-        tx,
-      );
-      declined.push({ bookingId: booking.id, notificationId: notification.id });
-    }
-    return declined;
-  }
-
-  // Demandes envoyées par le compte et pas encore acceptées : retirées comme par le locataire.
-  private async withdrawSent(userId: string, admin: AuthenticatedUser, context: RequestContext) {
-    const pending = await this.prisma.booking.findMany({
-      where: { renterId: userId, status: 'PENDING' },
-      select: { id: true },
-    });
-    let withdrawn = 0;
-    for (const { id } of pending) {
-      try {
-        await this.cancellations.cancel(
-          {
-            bookingId: id,
-            by: 'RENTER',
-            actorId: admin.id,
-            reason: 'OTHER',
-            comment: 'Compte suspendu',
-          },
-          context,
-        );
-        withdrawn++;
-      } catch (error) {
-        this.logger.warn(`Demande ${id} non retirée : ${(error as Error).message}`);
-      }
-    }
-    return withdrawn;
   }
 }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/brand/logo';
+import { LegalLinks } from '@/components/site/legal-links';
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
@@ -14,6 +15,9 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <main className="w-full max-w-md rounded-xl border border-default bg-surface p-6 sm:p-8">
         {children}
       </main>
+      <footer className="mt-6">
+        <LegalLinks />
+      </footer>
     </div>
   );
 }

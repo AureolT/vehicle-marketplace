@@ -413,3 +413,89 @@ describe('Administration : villes, réglages et journal', () => {
     expect(router.push).toHaveBeenLastCalledWith('/compte/administration/journal');
   });
 });
+
+describe('Administration : données personnelles d’un compte', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => {
+    navigation.params = { id: USER_ID };
+  });
+
+  it('prépare une copie et supprime le compte à la demande de la personne', async () => {
+    const deleted = detail({ status: 'DELETED', deletionRequestedAt: '2026-12-04T10:00:00.000Z' });
+    const api = await renderWithUser(<AccountDetail />, {
+      user: admin,
+      replies: {
+        [`GET /api/v1/admin/users/${USER_ID}`]: [
+          { status: 200, body: detail() },
+          { status: 200, body: deleted },
+        ],
+        [`POST /api/v1/admin/users/${USER_ID}/data-export`]: {
+          status: 202,
+          body: {
+            id: '0196a0f8-0000-7000-8000-00000000e001',
+            status: 'PENDING',
+            createdAt: '2026-12-04T10:00:00.000Z',
+            readyAt: null,
+            expiresAt: null,
+            size: null,
+          },
+        },
+        [`POST /api/v1/admin/users/${USER_ID}/deletion`]: {
+          status: 200,
+          body: { erasureAfter: '2027-01-03T10:00:00.000Z' },
+        },
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Préparer une copie des données' }));
+    expect(await screen.findByText(/Copie demandée/)).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer à sa demande' }));
+    fireEvent.change(
+      screen.getByLabelText('Comment la demande a été reçue et l’identité vérifiée'),
+      { target: { value: 'E-mail du 4 décembre, identité vérifiée par appel' } },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer le compte' }));
+    expect(await screen.findByRole('button', { name: 'Annuler la suppression' })).toBeVisible();
+    expect(screen.getByText(/Suppression demandée le/)).toBeVisible();
+    expect(
+      api.calls.find((call) => call.path === `/api/v1/admin/users/${USER_ID}/deletion`)?.body,
+    ).toEqual({ reason: 'E-mail du 4 décembre, identité vérifiée par appel' });
+  });
+
+  it('annule une suppression tant que l’effacement n’a pas eu lieu', async () => {
+    await renderWithUser(<AccountDetail />, {
+      user: admin,
+      replies: {
+        [`GET /api/v1/admin/users/${USER_ID}`]: [
+          {
+            status: 200,
+            body: detail({ status: 'DELETED', deletionRequestedAt: '2026-12-04T10:00:00.000Z' }),
+          },
+          { status: 200, body: detail() },
+        ],
+        [`POST /api/v1/admin/users/${USER_ID}/deletion/cancel`]: { status: 204 },
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Annuler la suppression' }));
+    expect(await screen.findByText(/Suppression annulée/)).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Suspendre' })).toBeVisible();
+  });
+
+  it('ne propose rien pour un compte déjà effacé', async () => {
+    await renderWithUser(<AccountDetail />, {
+      user: admin,
+      replies: {
+        [`GET /api/v1/admin/users/${USER_ID}`]: {
+          status: 200,
+          body: detail({
+            status: 'DELETED',
+            deletionRequestedAt: '2026-11-01T10:00:00.000Z',
+            erasedAt: '2026-12-01T03:30:00.000Z',
+          }),
+        },
+      },
+    });
+    expect(await screen.findByText(/données personnelles effacées le/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Annuler la suppression' })).toBeNull();
+  });
+});

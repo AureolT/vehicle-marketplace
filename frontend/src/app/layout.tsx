@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
+import { BetaBanner } from '@/components/site/beta-banner';
 import { FlashFromUrl } from '@/components/ui/flash-from-url';
 import { ToastProvider } from '@/components/ui/toast';
 import './globals.css';
@@ -23,6 +24,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="fr" className="h-full antialiased">
       <body className="flex min-h-full flex-col font-sans">
+        <Suspense>
+          <BetaBanner />
+        </Suspense>
         <ToastProvider>
           {children}
           <Suspense>

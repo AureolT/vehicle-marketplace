@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { type ReactNode, Suspense } from 'react';
 import { Logo } from '@/components/brand/logo';
+import { LegalLinks } from '@/components/site/legal-links';
 import { CurrentUserProvider } from '@/lib/current-user';
 import { AccountNav } from './account-nav';
 
@@ -31,7 +32,7 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
           </CurrentUserProvider>
         </Suspense>
       </div>
-      <footer className={`${container} border-t border-default py-6`}>
+      <footer className={`${container} flex flex-col gap-3 border-t border-default py-6`}>
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-small text-secondary">
           <li>
             <Link href="/compte/profil#proprietaire" className="hover:text-brand hover:underline">
@@ -44,6 +45,7 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
             </Link>
           </li>
         </ul>
+        <LegalLinks />
       </footer>
     </>
   );

@@ -50,6 +50,8 @@ export interface PhoneInputProps {
   required?: boolean;
   defaultValue?: string;
   readOnly?: boolean;
+  // Valeur E.164 à chaque saisie, pour un parent qui en a besoin avant l'envoi du formulaire.
+  onValueChange?: (value: string) => void;
 }
 
 // Le champ affiché ne contient que le numéro national ; la valeur envoyée (champ caché `name`)
@@ -62,9 +64,14 @@ export function PhoneInput({
   required,
   defaultValue,
   readOnly,
+  onValueChange,
 }: PhoneInputProps) {
   const id = useId();
-  const [{ country, national }, setValue] = useState(() => initialState(defaultValue));
+  const [{ country, national }, setState] = useState(() => initialState(defaultValue));
+  const setValue = (next: { country: CountryCode; national: string }) => {
+    setState(next);
+    onValueChange?.(toE164(next.country, next.national));
+  };
   const [localError, setLocalError] = useState<string | undefined>();
   const shownError = localError ?? error;
   const describedBy = [hint && `${id}-hint`, shownError && `${id}-error`].filter(Boolean).join(' ');

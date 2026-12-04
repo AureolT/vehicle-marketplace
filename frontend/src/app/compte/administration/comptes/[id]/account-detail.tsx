@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
@@ -16,6 +16,7 @@ import {
   reviewStatusLabels,
 } from '@/lib/admin';
 import { api, call } from '@/lib/api/client';
+import { apiMessage } from '@/lib/api/errors';
 import { useCurrentUser } from '@/lib/current-user';
 import { type DisputeReason, disputeReasonLabels, disputeStatusLabels } from '@/lib/disputes';
 import { agencyRoleLabels, agencyStatusLabels, formatDateTime, roleLabels } from '@/lib/labels';
@@ -117,6 +118,100 @@ function StatusCard({
   );
 }
 
+// Demandes reçues hors de l'application (CU-DON-01, variantes A et B) : copie des données, suppression à la
+// demande de la personne, annulation tant que l'effacement n'a pas eu lieu.
+function PersonalDataCard({
+  user,
+  self,
+  onChanged,
+}: {
+  user: AdminUserDetail;
+  self: boolean;
+  onChanged: () => void;
+}) {
+  const toast = useToast();
+  const [deleting, setDeleting] = useState(false);
+  const [busy, setBusy] = useState<'export' | 'cancel' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const deleted = user.status === 'DELETED';
+
+  async function run(kind: 'export' | 'cancel') {
+    setBusy(kind);
+    setError(null);
+    const params = { params: { path: { id: user.id } } };
+    const result =
+      kind === 'export'
+        ? await call(api.POST('/api/v1/admin/users/{id}/data-export', params))
+        : await call(api.POST('/api/v1/admin/users/{id}/deletion/cancel', params));
+    setBusy(null);
+    if (!result.ok) return setError(apiMessage(result.error));
+    if (kind === 'export') {
+      toast('Copie demandée : le compte recevra un e-mail quand elle sera prête.');
+    } else {
+      toast('Suppression annulée : le compte est de nouveau actif.');
+      onChanged();
+    }
+  }
+
+  if (user.erasedAt) return null;
+  return (
+    <Card
+      title="Données personnelles"
+      description="Pour une demande reçue hors de l’application, après avoir vérifié l’identité de la personne."
+    >
+      {error && <FormAlert>{error}</FormAlert>}
+      {deleted ? (
+        <Button
+          size="sm"
+          className="w-fit"
+          loading={busy === 'cancel'}
+          onClick={() => void run('cancel')}
+        >
+          Annuler la suppression
+        </Button>
+      ) : self ? (
+        <p className="text-small text-secondary">
+          Pour votre propre compte, passez par « Mes données » dans votre profil.
+        </p>
+      ) : deleting ? (
+        <ReasonForm
+          label="Comment la demande a été reçue et l’identité vérifiée"
+          submitLabel="Supprimer le compte"
+          notice="Mêmes effets que la suppression par la personne : connexion impossible, demandes en attente refusées ou retirées, données personnelles effacées 30 jours plus tard."
+          onSubmit={(reason) =>
+            call(
+              api.POST('/api/v1/admin/users/{id}/deletion', {
+                params: { path: { id: user.id } },
+                body: { reason },
+              }),
+            )
+          }
+          onDone={() => {
+            setDeleting(false);
+            toast('Compte supprimé à la demande de la personne.');
+            onChanged();
+          }}
+          onCancel={() => setDeleting(false)}
+        />
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            loading={busy === 'export'}
+            onClick={() => void run('export')}
+          >
+            Préparer une copie des données
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => setDeleting(true)}>
+            Supprimer à sa demande
+          </Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 // Fiche d'un compte (CU-ADM-04) : identité, vérifications, activité, litiges et signalements, puis la
 // suspension avec un motif. Ni mot de passe, ni code, ni numéro de compte de versement.
 export function AccountDetail() {
@@ -125,11 +220,12 @@ export function AccountDetail() {
   const [user, setUser] = useState<AdminUserDetail | null>(null);
   const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     void call(api.GET('/api/v1/admin/users/{id}', { params: { path: { id } } })).then((result) =>
       result.ok ? setUser(result.data) : setFailed(true),
     );
   }, [id]);
+  useEffect(load, [load]);
 
   const back = (
     <Link
@@ -164,6 +260,7 @@ export function AccountDetail() {
       </div>
 
       <StatusCard user={user} self={user.id === me.id} onChanged={setUser} />
+      <PersonalDataCard user={user} self={user.id === me.id} onChanged={load} />
 
       <Card title="Identité">
         <Facts

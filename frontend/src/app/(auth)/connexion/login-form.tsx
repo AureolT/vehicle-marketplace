@@ -22,6 +22,12 @@ const callbackErrors: Record<string, string> = {
     'Confirmez d’abord l’adresse e-mail de votre compte : connectez-vous avec votre e-mail et votre mot de passe, un code vous sera envoyé.',
   'email-non-verifie':
     'Google n’a pas confirmé votre adresse e-mail. Inscrivez-vous avec le formulaire.',
+  'invitation-requise':
+    'Pendant la bêta, un code d’invitation est nécessaire pour créer un compte : saisissez-le sur la page « Créer un compte » avant de continuer avec Google.',
+  'invitation-invalide':
+    'Code d’invitation invalide ou expiré. Vérifiez-le sur la page « Créer un compte », ou demandez-en un nouveau.',
+  'trop-de-tentatives':
+    'Trop de codes d’invitation refusés depuis cette connexion. Réessayez dans une heure.',
 };
 
 export function LoginForm() {

@@ -48,7 +48,28 @@ export function PhoneField({
   );
 }
 
-export function GoogleLink({ returnTo }: { returnTo?: string | null }) {
+export interface Invitation {
+  code?: string;
+  phone?: string;
+}
+
+// Adresse de départ vers Google, avec la page de retour et, pendant la bêta fermée, l'invitation.
+export function googleStartHref(returnTo?: string | null, invitation: Invitation = {}): string {
+  const params = new URLSearchParams();
+  if (returnTo) params.set('suite', returnTo);
+  if (invitation.code?.trim()) params.set('invitation', invitation.code.trim());
+  else if (invitation.phone) params.set('invitationPhone', invitation.phone);
+  const query = params.toString();
+  return query ? `/api/v1/auth/google?${query}` : '/api/v1/auth/google';
+}
+
+export function GoogleLink({
+  returnTo,
+  invitation,
+}: {
+  returnTo?: string | null;
+  invitation?: Invitation;
+}) {
   return (
     <>
       <div className="flex items-center gap-3 text-small text-secondary">
@@ -57,11 +78,7 @@ export function GoogleLink({ returnTo }: { returnTo?: string | null }) {
         <span className="h-px flex-1 bg-subtle" />
       </div>
       <a
-        href={
-          returnTo
-            ? `/api/v1/auth/google?suite=${encodeURIComponent(returnTo)}`
-            : '/api/v1/auth/google'
-        }
+        href={googleStartHref(returnTo, invitation)}
         className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-strong bg-surface px-5 font-medium text-primary hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Continuer avec Google

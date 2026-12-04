@@ -96,4 +96,4 @@ avec un code (libellé du code, jamais le code).
 - [x] Une invitation d'agence (gérant, chauffeur) crée le compte sans code ; un compte Google déjà lié se connecte sans code.
 - [x] Seul un compte `ADMIN` crée, liste et désactive les codes ; le code n'est montré qu'à la création, et seule son empreinte est stockée.
 - [x] Plus de 10 codes refusés par heure depuis une adresse sont refusés (429).
-- [ ] Pendant la bêta, les pages publiques portent `noindex` et un bandeau « Bêta » avec l'adresse de contact. *(`noindex` et robots.txt faits en 10.5 ; bandeau en 10.6.)*
+- [x] Pendant la bêta, les pages publiques portent `noindex` et un bandeau « Bêta » avec l'adresse de contact.

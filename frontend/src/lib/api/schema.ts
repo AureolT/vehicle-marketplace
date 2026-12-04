@@ -170,7 +170,7 @@ export interface paths {
         };
         /**
          * Démarrer la connexion avec Google
-         * @description Redirige le navigateur vers Google (code d’autorisation + PKCE, state, nonce). Après la connexion, le navigateur revient sur `suite` (adresse du site uniquement), par défaut /compte.
+         * @description Redirige le navigateur vers Google (code d’autorisation + PKCE, state, nonce). Après la connexion, le navigateur revient sur `suite` (adresse du site uniquement), par défaut /compte. Bêta fermée : `invitation` (ou `invitationPhone`, numéro invité par une agence) n’est utilisé que si la connexion crée un compte.
          */
         get: operations["GoogleAuthController_start_v1"];
         put?: never;
@@ -190,7 +190,7 @@ export interface paths {
         };
         /**
          * Retour de Google après authentification
-         * @description Compte déjà lié, ou nouvelle adresse avec prénom et nom fournis par Google : session ouverte puis redirection vers la page demandée au départ, par défaut /compte (`?notification=connexion-google` ou `bienvenue-google`). Prénom ou nom manquant : redirection vers l’écran qui les demande. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte lié dont l’adresse (différente) n’est pas confirmée, compte suspendu ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `email-non-confirme`, `compte-suspendu` ou `google`.
+         * @description Compte déjà lié, ou nouvelle adresse avec prénom et nom fournis par Google : session ouverte puis redirection vers la page demandée au départ, par défaut /compte (`?notification=connexion-google` ou `bienvenue-google`). Prénom ou nom manquant : redirection vers l’écran qui les demande. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte lié dont l’adresse (différente) n’est pas confirmée, compte suspendu, bêta fermée sans code valable ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `email-non-confirme`, `compte-suspendu`, `invitation-requise`, `invitation-invalide`, `trop-de-tentatives` ou `google`.
          */
         get: operations["GoogleAuthController_callback_v1"];
         put?: never;
@@ -232,9 +232,93 @@ export interface paths {
         put?: never;
         /**
          * Finaliser l’inscription avec Google
-         * @description Quand Google n’a pas fourni le prénom ou le nom : crée le compte locataire sans mot de passe, avec l’adresse vérifiée par Google, et ouvre une session. 409 si l’adresse appartient déjà à un compte.
+         * @description Quand Google n’a pas fourni le prénom ou le nom : crée le compte locataire sans mot de passe, avec l’adresse vérifiée par Google, et ouvre une session. 409 si l’adresse appartient déjà à un compte ; bêta fermée : 400 (`INVITATION_INVALID`) si le code donné au départ n’est plus valable.
          */
         post: operations["GoogleAuthController_complete_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/beta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * État de la bêta
+         * @description Public, sans session. Indique si un code d’invitation est demandé pour créer un compte, et l’adresse pour en demander un.
+         */
+        get: operations["BetaController_status_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les codes d’invitation
+         * @description Rôle requis : ADMIN. Du plus récent au plus ancien (500 au plus).
+         */
+        get: operations["AdminInvitationsController_list_v1"];
+        put?: never;
+        /**
+         * Créer un code d’invitation
+         * @description Rôle requis : ADMIN. Le code (`DHN-XXXX-XXXX`) est renvoyé **une seule fois** : seule son empreinte est gardée.
+         */
+        post: operations["AdminInvitationsController_create_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/invitations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Détail d’un code d’invitation
+         * @description Rôle requis : ADMIN. Avec les comptes créés grâce à lui.
+         */
+        get: operations["AdminInvitationsController_detail_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/invitations/{id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Désactiver un code d’invitation
+         * @description Rôle requis : ADMIN. Le code ne crée plus de compte ; ceux déjà créés ne changent pas.
+         */
+        post: operations["AdminInvitationsController_disable_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3110,6 +3194,16 @@ export interface components {
              * @example MonVoyage2026!
              */
             password: string;
+            /**
+             * @description Code d’invitation reçu (`DHN-XXXX-XXXX`), en majuscules ou minuscules, avec ou sans tirets
+             * @example DHN-7K4Q-2MXA
+             */
+            invitationCode?: string;
+            /**
+             * @description Bêta fermée, sans code : numéro invité par une agence (invitation en attente). Il reste à vérifier après l’inscription
+             * @example +2290197000000
+             */
+            invitationPhone?: string;
         };
         /**
          * @example {
@@ -3234,6 +3328,131 @@ export interface components {
              * @example Dossou
              */
             lastName: string;
+        };
+        BetaStatus: {
+            /** @description Bêta fermée : un code d’invitation est demandé pour créer un compte */
+            inviteOnly: boolean;
+            /**
+             * Format: email
+             * @description Adresse pour demander une invitation ou signaler un problème
+             * @example beta@dohoun.bj
+             */
+            contactEmail: string | null;
+        };
+        InvitationList: components["schemas"]["Invitation"][];
+        /** @description Code d’invitation de la bêta (le code n’est pas gardé) */
+        Invitation: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Pour qui ou pour quoi
+             * @example Agence Akwaba
+             */
+            label: string;
+            /**
+             * @description Quatre derniers caractères, pour reconnaître le code
+             * @example 2MXA
+             */
+            hint: string;
+            maxUses: number;
+            usedCount: number;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            disabledAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * @description ACTIVE : utilisable ; DISABLED : désactivé par l’administration ; EXPIRED : date dépassée ; USED_UP : toutes les utilisations consommées
+             * @enum {string}
+             */
+            status: "ACTIVE" | "DISABLED" | "EXPIRED" | "USED_UP";
+        };
+        CreateInvitationRequest: {
+            /**
+             * @description Pour qui ou pour quoi (visible des opératrices seulement)
+             * @example Agence Akwaba
+             */
+            label: string;
+            /**
+             * @description Nombre de comptes que le code peut créer
+             * @example 5
+             */
+            maxUses: number;
+            /**
+             * Format: date-time
+             * @description Fin de validité
+             * @example 2027-03-01T23:59:00+01:00
+             */
+            expiresAt: string;
+        };
+        CreatedInvitation: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Pour qui ou pour quoi
+             * @example Agence Akwaba
+             */
+            label: string;
+            /**
+             * @description Quatre derniers caractères, pour reconnaître le code
+             * @example 2MXA
+             */
+            hint: string;
+            maxUses: number;
+            usedCount: number;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            disabledAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * @description ACTIVE : utilisable ; DISABLED : désactivé par l’administration ; EXPIRED : date dépassée ; USED_UP : toutes les utilisations consommées
+             * @enum {string}
+             */
+            status: "ACTIVE" | "DISABLED" | "EXPIRED" | "USED_UP";
+            /**
+             * @description Le code à transmettre. Affiché une seule fois : il n’est pas conservé
+             * @example DHN-7K4Q-2MXA
+             */
+            code: string;
+        };
+        InvitationDetail: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Pour qui ou pour quoi
+             * @example Agence Akwaba
+             */
+            label: string;
+            /**
+             * @description Quatre derniers caractères, pour reconnaître le code
+             * @example 2MXA
+             */
+            hint: string;
+            maxUses: number;
+            usedCount: number;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            disabledAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * @description ACTIVE : utilisable ; DISABLED : désactivé par l’administration ; EXPIRED : date dépassée ; USED_UP : toutes les utilisations consommées
+             * @enum {string}
+             */
+            status: "ACTIVE" | "DISABLED" | "EXPIRED" | "USED_UP";
+            accounts: {
+                /** Format: uuid */
+                id: string;
+                firstName: string;
+                lastName: string;
+                email: string | null;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
         };
         UpdateProfileRequest: {
             /**
@@ -6646,6 +6865,10 @@ export interface operations {
             query?: {
                 /** @description Page du site où revenir après la connexion */
                 suite?: string;
+                /** @description Bêta fermée : code d’invitation, utilisé si la connexion crée un compte */
+                invitation?: string;
+                /** @description Bêta fermée, sans code : numéro invité par une agence */
+                invitationPhone?: string;
             };
             header?: never;
             path?: never;
@@ -6751,6 +6974,242 @@ export interface operations {
             };
             /** @description Conflit avec l’état actuel de la ressource */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    BetaController_status_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État de la bêta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BetaStatus"];
+                };
+            };
+        };
+    };
+    AdminInvitationsController_list_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Codes d’invitation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationList"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AdminInvitationsController_create_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description Code créé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedInvitation"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AdminInvitationsController_detail_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du code */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code d’invitation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationDetail"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AdminInvitationsController_disable_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du code */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code désactivé */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

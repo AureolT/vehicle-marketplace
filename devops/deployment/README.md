@@ -28,7 +28,7 @@ flowchart LR
 | `compose.yml` | Pile de production : `caddy`, `site`, `api`, `migrate`, `postgres`, `redis` |
 | `Caddyfile` | HTTPS automatique (Let's Encrypt), `www` redirigé vers le domaine, limites de débit par visiteur, compression, journaux JSON |
 | `caddy/Dockerfile` | Caddy avec le module `caddy-ratelimit` (absent de l'image officielle) |
-| `.env.example` | Variables de la pile : domaine, version déployée, origine du stockage (`FILES_ORIGIN`), mots de passe de PostgreSQL et Redis |
+| `.env.example` | Variables de la pile : domaine, version déployée, origine du stockage (`FILES_ORIGIN`), indexation par les moteurs de recherche (`ALLOW_INDEXING`), mots de passe de PostgreSQL et Redis |
 | `api.env.example` | Configuration de l'API en production : secrets, fournisseurs, stockage, FeexPay |
 | `compose.local.yml`, `local.env.example`, `api.local.env.example` | La même pile lancée sur un poste, pour l'essayer |
 

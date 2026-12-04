@@ -32,6 +32,9 @@ const rawEnvSchema = z.object({
   S3_ACCESS_KEY_ID: z.string().min(1).optional(),
   S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   S3_FORCE_PATH_STYLE: z.stringbool().default(true),
+  // Bêta fermée (CU-BETA-01) : création de compte sur invitation, adresse pour demander un code.
+  BETA_INVITE_ONLY: z.stringbool().default(false),
+  CONTACT_EMAIL: z.email().optional(),
   FRONTEND_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),

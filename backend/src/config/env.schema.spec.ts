@@ -54,6 +54,7 @@ const rawDefaults = {
   FRONTEND_URL: 'http://localhost:3000',
   TRUST_PROXY: 0,
   BOOKING_COMMISSION_RATE_BPS: 1000,
+  BETA_INVITE_ONLY: false,
   ...paymentDefaults,
 };
 
@@ -72,6 +73,7 @@ describe('validateEnv', () => {
       FRONTEND_URL: 'http://localhost:3000',
       TRUST_PROXY: 0,
       BOOKING_COMMISSION_RATE_BPS: 1000,
+      BETA_INVITE_ONLY: false,
       ...paymentDefaults,
     });
   });

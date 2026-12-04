@@ -79,7 +79,7 @@ Le détail des corps et des réponses est dans Swagger (`/api/docs`, rubrique «
 
 | Route                          | Accès     | Effet                                                              |
 |--------------------------------|-----------|--------------------------------------------------------------------|
-| `POST /signup`                 | public    | Crée le compte (non confirmé) et envoie un code par e-mail, 202 ; 10 par heure et par IP |
+| `POST /signup`                 | public    | Crée le compte (non confirmé) et envoie un code par e-mail, 202 ; 10 par heure et par IP. Bêta fermée : `invitationCode` ou `invitationPhone` ([`BETA.md`](BETA.md)) |
 | `POST /email/verify`           | public    | Confirme l'adresse avec le code, ouvre la session, 200             |
 | `POST /email/request-code`     | public    | Renvoie le code de confirmation, 202 (réponse identique que le compte existe ou non) |
 | `POST /login`                  | public    | E-mail ou numéro + mot de passe, ouvre la session, 200 ; e-mail non confirmé : 403 `EMAIL_NOT_VERIFIED` et nouveau code |
@@ -158,7 +158,7 @@ flowchart TD
 Redirections après le retour de Google (`FRONTEND_URL`) : la page demandée au départ (paramètre
 `suite`, adresse du site uniquement, par défaut `/compte`) avec `?notification=connexion-google` ou
 `bienvenue-google` ; `/inscription/google` (prénom ou nom à saisir) ; ou `/connexion?erreur=…` avec
-`email-existant`, `email-non-verifie`, `email-non-confirme` (compte lié dont l’adresse, différente de celle de Google, n’est pas confirmée), `compte-suspendu` ou `google`.
+`email-existant`, `email-non-verifie`, `email-non-confirme` (compte lié dont l’adresse, différente de celle de Google, n’est pas confirmée), `compte-suspendu`, `invitation-requise`, `invitation-invalide`, `trop-de-tentatives` (bêta fermée, [`BETA.md`](BETA.md)) ou `google`.
 
 Pas de rattachement automatique à un compte **actif** de même adresse : son titulaire se connecte avec son
 mot de passe. Le rattachement de Google depuis un compte connecté viendra plus tard.

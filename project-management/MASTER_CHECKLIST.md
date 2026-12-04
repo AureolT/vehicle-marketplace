@@ -274,7 +274,7 @@ testée ; cibles de performance mesurées sur la recette.
 - [ ] 10.2 Fournisseurs réels : e-mails par Brevo, SMS par l'agrégateur retenu après comparaison, SPF, DKIM et DMARC ; tests sans envoi réel
 - [ ] 10.3 Durcissement : politique de contenu, limites de débit au serveur frontal, proxy et cookies, secrets, revue des dépendances et des images
 - [ ] 10.4 Données personnelles côté API : copie des données, suppression du compte (anonymisation), durées de conservation et purges planifiées
-- [ ] 10.5 Bêta fermée côté API : codes d'invitation, inscription par e-mail et par Google réservée aux invités, pages non indexées
+- [x] 10.5 Bêta fermée côté API : codes d'invitation, inscription par e-mail et par Google réservée aux invités, pages non indexées
 - [ ] 10.6 Écrans : code d'invitation à l'inscription, codes de l'opératrice, « Mes données », pages légales, bandeau bêta
 - [ ] 10.7 Surveillance et sauvegardes : journaux structurés, suivi des erreurs, surveillance externe, alertes, sauvegardes chiffrées et restauration testée
 - [ ] 10.8 Performances : tests de charge, budgets du site sur mobile, index et cache des pages publiques

@@ -476,6 +476,17 @@ Colonnes et valeurs ajoutées (migration `20261204120000_personal_data`) :
 - Numéros des paiements, virements et comptes de versement : en plus de l'E.164, le format masqué d'un
   compte effacé (`+229••••••••42`).
 
+Bêta fermée (migration `20261204150000_closed_beta`, règles dans [`BETA.md`](BETA.md)) :
+
+| Table | Rôle |
+| --- | --- |
+| `invitation_codes` | Code d'invitation : libellé, **empreinte HMAC** du code (unique, le code n'est pas gardé), 4 derniers caractères pour le reconnaître, utilisations permises et consommées, expiration, désactivation, opératrice qui l'a créé. |
+
+- `users.invitation_code_id` : code qui a permis de créer le compte (vide hors bêta ou par une invitation
+  d'agence). Supprimer un code ne supprime pas les comptes (`SET NULL`).
+- `invitation_codes_uses_check` : de 1 à 1 000 utilisations, et jamais plus d'utilisations consommées que
+  permises ; `invitation_codes_label_check` : libellé non vide.
+
 ## Règles
 
 - **Identifiants** : UUID v7, générés par l'application (uniques et triés dans le temps).

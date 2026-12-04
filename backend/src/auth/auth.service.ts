@@ -8,6 +8,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
+import { admissionMetadata, BetaService } from '../beta/beta.service.js';
 import type { OtpChannel, UserStatus } from '../generated/prisma/client.js';
 import { ACCOUNT_DELETED, EMAIL_NOT_VERIFIED } from '../common/http/error-codes.js';
 import { OTP_POLICY, OtpService } from '../otp/otp.service.js';
@@ -64,6 +65,7 @@ export class AuthService {
     private readonly sessions: SessionService,
     private readonly rateLimiter: RateLimiter,
     private readonly audit: AuditService,
+    private readonly beta: BetaService,
   ) {}
 
   async signup(input: SignupInput, context: RequestContext): Promise<{ message: string }> {
@@ -77,6 +79,7 @@ export class AuthService {
         id: true,
         emailVerifiedAt: true,
         phoneVerifiedAt: true,
+        invitationCodeId: true,
         _count: { select: { sessions: true, identities: true } },
       },
     });
@@ -92,11 +95,30 @@ export class AuthService {
       throw new ConflictException('Cette adresse e-mail est déjà utilisée.');
     }
 
-    const user = existing
-      ? await this.prisma.user.update({ where: { id: existing.id }, data: profile })
-      : await this.prisma.user.create({
-          data: { ...profile, email: input.email, roles: { create: { role: 'RENTER' } } },
-        });
+    // Bêta fermée : le code est consommé dans la même transaction que la création du compte.
+    const { user, admission } = await this.prisma.$transaction(async (tx) => {
+      const admission = await this.beta.admit(
+        tx,
+        { code: input.invitationCode, phone: input.invitationPhone },
+        existing?.invitationCodeId ?? null,
+        context,
+      );
+      const invitationCodeId = admission.via === 'code' ? admission.invitationCodeId : undefined;
+      const user = existing
+        ? await tx.user.update({
+            where: { id: existing.id },
+            data: { ...profile, invitationCodeId },
+          })
+        : await tx.user.create({
+            data: {
+              ...profile,
+              email: input.email,
+              invitationCodeId,
+              roles: { create: { role: 'RENTER' } },
+            },
+          });
+      return { user, admission };
+    });
     await this.otp.request({
       channel: 'EMAIL',
       recipient: input.email,
@@ -108,6 +130,7 @@ export class AuthService {
       action: existing ? 'auth.signup.restarted' : 'auth.signup',
       actorId: user.id,
       ...context,
+      ...(admission.via === 'open' ? {} : { metadata: admissionMetadata(admission) }),
     });
     return { message: `Un code de confirmation vient d’être envoyé à ${input.email}.` };
   }

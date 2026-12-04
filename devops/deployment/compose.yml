@@ -33,6 +33,8 @@ services:
       API_URL: http://api:4000
       # Origine des liens signés du stockage, pour la politique de contenu (images).
       FILES_ORIGIN: ${FILES_ORIGIN:-}
+      # Bêta fermée : pages exclues des moteurs de recherche tant que ce n'est pas « true ».
+      ALLOW_INDEXING: ${ALLOW_INDEXING:-false}
     depends_on:
       api:
         condition: service_healthy

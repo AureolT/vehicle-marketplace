@@ -40,3 +40,12 @@ test('Swagger n’est pas exposé hors développement', async ({ request }) => {
   const response = await request.get('/api/docs');
   expect(response.status()).toBe(404);
 });
+
+test('le site reste hors des moteurs de recherche pendant la bêta', async ({ request }) => {
+  const page = await request.get('/');
+  expect(page.headers()['x-robots-tag']).toBe('noindex, nofollow');
+  const robots = await request.get('/robots.txt');
+  expect(robots.status()).toBe(200);
+  expect(robots.headers()['content-type']).toContain('text/plain');
+  expect(await robots.text()).toBe('User-agent: *\nDisallow: /\n');
+});

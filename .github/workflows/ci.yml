@@ -145,3 +145,28 @@ jobs:
           name: rapport-navigateur
           path: e2e/playwright-report
           retention-days: 14
+
+  images:
+    name: Images Docker et pile de production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      DOCKER_BUILDKIT: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Construire l'image de l'API
+        run: docker build -f backend/Dockerfile --target runtime -t dohoun-local/api:local .
+      - name: Construire l'image des migrations
+        run: docker build -f backend/Dockerfile --target migrate -t dohoun-local/migrate:local .
+      - name: Construire l'image du site
+        run: docker build -f frontend/Dockerfile -t dohoun-local/site:local .
+      - name: Lancer la pile et vérifier le site et l'API à travers Caddy
+        working-directory: devops/deployment
+        run: |
+          docker compose -f compose.yml -f compose.local.yml --env-file local.env.example up -d --no-build --wait
+          curl -fsSk -o /dev/null https://localhost:8443/
+          curl -fsSk https://localhost:8443/api/v1/health
+      - name: Journaux de la pile
+        if: failure()
+        working-directory: devops/deployment
+        run: docker compose -f compose.yml -f compose.local.yml --env-file local.env.example logs --no-color

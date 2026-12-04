@@ -1,0 +1,63 @@
+# Pile de production lancée sur un poste de développement, pour l'essayer avant le serveur :
+# images construites depuis le dépôt, RustFS à la place du stockage de l'hébergeur, fournisseurs de
+# développement (e-mails et SMS dans les journaux, paiements simulés).
+#   docker compose -f compose.yml -f compose.local.yml --env-file local.env.example up -d --build
+# Site : https://localhost:8443 (certificat local de Caddy). Les photos ne s'affichent pas : les liens
+# signés visent rustfs:9000, joignable par l'API seulement.
+
+services:
+  site:
+    build:
+      context: ../..
+      dockerfile: frontend/Dockerfile
+
+  api:
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+      target: runtime
+    env_file: !override api.local.env.example
+    depends_on:
+      rustfs-init:
+        condition: service_completed_successfully
+
+  migrate:
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+      target: migrate
+
+  rustfs:
+    image: rustfs/rustfs:1.0.6
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: local-s3-access
+      RUSTFS_SECRET_KEY: local-s3-secret-not-for-production
+      RUSTFS_ADDRESS: ":9000"
+    volumes:
+      - rustfs-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+    networks: [data]
+
+  rustfs-init:
+    image: rustfs/rustfs:1.0.6
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        rc alias set local http://rustfs:9000 local-s3-access local-s3-secret-not-for-production
+        rc bucket create --ignore-existing local/dohoun-local
+        rc bucket anonymous set private local/dohoun-local
+    restart: "no"
+    networks: [data]
+
+volumes:
+  rustfs-data: {}

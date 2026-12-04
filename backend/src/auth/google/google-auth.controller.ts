@@ -25,6 +25,7 @@ import { contextOf } from '../auth.controller.js';
 import { type AuthenticatedRequest, Public } from '../auth.decorators.js';
 import {
   type GoogleCompleteInput,
+  type GoogleStartQuery,
   googleCompleteSchema,
   googleStartQuerySchema,
   googlePendingSchema,
@@ -59,15 +60,18 @@ export class GoogleAuthController {
   @ApiOperation({
     summary: 'Démarrer la connexion avec Google',
     description:
-      'Redirige le navigateur vers Google (code d’autorisation + PKCE, state, nonce). Après la connexion, le navigateur revient sur `suite` (adresse du site uniquement), par défaut /compte.',
+      'Redirige le navigateur vers Google (code d’autorisation + PKCE, state, nonce). Après la connexion, le navigateur revient sur `suite` (adresse du site uniquement), par défaut /compte. Bêta fermée : `invitation` (ou `invitationPhone`, numéro invité par une agence) n’est utilisé que si la connexion crée un compte.',
   })
   @ApiFoundResponse({ description: 'Redirection vers Google' })
   @ApiErrorResponses(404)
   async start(
-    @Query({ schema: googleStartQuerySchema }) query: { suite?: string },
+    @Query({ schema: googleStartQuerySchema }) query: GoogleStartQuery,
     @Res() response: Response,
   ): Promise<void> {
-    const { url, state } = await this.google.start(query.suite);
+    const { url, state } = await this.google.start(query.suite, {
+      code: query.invitation,
+      phone: query.invitationPhone,
+    });
     response.cookie(
       OAUTH_STATE_COOKIE,
       state,
@@ -80,7 +84,7 @@ export class GoogleAuthController {
   @ApiOperation({
     summary: 'Retour de Google après authentification',
     description:
-      'Compte déjà lié, ou nouvelle adresse avec prénom et nom fournis par Google : session ouverte puis redirection vers la page demandée au départ, par défaut /compte (`?notification=connexion-google` ou `bienvenue-google`). Prénom ou nom manquant : redirection vers l’écran qui les demande. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte lié dont l’adresse (différente) n’est pas confirmée, compte suspendu ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `email-non-confirme`, `compte-suspendu` ou `google`.',
+      'Compte déjà lié, ou nouvelle adresse avec prénom et nom fournis par Google : session ouverte puis redirection vers la page demandée au départ, par défaut /compte (`?notification=connexion-google` ou `bienvenue-google`). Prénom ou nom manquant : redirection vers l’écran qui les demande. Adresse déjà utilisée par un compte Dohoun, adresse non vérifiée par Google, compte lié dont l’adresse (différente) n’est pas confirmée, compte suspendu, bêta fermée sans code valable ou autre erreur : redirection vers la page de connexion avec `erreur=email-existant`, `email-non-verifie`, `email-non-confirme`, `compte-suspendu`, `invitation-requise`, `invitation-invalide`, `trop-de-tentatives` ou `google`.',
   })
   @ApiFoundResponse({ description: 'Redirection vers l’application web' })
   async callback(@Req() request: AuthenticatedRequest, @Res() response: Response): Promise<void> {
@@ -136,10 +140,10 @@ export class GoogleAuthController {
   @ApiOperation({
     summary: 'Finaliser l’inscription avec Google',
     description:
-      'Quand Google n’a pas fourni le prénom ou le nom : crée le compte locataire sans mot de passe, avec l’adresse vérifiée par Google, et ouvre une session. 409 si l’adresse appartient déjà à un compte.',
+      'Quand Google n’a pas fourni le prénom ou le nom : crée le compte locataire sans mot de passe, avec l’adresse vérifiée par Google, et ouvre une session. 409 si l’adresse appartient déjà à un compte ; bêta fermée : 400 (`INVITATION_INVALID`) si le code donné au départ n’est plus valable.',
   })
   @ApiCreatedResponse({ description: 'Session ouverte', standardSchema: userProfileSchema })
-  @ApiErrorResponses(400, 409)
+  @ApiErrorResponses(400, 409, 429)
   async complete(
     @Body({ schema: googleCompleteSchema }) body: GoogleCompleteInput,
     @Req() request: AuthenticatedRequest,

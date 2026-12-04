@@ -70,6 +70,8 @@ model User {
   // Suppression du compte (CU-DON-01) : demandée, puis données personnelles effacées après le délai.
   deletionRequestedAt DateTime?  @map("deletion_requested_at") @db.Timestamptz(3)
   erasedAt            DateTime?  @map("erased_at") @db.Timestamptz(3)
+  // Bêta fermée (CU-BETA-01) : code d'invitation utilisé à l'inscription.
+  invitationCodeId    String?    @map("invitation_code_id") @db.Uuid
   createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -79,38 +81,41 @@ model User {
   agencies   AgencyMember[]
   files      StoredFile[]
 
-  verificationRequests  VerificationRequest[]   @relation("VerificationApplicant")
-  verificationsReviewed VerificationRequest[]   @relation("VerificationReviewer")
-  notifications         Notification[]
-  vehicles              Vehicle[]               @relation("VehicleOwner")
-  vehiclesCreated       Vehicle[]               @relation("VehicleCreator")
-  unavailabilitiesSet   VehicleUnavailability[]
-  bookingsAsRenter      Booking[]               @relation("BookingRenter")
-  bookingsAsOwner       Booking[]               @relation("BookingOwner")
-  bookingsAnswered      Booking[]               @relation("BookingResponder")
-  bookingsCancelled     Booking[]               @relation("BookingCanceller")
-  missions              Booking[]               @relation("BookingDriver")
-  bookingEvents         BookingEvent[]
-  payments              Payment[]
-  refunds               Transfer[]              @relation("TransferRenter")
-  payouts               Transfer[]              @relation("TransferOwner")
-  payoutAccounts        PayoutAccount[]         @relation("PayoutAccountOwner")
-  payoutAccountsSet     PayoutAccount[]         @relation("PayoutAccountCreator")
-  ledgerEntries         LedgerEntry[]
-  contractsAccepted     Contract[]              @relation("ContractOwnerAcceptor")
-  inspectionsSubmitted  Inspection[]            @relation("InspectionSubmitter")
-  inspectionFiles       InspectionFile[]
-  inspectionRemarks     InspectionRemark[]
-  reviewsWritten        Review[]                @relation("ReviewAuthor")
-  reviewReports         ReviewReport[]          @relation("ReviewReporter")
-  emailOptOuts          EmailOptOut[]
-  disputesOpened        Dispute[]               @relation("DisputeOpener")
-  disputesResolved      Dispute[]               @relation("DisputeResolver")
-  disputeMessages       DisputeMessage[]
-  dataExports           DataExport[]            @relation("DataExportUser")
-  dataExportsRequested  DataExport[]            @relation("DataExportRequester")
+  verificationRequests   VerificationRequest[]   @relation("VerificationApplicant")
+  verificationsReviewed  VerificationRequest[]   @relation("VerificationReviewer")
+  notifications          Notification[]
+  vehicles               Vehicle[]               @relation("VehicleOwner")
+  vehiclesCreated        Vehicle[]               @relation("VehicleCreator")
+  unavailabilitiesSet    VehicleUnavailability[]
+  bookingsAsRenter       Booking[]               @relation("BookingRenter")
+  bookingsAsOwner        Booking[]               @relation("BookingOwner")
+  bookingsAnswered       Booking[]               @relation("BookingResponder")
+  bookingsCancelled      Booking[]               @relation("BookingCanceller")
+  missions               Booking[]               @relation("BookingDriver")
+  bookingEvents          BookingEvent[]
+  payments               Payment[]
+  refunds                Transfer[]              @relation("TransferRenter")
+  payouts                Transfer[]              @relation("TransferOwner")
+  payoutAccounts         PayoutAccount[]         @relation("PayoutAccountOwner")
+  payoutAccountsSet      PayoutAccount[]         @relation("PayoutAccountCreator")
+  ledgerEntries          LedgerEntry[]
+  contractsAccepted      Contract[]              @relation("ContractOwnerAcceptor")
+  inspectionsSubmitted   Inspection[]            @relation("InspectionSubmitter")
+  inspectionFiles        InspectionFile[]
+  inspectionRemarks      InspectionRemark[]
+  reviewsWritten         Review[]                @relation("ReviewAuthor")
+  reviewReports          ReviewReport[]          @relation("ReviewReporter")
+  emailOptOuts           EmailOptOut[]
+  disputesOpened         Dispute[]               @relation("DisputeOpener")
+  disputesResolved       Dispute[]               @relation("DisputeResolver")
+  disputeMessages        DisputeMessage[]
+  dataExports            DataExport[]            @relation("DataExportUser")
+  dataExportsRequested   DataExport[]            @relation("DataExportRequester")
+  invitationCode         InvitationCode?         @relation("InvitationCodeUsers", fields: [invitationCodeId], references: [id], onDelete: SetNull)
+  invitationCodesCreated InvitationCode[]        @relation("InvitationCodeCreator")
 
   @@index([status, deletionRequestedAt])
+  @@index([invitationCodeId])
   @@map("users")
 }
 
@@ -1319,4 +1324,26 @@ model DataExport {
   @@index([userId, createdAt])
   @@index([status, expiresAt])
   @@map("data_exports")
+}
+
+// Code d'invitation de la bêta fermée (CU-BETA-01) : seule son empreinte (HMAC) est gardée ; il n'est
+// montré qu'une fois, à sa création. Chaque inscription compte une utilisation, sous la limite.
+model InvitationCode {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  label       String    @db.VarChar(80)
+  codeHash    String    @unique @map("code_hash") @db.Char(64)
+  // Quatre derniers caractères, pour reconnaître le code dans la liste.
+  hint        String    @db.Char(4)
+  maxUses     Int       @map("max_uses") @db.SmallInt
+  usedCount   Int       @default(0) @map("used_count") @db.SmallInt
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  disabledAt  DateTime? @map("disabled_at") @db.Timestamptz(3)
+  createdById String?   @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  createdBy User?  @relation("InvitationCodeCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  users     User[] @relation("InvitationCodeUsers")
+
+  @@index([createdAt])
+  @@map("invitation_codes")
 }

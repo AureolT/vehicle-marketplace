@@ -2,12 +2,22 @@ import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import { AuditService } from '../../audit/audit.service.js';
+import {
+  type Admission,
+  admissionMetadata,
+  BetaService,
+  type Invitation,
+  InvitationError,
+} from '../../beta/beta.service.js';
+import { INVITATION_REQUIRED } from '../../common/http/error-codes.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { REDIS } from '../../redis/redis.constants.js';
@@ -34,7 +44,13 @@ export interface GoogleCompleteInput {
 }
 
 export type GoogleFailureReason =
-  'compte-suspendu' | 'email-non-verifie' | 'email-existant' | 'email-non-confirme';
+  | 'compte-suspendu'
+  | 'email-non-verifie'
+  | 'email-existant'
+  | 'email-non-confirme'
+  | 'invitation-requise'
+  | 'invitation-invalide'
+  | 'trop-de-tentatives';
 
 export class GoogleCallbackError extends Error {
   constructor(readonly reason: GoogleFailureReason) {
@@ -42,11 +58,33 @@ export class GoogleCallbackError extends Error {
   }
 }
 
+// Refus de la bêta fermée pendant le retour de Google : raison lisible dans l'adresse de retour.
+function invitationFailure(error: unknown): unknown {
+  if (error instanceof InvitationError) {
+    return new GoogleCallbackError(
+      error.code === INVITATION_REQUIRED ? 'invitation-requise' : 'invitation-invalide',
+    );
+  }
+  if (error instanceof HttpException && error.getStatus() === HttpStatus.TOO_MANY_REQUESTS) {
+    return new GoogleCallbackError('trop-de-tentatives');
+  }
+  return error;
+}
+
 export interface PendingGoogleSignup {
   subject: string;
   email: string;
   firstName: string | null;
   lastName: string | null;
+  // Bêta fermée : code ou numéro invité, transmis au départ vers Google.
+  invitation?: Invitation;
+}
+
+interface GoogleState {
+  nonce: string;
+  codeVerifier: string;
+  returnPath?: string;
+  invitation?: Invitation;
 }
 
 type Session = { token: string; expiresAt: Date };
@@ -77,22 +115,28 @@ export class GoogleAuthService {
     private readonly prisma: PrismaService,
     private readonly sessions: SessionService,
     private readonly audit: AuditService,
+    private readonly beta: BetaService,
   ) {}
 
   isEnabled(): boolean {
     return this.provider.isEnabled();
   }
 
-  async start(returnPath?: string): Promise<{ url: string; state: string }> {
+  async start(
+    returnPath?: string,
+    invitation: Invitation = {},
+  ): Promise<{ url: string; state: string }> {
     if (!this.provider.isEnabled()) throw new NotFoundException('Connexion Google indisponible.');
     const { url, state, nonce, codeVerifier } = await this.provider.createAuthorization();
+    const stored: GoogleState = {
+      nonce,
+      codeVerifier,
+      returnPath: returnPath ? safeReturnPath(returnPath) : undefined,
+      invitation,
+    };
     await this.redis.set(
       `oauth:google:${state}`,
-      JSON.stringify({
-        nonce,
-        codeVerifier,
-        returnPath: returnPath ? safeReturnPath(returnPath) : undefined,
-      }),
+      JSON.stringify(stored),
       'EX',
       GOOGLE_FLOW.stateTtlSeconds,
     );
@@ -110,11 +154,7 @@ export class GoogleAuthService {
     }
     const stored = await this.redis.getdel(`oauth:google:${state}`);
     if (!stored) throw new BadRequestException('Réponse Google expirée.');
-    const { nonce, codeVerifier, returnPath } = JSON.parse(stored) as {
-      nonce: string;
-      codeVerifier: string;
-      returnPath?: string;
-    };
+    const { nonce, codeVerifier, returnPath, invitation } = JSON.parse(stored) as GoogleState;
 
     const profile = await this.provider.exchange(callbackUrl, { state, nonce, codeVerifier });
     const identity = await this.prisma.authIdentity.findUnique({
@@ -163,6 +203,7 @@ export class GoogleAuthService {
       email,
       firstName: profile.firstName,
       lastName: profile.lastName,
+      invitation,
     };
     if (pending.firstName && pending.lastName) {
       const { user, session } = await this.createUser(
@@ -170,7 +211,9 @@ export class GoogleAuthService {
         pending.firstName,
         pending.lastName,
         context,
-      );
+      ).catch((error: unknown) => {
+        throw invitationFailure(error);
+      });
       return {
         kind: 'session',
         user,
@@ -179,6 +222,13 @@ export class GoogleAuthService {
         returnPath: returnPath ? safeReturnPath(returnPath) : WELCOME_PATH,
         created: true,
       };
+    }
+
+    // Bêta fermée : prévenir avant de demander le prénom et le nom ; le code est consommé à la fin.
+    if (!(await this.unconfirmedAccount(email))?.invitationCodeId) {
+      await this.beta.check(invitation ?? {}, context).catch((error: unknown) => {
+        throw invitationFailure(error);
+      });
     }
 
     const pendingToken = randomBytes(32).toString('base64url');
@@ -226,27 +276,42 @@ export class GoogleAuthService {
     };
     // Une inscription par e-mail jamais confirmée avec la même adresse est reprise : Google prouve
     // la possession de l'adresse, et le mot de passe choisi par un inconnu est effacé.
-    const unconfirmed = await this.prisma.user.findUnique({
-      where: { email: pending.email },
-      select: { id: true },
-    });
+    const unconfirmed = await this.unconfirmedAccount(pending.email);
     let user;
+    let admission: Admission;
     try {
-      user = unconfirmed
-        ? await this.prisma.user.update({
-            where: { id: unconfirmed.id },
-            data: { ...profile, passwordHash: null, identities: { create: identity } },
-            select: userSelect,
-          })
-        : await this.prisma.user.create({
-            data: {
-              ...profile,
-              email: pending.email,
-              roles: { create: { role: 'RENTER' } },
-              identities: { create: identity },
-            },
-            select: userSelect,
-          });
+      // Bêta fermée : le code est consommé dans la même transaction que la création du compte.
+      ({ user, admission } = await this.prisma.$transaction(async (tx) => {
+        const admission = await this.beta.admit(
+          tx,
+          pending.invitation ?? {},
+          unconfirmed?.invitationCodeId ?? null,
+          context,
+        );
+        const invitationCodeId = admission.via === 'code' ? admission.invitationCodeId : undefined;
+        const user = unconfirmed
+          ? await tx.user.update({
+              where: { id: unconfirmed.id },
+              data: {
+                ...profile,
+                passwordHash: null,
+                invitationCodeId,
+                identities: { create: identity },
+              },
+              select: userSelect,
+            })
+          : await tx.user.create({
+              data: {
+                ...profile,
+                email: pending.email,
+                invitationCodeId,
+                roles: { create: { role: 'RENTER' } },
+                identities: { create: identity },
+              },
+              select: userSelect,
+            });
+        return { user, admission };
+      }));
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         throw new ConflictException('Un compte existe déjà avec ces informations.');
@@ -257,10 +322,22 @@ export class GoogleAuthService {
       action: unconfirmed ? 'auth.signup.restarted' : 'auth.signup',
       actorId: user.id,
       ...context,
-      metadata: { provider: 'google' },
+      metadata: {
+        provider: 'google',
+        ...(admission.via === 'open' ? {} : admissionMetadata(admission)),
+      },
     });
     const session = await this.sessions.create(user.id, context);
     return { user: toAuthenticatedUser(user), session };
+  }
+
+  // Inscription par e-mail jamais confirmée avec cette adresse (emailBelongsToActiveAccount a écarté
+  // les autres), que Google peut reprendre.
+  private unconfirmedAccount(email: string) {
+    return this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true, invitationCodeId: true },
+    });
   }
 
   // Pas de rattachement automatique à un compte confirmé ou déjà utilisé : son titulaire se

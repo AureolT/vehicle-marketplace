@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { BetaModule } from '../beta/beta.module.js';
 import { OtpModule } from '../otp/otp.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
@@ -12,7 +13,7 @@ import { SessionGuard } from './session.guard.js';
 import { SessionService } from './session.service.js';
 
 @Module({
-  imports: [OtpModule],
+  imports: [OtpModule, BetaModule],
   controllers: [AuthController, GoogleAuthController],
   providers: [
     AuthService,

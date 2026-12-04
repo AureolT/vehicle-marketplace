@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { invitationCodeInputSchema } from '../beta/beta.schemas.js';
 import {
   DIGITS_ONLY,
   hasOnlyPhoneDigits,
@@ -42,6 +43,12 @@ export const signupSchema = z
     lastName: nameSchema('Nom', 'Houngbo'),
     email: emailSchema,
     password: passwordSchema,
+    invitationCode: invitationCodeInputSchema.optional(),
+    invitationPhone: mobilePhoneSchema.optional().meta({
+      description:
+        'Bêta fermée, sans code : numéro invité par une agence (invitation en attente). Il reste à vérifier après l’inscription',
+      example: '+2290197000000',
+    }),
   })
   .meta({ id: 'SignupRequest' });
 
@@ -127,7 +134,15 @@ export const googleStartQuerySchema = z.object({
     description: 'Page du site où revenir après la connexion',
     example: '/compte/agences',
   }),
+  invitation: invitationCodeInputSchema.optional().meta({
+    description: 'Bêta fermée : code d’invitation, utilisé si la connexion crée un compte',
+  }),
+  invitationPhone: mobilePhoneSchema.optional().meta({
+    description: 'Bêta fermée, sans code : numéro invité par une agence',
+  }),
 });
+
+export type GoogleStartQuery = z.output<typeof googleStartQuerySchema>;
 
 export const googleCompleteSchema = z
   .object({

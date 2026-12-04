@@ -24,6 +24,7 @@ la mise en ligne. Les règles détaillées sont dans [`AUTHENTIFICATION.md`](AUT
 | Avis et notifications (phase 8) | ✅ | Commentaires et profils publics sans coordonnées |
 | Administration et litiges (phase 9) | ✅ | — |
 | Données personnelles (phase 10) | ✅ | Purge du journal d'audit : entrées sans cible comprises |
+| Bêta fermée (phase 10) | ✅ | Dispense par invitation d'agence : aussi secrète que le numéro invité (risque accepté) |
 | Dépendances | ✅ | `pnpm audit --prod` : aucune faille connue (revue du 3 décembre 2026) |
 | Avant la mise en ligne | 🔜 | Voir la dernière section |
 
@@ -301,6 +302,25 @@ Détail dans [`DONNEES_PERSONNELLES.md`](DONNEES_PERSONNELLES.md).
 - **Purges** : la purge du journal d'audit garde les entrées liées à de l'argent. Corrigé pendant la
   revue : un filtre `NOT IN` sur la cible écartait toutes les entrées sans cible (NULL en SQL), qui
   n'auraient jamais été purgées (testé).
+
+## Bêta fermée (phase 10)
+
+Détail dans [`BETA.md`](BETA.md).
+
+- **Codes** : 40 bits tirés au hasard ; seule une empreinte HMAC-SHA256 (clé `OTP_SECRET`) est gardée, et
+  le code n'est montré qu'une fois à l'opératrice. Une copie de la base ne permet pas de retrouver les codes.
+- **Message identique** pour un code inconnu, désactivé, expiré ou épuisé ; 10 codes refusés par heure et
+  par adresse IP, puis 429 (testé).
+- **Dernière utilisation** : consommée par une mise à jour conditionnelle dans la transaction qui crée le
+  compte ; deux inscriptions simultanées n'en prennent qu'une (testé).
+- **Google** : le code voyage dans l'état de la connexion gardé dans Redis, jamais dans un cookie lisible ;
+  il n'est utilisé que si la connexion crée un compte.
+- **Risque accepté** : une invitation d'agence en attente dispense de code la personne qui donne le
+  numéro invité. Quelqu'un qui connaît ce numéro peut donc créer un compte ordinaire ; il ne peut pas
+  accepter l'invitation sans vérifier le numéro par SMS.
+- **Moteurs de recherche** : `X-Robots-Tag: noindex, nofollow` sur chaque page et robots.txt fermé tant
+  que `ALLOW_INDEXING` ne vaut pas `true` (testé dans le navigateur). Ce n'est pas un contrôle d'accès :
+  les pages publiques restent visibles.
 
 ## Secrets et configuration
 

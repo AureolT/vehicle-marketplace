@@ -2,7 +2,7 @@
 
 Pendant la bêta fermée, seules les personnes invitées créent un compte. L'opératrice crée des codes
 d'invitation et les remet aux propriétaires, aux agences et aux locataires de la bêta. Les règles sont dans
-[`MISE_EN_PRODUCTION.md`](../MISE_EN_PRODUCTION.md).
+[`MISE_EN_PRODUCTION.md`](../MISE_EN_PRODUCTION.md), l'API et les réglages dans [`BETA.md`](../BETA.md).
 
 ## Fiche du cas
 
@@ -45,12 +45,15 @@ Exemple : l'opératrice invite les propriétaires rencontrés à Cotonou.
 
 ## Variantes
 
-**A. Avec Google** : le code est saisi avant de partir vers Google ; il voyage dans l'état signé de la
-connexion Google (comme la page demandée). À la création du compte au retour, le code est vérifié et
-compté. Un compte Google déjà lié, ou une adresse déjà connue, se connecte sans code.
+**A. Avec Google** : le code est saisi avant de partir vers Google ; il voyage dans l'état de la
+connexion Google gardé par le serveur (comme la page demandée). À la création du compte au retour, le code
+est vérifié et compté. S'il faut encore saisir le prénom et le nom, le code est vérifié dès le retour et
+compté à la fin. Un compte Google déjà lié se connecte sans code ; une inscription par e-mail non
+confirmée déjà admise est reprise sans code.
 
 **B. Invitation d'agence** : une personne invitée comme gérant ou chauffeur par une agence crée son compte
-depuis le lien de l'invitation, sans code d'invitation : l'invitation de l'agence en tient lieu.
+sans code d'invitation en donnant le numéro invité : une invitation d'agence en attente pour ce numéro en
+tient lieu. Le numéro reste à vérifier par SMS après l'inscription, pour accepter l'invitation.
 
 **C. Réservation depuis une fiche** : un visiteur qui veut réserver est envoyé vers l'inscription ; il lui
 faut aussi un code.
@@ -65,9 +68,11 @@ de code. Les codes restent consultables.
 
 | Étape | Situation | Réponse du système |
 | --- | --- | --- |
-| 4 | Code absent pendant la bêta | API 400, « Un code d'invitation est nécessaire pendant la bêta. » |
+| 4 | Code absent pendant la bêta | API 400 `INVITATION_REQUIRED`, « Un code d'invitation est nécessaire pendant la bêta. » |
+| 4 | Numéro sans invitation d'agence en attente | API 400 `INVITATION_INVALID` |
+| A | Code absent ou refusé au retour de Google | Retour à la connexion avec `erreur=invitation-requise` ou `invitation-invalide` |
 | 4 | Code inconnu, désactivé, expiré ou épuisé | API 400 `INVITATION_INVALID`, même message dans tous les cas (« Code d'invitation invalide ou expiré. ») |
-| 4 | Plus de 10 essais de code par heure depuis une adresse | API 429 |
+| 4 | Plus de 10 codes refusés par heure depuis une adresse IP | API 429 (`erreur=trop-de-tentatives` par Google) |
 | 4 | Deux inscriptions prennent la dernière utilisation en même temps | Une seule passe ; l'autre reçoit `INVITATION_INVALID` |
 | 1 | Libellé absent, utilisations hors de 1 à 1 000, expiration passée | API 400 |
 | 1 | Compte sans rôle `ADMIN` | API 403 |
@@ -86,9 +91,9 @@ avec un code (libellé du code, jamais le code).
 
 ## Critères d'acceptation
 
-- [ ] Avec `BETA_INVITE_ONLY=true`, une inscription par e-mail ou par Google sans code valide est refusée, sans révéler si le code existe ; avec `false`, aucun code n'est demandé.
-- [ ] Un code valide crée le compte et compte une utilisation ; la dernière utilisation ne sert qu'une fois, même pour deux inscriptions simultanées.
-- [ ] Une invitation d'agence (gérant, chauffeur) crée le compte sans code ; un compte Google déjà lié se connecte sans code.
-- [ ] Seul un compte `ADMIN` crée, liste et désactive les codes ; le code n'est montré qu'à la création, et seule son empreinte est stockée.
-- [ ] Plus de 10 essais de code par heure depuis une adresse sont refusés (429).
-- [ ] Pendant la bêta, les pages publiques portent `noindex` et un bandeau « Bêta » avec l'adresse de contact.
+- [x] Avec `BETA_INVITE_ONLY=true`, une inscription par e-mail ou par Google sans code valide est refusée, sans révéler si le code existe ; avec `false`, aucun code n'est demandé.
+- [x] Un code valide crée le compte et compte une utilisation ; la dernière utilisation ne sert qu'une fois, même pour deux inscriptions simultanées.
+- [x] Une invitation d'agence (gérant, chauffeur) crée le compte sans code ; un compte Google déjà lié se connecte sans code.
+- [x] Seul un compte `ADMIN` crée, liste et désactive les codes ; le code n'est montré qu'à la création, et seule son empreinte est stockée.
+- [x] Plus de 10 codes refusés par heure depuis une adresse sont refusés (429).
+- [ ] Pendant la bêta, les pages publiques portent `noindex` et un bandeau « Bêta » avec l'adresse de contact. *(`noindex` et robots.txt faits en 10.5 ; bandeau en 10.6.)*

@@ -121,7 +121,9 @@ object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
 ## Limites de débit au serveur frontal
 
-Caddy (module `caddy-ratelimit`, image `devops/deployment/caddy`) limite **par adresse du visiteur**, sur une
+Caddy, le serveur frontal commun à la production et à la recette (module `caddy-ratelimit`, image
+`devops/deployment/caddy`, réglages `devops/deployment/edge/Caddyfile`, zones distinctes pour chaque site),
+limite **par adresse du visiteur**, sur une
 fenêtre glissante d'une minute, en plus des limites de l'API par compte et par adresse :
 
 | Zone | Chemins | Requêtes par minute |

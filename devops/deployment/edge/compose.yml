@@ -1,0 +1,45 @@
+# Serveur frontal du serveur (documentation/EXPLOITATION.md) : un seul Caddy pour la production et la
+# recette, seul à écouter sur Internet. Il joint chaque site par le réseau « dohoun-edge », créé une fois :
+#   docker network create dohoun-edge
+# Sur le serveur, depuis /srv/dohoun/edge, avec .env rempli :
+#   docker compose up -d --wait
+
+name: ${COMPOSE_PROJECT_NAME:-dohoun-edge}
+
+services:
+  caddy:
+    # Caddy avec le module de limite de débit (../caddy/Dockerfile).
+    image: ${IMAGE_REGISTRY:-ghcr.io/aureolt/vehicle-marketplace}/caddy:${VERSION:?VERSION est obligatoire}
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN est obligatoire}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL est obligatoire}
+      PRODUCTION_SITE: ${PRODUCTION_SITE:-dohoun-site:3000}
+      RECETTE_DOMAIN: ${RECETTE_DOMAIN:?RECETTE_DOMAIN est obligatoire}
+      RECETTE_SITE: ${RECETTE_SITE:-dohoun-recette-site:3000}
+      RECETTE_USER: ${RECETTE_USER:?RECETTE_USER est obligatoire}
+      RECETTE_PASSWORD_HASH: ${RECETTE_PASSWORD_HASH:?RECETTE_PASSWORD_HASH est obligatoire}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    healthcheck:
+      # Point d'administration local de Caddy : configuration chargée.
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [edge]
+
+networks:
+  edge:
+    name: dohoun-edge
+    external: true
+
+volumes:
+  caddy-data: {}
+  caddy-config: {}

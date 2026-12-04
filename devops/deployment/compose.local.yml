@@ -1,15 +1,12 @@
 # Pile de production lancée sur un poste de développement, pour l'essayer avant le serveur :
 # images construites depuis le dépôt, RustFS à la place du stockage de l'hébergeur, fournisseurs de
 # développement (e-mails et SMS dans les journaux, paiements simulés).
+# Avec le serveur frontal (edge/compose.yml, edge/local.env.example), voir README.md :
 #   docker compose -f compose.yml -f compose.local.yml --env-file local.env.example up -d --build
 # Site : https://localhost:8443 (certificat local de Caddy). Les photos ne s'affichent pas : les liens
 # signés visent rustfs:9000, joignable par l'API seulement.
 
 services:
-  caddy:
-    build:
-      context: caddy
-
   site:
     build:
       context: ../..

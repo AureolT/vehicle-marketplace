@@ -1,16 +1,18 @@
 # Déploiement (production et recette)
 
 Pile Docker Compose décrite dans [`documentation/MISE_EN_PRODUCTION.md`](../../documentation/MISE_EN_PRODUCTION.md) :
-un serveur, Caddy devant le site, l'API et ses tâches planifiées, PostgreSQL, Redis et les sauvegardes. Les
-fichiers sont dans le stockage objet S3 de l'hébergeur. Surveillance :
+un serveur, le site, l'API et ses tâches planifiées, PostgreSQL, Redis et les sauvegardes, une copie de la
+pile par environnement (production, recette), et devant elles un serveur frontal Caddy commun (`edge/`). Les
+fichiers sont dans le stockage objet S3 de l'hébergeur. Préparation du serveur, livraison, retour arrière,
+secrets et incidents : [`EXPLOITATION.md`](../../documentation/EXPLOITATION.md). Surveillance :
 [`SURVEILLANCE.md`](../../documentation/SURVEILLANCE.md) ; sauvegardes :
 [`SAUVEGARDES.md`](../../documentation/SAUVEGARDES.md) ; tests de charge sur la recette :
 [`devops/load-tests`](../load-tests/README.md).
 
 ```mermaid
 flowchart LR
-    I((Internet)) -- "80, 443" --> C[caddy]
-    subgraph web
+    I((Internet)) -- "80, 443" --> C[edge : caddy]
+    subgraph edge [dohoun-edge, commun aux piles]
         C --> S[site :3000]
     end
     subgraph app
@@ -30,14 +32,15 @@ flowchart LR
 
 | Fichier | Rôle |
 | --- | --- |
-| `compose.yml` | Pile de production : `caddy`, `site`, `api`, `migrate`, `postgres`, `redis`, `backup` |
-| `Caddyfile` | HTTPS automatique (Let's Encrypt), `www` redirigé vers le domaine, limites de débit par visiteur, compression, journaux JSON |
+| `compose.yml` | Pile d'un environnement : `site`, `api`, `migrate`, `postgres`, `redis`, `backup` ; le site rejoint le réseau `dohoun-edge` sous le nom `<projet>-site` |
+| `edge/compose.yml`, `edge/Caddyfile`, `edge/.env.example` | Serveur frontal : seul à publier 80 et 443 ; HTTPS automatique (Let's Encrypt), `www` redirigé, recette protégée par mot de passe, limites de débit par visiteur et par site, compression, journaux JSON |
 | `caddy/Dockerfile` | Caddy avec le module `caddy-ratelimit` (absent de l'image officielle) |
-| `.env.example` | Variables de la pile : domaine, version déployée, origine du stockage (`FILES_ORIGIN`), indexation par les moteurs de recherche (`ALLOW_INDEXING`), suivi des erreurs du site (`SITE_SENTRY_DSN`, `SENTRY_ENVIRONMENT`), mots de passe de PostgreSQL et Redis |
+| `server/dohoun-deploy` | Script de déploiement du serveur, appelé par la CI en SSH : version, sauvegarde avant la production, démarrage vérifié, retour arrière |
+| `.env.example` | Variables de la pile : nom de la pile, domaine, version déployée, origine du stockage (`FILES_ORIGIN`), indexation par les moteurs de recherche (`ALLOW_INDEXING`), suivi des erreurs du site (`SITE_SENTRY_DSN`, `SENTRY_ENVIRONMENT`), mots de passe de PostgreSQL et Redis |
 | `api.env.example` | Configuration de l'API en production : secrets, fournisseurs, stockage, FeexPay, Sentry |
 | `backup.env.example` | Sauvegardes : second stockage, mots de passe de chiffrement, bucket des fichiers, signaux de surveillance |
 | `backup/` | Image des sauvegardes : restic, rclone, client PostgreSQL, calendrier et scripts |
-| `compose.local.yml`, `local.env.example`, `api.local.env.example`, `backup.local.env.example` | La même pile lancée sur un poste, pour l'essayer |
+| `compose.local.yml`, `local.env.example`, `api.local.env.example`, `backup.local.env.example`, `edge/compose.local.yml`, `edge/local.env.example` | La même pile et le serveur frontal lancés sur un poste, pour les essayer |
 
 Les images sont construites depuis la racine du dépôt :
 
@@ -55,13 +58,18 @@ Docker : `docker save` de l'image puis `trivy image --input` (vulnérabilités h
 
 ## Essayer la pile sur un poste
 
-Docker démarré, ports 8080 et 8443 libres. Depuis `devops/deployment` :
+Docker démarré, ports 8080 et 8443 libres. Depuis `devops/deployment`, le réseau partagé, la pile, puis
+le serveur frontal :
 
 ```bash
+docker network create dohoun-edge
 docker compose -f compose.yml -f compose.local.yml --env-file local.env.example up -d --build --wait
+docker compose -f edge/compose.yml -f edge/compose.local.yml --env-file edge/local.env.example up -d --build --wait
 ```
 
-Le site répond sur https://localhost:8443 (certificat local de Caddy, à accepter dans le navigateur). L'API
+Le site répond sur https://localhost:8443 (certificat local de Caddy, à accepter dans le navigateur) ;
+https://recette.localhost:8443 demande le mot de passe de la recette (`equipe`, `recette-locale`), puis
+répond 502 : aucune recette n'est lancée sur le poste. L'API
 tourne en `NODE_ENV=development` avec les fournisseurs de développement : les codes envoyés par e-mail ou
 SMS s'affichent dans ses journaux, les paiements sont simulés. Les photos ne s'affichent pas : les liens
 signés visent `rustfs:9000`, que seule l'API joint.
@@ -69,9 +77,11 @@ signés visent `rustfs:9000`, que seule l'API joint.
 ```bash
 docker compose -f compose.yml -f compose.local.yml --env-file local.env.example logs -f api
 docker compose -f compose.yml -f compose.local.yml --env-file local.env.example down -v   # tout effacer
+docker compose -f edge/compose.yml -f edge/compose.local.yml --env-file edge/local.env.example down -v
+docker network rm dohoun-edge
 ```
 
-La CI construit les cinq images, lance cette pile, puis sauvegarde la base et les fichiers et vérifie la
+La CI construit les cinq images, lance cette pile et le serveur frontal, puis sauvegarde la base et les fichiers et vérifie la
 restauration, à chaque Pull Request (job « Images Docker et pile de production »).
 
 ```bash
@@ -81,23 +91,21 @@ docker compose -f compose.yml -f compose.local.yml --env-file local.env.example 
 
 ## Sur le serveur
 
-La préparation du serveur, la publication des images par la CI et le déploiement continu sont décrits à la
-tâche 10.9. En attendant, la pile se lance ainsi, depuis une copie de ce dossier :
+Préparation, dossiers (`/srv/dohoun/edge`, `/srv/dohoun/production`, `/srv/dohoun/recette`), réglages
+GitHub et livraison : [`EXPLOITATION.md`](../../documentation/EXPLOITATION.md). La CI publie les images dans
+`ghcr.io` et appelle `dohoun-deploy` en SSH (workflow « Livraison », `.github/workflows/deploy.yml`) : la
+recette à chaque fusion sur `develop`, la production et le serveur frontal à chaque tag `vX.Y.Z` sur `main`.
 
-```bash
-cp .env.example .env && chmod 600 .env           # domaine, version, mots de passe
-cp api.env.example api.env && chmod 600 api.env  # secrets de l'API
-cp backup.env.example backup.env && chmod 600 backup.env  # sauvegardes (documentation/SAUVEGARDES.md)
-docker compose up -d --wait
-```
-
-L'ordre de démarrage est garanti : PostgreSQL et Redis sains → migrations réussies → API saine → site sain
-→ Caddy. Une migration en échec arrête le déploiement avant l'API ; l'ancienne version reste en place
-seulement si ses conteneurs n'ont pas été remplacés (voir le retour arrière en 10.9).
+L'ordre de démarrage est garanti : PostgreSQL et Redis sains → migrations réussies → API saine → site sain.
+Une version qui ne démarre pas (migration en échec, contrôle de santé rouge) est remplacée par la précédente
+par `dohoun-deploy` ; les migrations déjà appliquées restent.
 
 ### Commandes utiles
 
+Dans le dossier de la pile, en `deploy` :
+
 ```bash
+dohoun-deploy status                                   # versions en place
 docker compose ps -a                                   # état des services
 docker compose logs -f api                             # journaux de l'API
 docker compose exec api node dist/cli/create-admin.js \
@@ -107,11 +115,11 @@ docker compose exec postgres psql -U dohoun -d dohoun  # console SQL
 
 ## Points d'attention
 
-- **Ports** : seuls 80 et 443 (TCP et UDP pour HTTP/3) sont publiés. PostgreSQL et Redis sont sur le réseau
+- **Ports** : seuls 80 et 443 (TCP et UDP pour HTTP/3) sont publiés, par le serveur frontal. PostgreSQL et Redis sont sur le réseau
   `data`, interne : ils ne joignent pas Internet et ne sont pas joignables depuis l'extérieur.
 - **Adresse du visiteur** : Caddy remplace l'en-tête `X-Forwarded-For` reçu ; le site le transmet à l'API,
   réglée avec `TRUST_PROXY=1`. L'API journalise donc l'adresse vue par Caddy (vérifié sur la pile locale).
-- **Secrets** : `.env`, `api.env` et `backup.env` restent sur le serveur (ignorés par Git, `chmod 600`),
+- **Secrets** : `.env`, `api.env` et `backup.env` restent sur le serveur (ignorés par Git, `chmod 600`, compte `deploy`),
   jamais dans les images. Les mots de passe de chiffrement des sauvegardes sont aussi gardés hors du
   serveur.
 - **Réseau `egress`** : seul le service `backup` y est, à côté de `data`, pour joindre le second stockage.
@@ -121,7 +129,7 @@ docker compose exec postgres psql -U dohoun -d dohoun  # console SQL
 - **Limites de débit** : par adresse vue par Caddy (`{remote_host}`), décrites dans
   [`SECURITE.md`](../../documentation/SECURITE.md#limites-de-débit-au-serveur-frontal). Sur le serveur, vérifier
   que Docker transmet la vraie adresse des visiteurs (en IPv6, le relais de ports de Docker peut la remplacer
-  par celle de la passerelle : activer IPv6 sur le réseau `web` ou désactiver `userland-proxy`). Sinon tous
+  par celle de la passerelle : activer IPv6 sur le réseau `dohoun-edge` ou désactiver `userland-proxy`). Sinon tous
   les visiteurs partagent une seule limite.
 - **Politique de contenu** : `FILES_ORIGIN` (dans `.env`) doit être l'origine des liens signés du stockage,
   sinon les photos ne s'affichent pas. Elle est lue au démarrage du site : redémarrer `site` après un

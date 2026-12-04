@@ -1,0 +1,7 @@
+# Serveur frontal lancé sur un poste, image construite depuis le dépôt (README.md) :
+#   docker compose -f compose.yml -f compose.local.yml --env-file local.env.example up -d --build --wait
+
+services:
+  caddy:
+    build:
+      context: ../caddy

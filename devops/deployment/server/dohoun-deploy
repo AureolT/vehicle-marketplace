@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+# Déploiement d'une version sur le serveur (documentation/EXPLOITATION.md).
+#
+#   dohoun-deploy recette develop-1a2b3c4     déploie une version de develop sur la recette
+#   dohoun-deploy production 0.10.0           déploie une version publiée (tag v0.10.0)
+#   dohoun-deploy edge 0.10.0                 met à jour le serveur frontal (Caddy)
+#   dohoun-deploy rollback production         revient à la version précédente
+#   dohoun-deploy status                      versions en place
+#
+# Appelé par la CI en SSH comme commande imposée de sa clé (authorized_keys : command="…",restrict) ; les
+# arguments arrivent alors dans SSH_ORIGINAL_COMMAND. Les fichiers de la pile (compose.yml, Caddyfile pour
+# edge) peuvent être envoyés sur l'entrée standard dans une archive tar.gz : ils remplacent ceux en place.
+# Les fichiers d'environnement (.env, api.env, backup.env) restent ceux du serveur.
+#
+# Une version qui ne démarre pas (migration en échec, service en mauvaise santé) est remplacée par la
+# précédente. Les migrations déjà appliquées ne sont pas annulées : elles doivent rester compatibles avec la
+# version précédente (ajouter avant de retirer).
+set -Eeuo pipefail
+
+ROOT=${DOHOUN_ROOT:-/srv/dohoun}
+WAIT_TIMEOUT=${DOHOUN_WAIT_TIMEOUT:-600}
+NETWORK=dohoun-edge
+STAGING=$(mktemp -d)
+trap 'rm -rf "$STAGING"' EXIT
+
+log() { printf '%s dohoun-deploy %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
+fail() {
+  log "échec : $*"
+  exit 1
+}
+
+if [[ -n ${SSH_ORIGINAL_COMMAND:-} ]]; then
+  # Commande imposée : seuls des mots simples sont acceptés, sans interprétation par un shell.
+  [[ $SSH_ORIGINAL_COMMAND =~ ^[a-z0-9.\ -]+$ ]] || fail "commande refusée"
+  read -r -a args <<<"$SSH_ORIGINAL_COMMAND"
+  set -- "${args[@]}"
+fi
+
+target=${1:-}
+version=${2:-}
+
+files_for() {
+  case $1 in
+  edge) echo "compose.yml Caddyfile" ;;
+  *) echo "compose.yml" ;;
+  esac
+}
+
+check_version() {
+  local target=$1 version=$2
+  case $target in
+  production) [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "version publiée attendue (X.Y.Z) : $version" ;;
+  # Le serveur frontal suit la production, ou la recette tant qu'aucune version n'est publiée.
+  edge | recette) [[ $version =~ ^([0-9]+\.[0-9]+\.[0-9]+|develop-[0-9a-f]{7,40})$ ]] || fail "version attendue : X.Y.Z ou develop-<commit> : $version" ;;
+  esac
+}
+
+current_version() { sed -n 's/^VERSION=//p' "$1/.env" | tail -n 1; }
+
+set_version() {
+  local dir=$1 version=$2
+  if grep -q '^VERSION=' "$dir/.env"; then
+    sed -i "s/^VERSION=.*/VERSION=$version/" "$dir/.env"
+  else
+    echo "VERSION=$version" >>"$dir/.env"
+  fi
+}
+
+# Fichiers reçus sur l'entrée standard : archive extraite à part, seuls les fichiers attendus sont repris.
+receive_files() {
+  local dir=$1 target=$2 file
+  [[ -t 0 ]] && return 0
+  if ! tar -xzf - -C "$STAGING" --no-same-owner --no-same-permissions 2>/dev/null; then
+    log "aucune archive reçue : fichiers en place conservés"
+    return 0
+  fi
+  for file in $(files_for "$target"); do
+    [[ -f $STAGING/$file && ! -L $STAGING/$file ]] || fail "fichier manquant dans l'archive : $file"
+  done
+  for file in $(files_for "$target"); do
+    if [[ -f $dir/$file ]]; then cp -p "$dir/$file" "$dir/$file.previous"; fi
+    install -m 0644 "$STAGING/$file" "$dir/$file"
+  done
+  log "fichiers mis à jour : $(files_for "$target")"
+}
+
+restore_files() {
+  local dir=$1 target=$2 file
+  for file in $(files_for "$target"); do
+    if [[ -f $dir/$file.previous ]]; then cp -p "$dir/$file.previous" "$dir/$file"; fi
+  done
+}
+
+compose() { docker compose --project-directory "$dir" "$@"; }
+
+start() {
+  compose pull --quiet &&
+    compose up -d --wait --wait-timeout "$WAIT_TIMEOUT" --remove-orphans
+}
+
+deploy() {
+  local target=$1 version=$2
+  dir=$ROOT/$target
+  [[ -f $dir/.env ]] || fail "$dir/.env absent : préparer le serveur d'abord"
+  check_version "$target" "$version"
+  cd "$dir"
+
+  exec 9>"$dir/.deploy.lock"
+  flock -n 9 || fail "un déploiement de $target est déjà en cours"
+
+  docker network inspect "$NETWORK" >/dev/null 2>&1 || docker network create "$NETWORK" >/dev/null
+
+  local previous
+  previous=$(current_version "$dir")
+  receive_files "$dir" "$target"
+  log "$target : $previous → $version"
+
+  # Production : sauvegarde de la base avant de changer de version (migrations).
+  if [[ $target == production && -n $previous ]] && compose ps --status running --services | grep -qx postgres; then
+    log "sauvegarde de la base avant déploiement"
+    compose run --rm backup backup-database || fail "sauvegarde impossible : déploiement annulé"
+  fi
+
+  set_version "$dir" "$version"
+  if start; then
+    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $previous $version" >>"$dir/deployments.log"
+    if [[ -n $previous && $previous != "$version" ]]; then echo "$previous" >"$dir/.previous-version"; fi
+    # Images construites il y a plus de 30 jours et arrêtées ; un retour arrière plus ancien les
+    # retélécharge depuis le registre.
+    docker image prune --all --force --filter "until=720h" >/dev/null || true
+    log "$target : version $version en place"
+    return 0
+  fi
+
+  log "$target : la version $version ne démarre pas"
+  compose ps --all >&2 || true
+  compose logs --no-color --tail 50 >&2 || true
+  if [[ -z $previous ]]; then
+    fail "aucune version précédente à remettre en place"
+  fi
+  restore_files "$dir" "$target"
+  set_version "$dir" "$previous"
+  if start; then
+    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $version $previous retour-arrière" >>"$dir/deployments.log"
+    fail "$target : version $previous remise en place"
+  fi
+  fail "$target : la version précédente $previous ne démarre pas non plus, intervention nécessaire"
+}
+
+rollback() {
+  local target=$1 dir=$ROOT/$1 previous
+  [[ -f $dir/.previous-version ]] || fail "aucune version précédente connue pour $target"
+  previous=$(<"$dir/.previous-version")
+  restore_files "$dir" "$target"
+  deploy "$target" "$previous" </dev/null
+}
+
+status() {
+  local target
+  for target in edge production recette; do
+    if [[ -f $ROOT/$target/.env ]]; then printf '%-10s %s\n' "$target" "$(current_version "$ROOT/$target")"; fi
+  done
+}
+
+case $target in
+edge | production | recette)
+  [[ -n $version ]] || fail "version manquante"
+  deploy "$target" "$version"
+  ;;
+rollback)
+  case $version in
+  edge | production | recette) rollback "$version" ;;
+  *) fail "rollback edge|production|recette" ;;
+  esac
+  ;;
+status) status ;;
+*)
+  sed -n '2,8p' "$0" >&2
+  exit 2
+  ;;
+esac

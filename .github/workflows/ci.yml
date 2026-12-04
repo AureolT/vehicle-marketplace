@@ -164,13 +164,18 @@ jobs:
         run: docker build -t dohoun-local/caddy:local devops/deployment/caddy
       - name: Construire l'image des sauvegardes
         run: docker build -t dohoun-local/backup:local devops/deployment/backup
-      - name: Lancer la pile et vérifier le site et l'API à travers Caddy
+      - name: Lancer la pile et le serveur frontal, vérifier le site et l'API à travers Caddy
         working-directory: devops/deployment
         run: |
+          docker network create dohoun-edge
           docker compose -f compose.yml -f compose.local.yml --env-file local.env.example up -d --no-build --wait
+          docker compose -f edge/compose.yml -f edge/compose.local.yml --env-file edge/local.env.example up -d --no-build --wait
           curl -fsSk -o /dev/null https://localhost:8443/
           curl -fsSkI https://localhost:8443/ | grep -i "^content-security-policy: default-src 'self'"
           curl -fsSk https://localhost:8443/api/v1/health
+          # Recette : mot de passe exigé, sauf pour le contrôle de santé (aucune recette lancée ici : 502).
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://recette.localhost:8443/)" = 401
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://recette.localhost:8443/api/v1/health)" = 502
       - name: Sauvegarder la base et les fichiers, puis vérifier la restauration
         working-directory: devops/deployment
         run: |
@@ -181,4 +186,6 @@ jobs:
       - name: Journaux de la pile
         if: failure()
         working-directory: devops/deployment
-        run: docker compose -f compose.yml -f compose.local.yml --env-file local.env.example logs --no-color
+        run: |
+          docker compose -f compose.yml -f compose.local.yml --env-file local.env.example logs --no-color
+          docker compose -f edge/compose.yml -f edge/compose.local.yml --env-file edge/local.env.example logs --no-color

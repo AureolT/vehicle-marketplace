@@ -1,0 +1,74 @@
+# Serveur frontal commun à la production et à la recette, qui partagent le serveur et ses ports 80 et 443
+# (documentation/EXPLOITATION.md). Certificats HTTPS automatiques (Let's Encrypt), limites de débit par
+# visiteur, compression, journaux. Chaque site reçoit tout ; il transmet /api à son API sur son réseau
+# interne.
+{
+	email {$ACME_EMAIL}
+	order rate_limit before reverse_proxy
+}
+
+# Limites par adresse du visiteur ({remote_host}, vue par Caddy), en plus de celles de l'API. Larges : les
+# opérateurs mobiles partagent une adresse entre de nombreux abonnés (NAT). Au-delà : 429 avec Retry-After.
+# Voir documentation/SECURITE.md, « Limites de débit ». Argument : préfixe des zones, propre à chaque site.
+(limites) {
+	rate_limit {
+		# Connexion, inscription, codes : 60 requêtes par minute.
+		zone {args[0]}-auth {
+			match {
+				path /api/v1/auth/*
+			}
+			key {remote_host}
+			events 60
+			window 1m
+		}
+		# Toute l'API : 600 requêtes par minute.
+		zone {args[0]}-api {
+			match {
+				path /api/*
+			}
+			key {remote_host}
+			events 600
+			window 1m
+		}
+		# Pages et leurs préchargements (recherche, fiches, profils) : 600 par minute.
+		zone {args[0]}-pages {
+			match {
+				not path /api/* /_next/static/* /_next/image* /icon.svg
+			}
+			key {remote_host}
+			events 600
+			window 1m
+		}
+	}
+}
+
+# Argument : adresse du site sur le réseau « edge » (alias <projet>-site posé par compose.yml).
+(site) {
+	encode zstd gzip
+	reverse_proxy {args[0]}
+	log {
+		output stdout
+		format json
+	}
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+{$DOMAIN} {
+	import limites production
+	import site {$PRODUCTION_SITE}
+}
+
+# Recette : réservée à l'équipe par un mot de passe, sauf le contrôle de santé (surveillance externe) et
+# les notifications de paiement de FeexPay, qui ne s'authentifient pas auprès de Caddy.
+{$RECETTE_DOMAIN} {
+	import limites recette
+	@equipe not path /api/v1/health /api/v1/payments/webhooks/*
+	basic_auth @equipe {
+		{$RECETTE_USER} {$RECETTE_PASSWORD_HASH}
+	}
+	header X-Robots-Tag "noindex, nofollow"
+	import site {$RECETTE_SITE}
+}

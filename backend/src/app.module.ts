@@ -18,6 +18,7 @@ import { ContractsModule } from './contracts/contracts.module.js';
 import { DisputesModule } from './disputes/disputes.module.js';
 import { InspectionsModule } from './inspections/inspections.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
+import { PersonalDataModule } from './personal-data/personal-data.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { ProfilesModule } from './profiles/profiles.module.js';
@@ -47,6 +48,7 @@ import { UsersModule } from './users/users.module.js';
     VehiclesModule,
     BookingsModule,
     PaymentsModule,
+    PersonalDataModule,
     ContractsModule,
     InspectionsModule,
     DisputesModule,

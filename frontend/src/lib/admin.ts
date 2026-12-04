@@ -96,6 +96,7 @@ export const auditPath = (filters: Record<string, string>) =>
 export const accountStatusLabels: Record<AdminUser['status'], string> = {
   ACTIVE: 'Actif',
   SUSPENDED: 'Suspendu',
+  DELETED: 'Supprimé',
 };
 
 export const reviewStatusLabels: Record<'PENDING' | 'APPROVED' | 'REJECTED', string> = {

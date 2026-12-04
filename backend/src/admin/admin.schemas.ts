@@ -14,9 +14,15 @@ export const userIdParamSchema = z.uuid('identifiant invalide');
 
 export const adminUserSchema = userProfileSchema
   .extend({
-    status: z.enum(['ACTIVE', 'SUSPENDED']),
+    status: z.enum(['ACTIVE', 'SUSPENDED', 'DELETED']).meta({
+      description: 'DELETED : suppression demandée, données effacées après 30 jours',
+    }),
     suspendedAt: z.iso.datetime().nullable(),
     suspensionReason: z.string().nullable().meta({ description: 'Motif communiqué au compte' }),
+    deletionRequestedAt: z.iso.datetime().nullable(),
+    erasedAt: z.iso.datetime().nullable().meta({
+      description: 'Données personnelles effacées : la suppression ne peut plus être annulée',
+    }),
   })
   .meta({ id: 'AdminUser', description: "Compte vu par l'administration" });
 

@@ -23,6 +23,7 @@ la mise en ligne. Les règles détaillées sont dans [`AUTHENTIFICATION.md`](AUT
 | Contrats et états des lieux (phase 7) | ✅ | — |
 | Avis et notifications (phase 8) | ✅ | Commentaires et profils publics sans coordonnées |
 | Administration et litiges (phase 9) | ✅ | — |
+| Données personnelles (phase 10) | ✅ | Purge du journal d'audit : entrées sans cible comprises |
 | Dépendances | ✅ | `pnpm audit --prod` : aucune faille connue (revue du 3 décembre 2026) |
 | Avant la mise en ligne | 🔜 | Voir la dernière section |
 
@@ -285,6 +286,22 @@ fenêtre glissante d'une minute, en plus des limites de l'API par compte et par 
 - **Réglages et journal** : les réglages sont affichés en lecture seule, sans aucun secret (clés, mots de
   passe, jetons) ; le journal d'audit se lit et se filtre, sans route pour le modifier ni le supprimer.
 
+## Données personnelles (phase 10)
+
+Détail dans [`DONNEES_PERSONNELLES.md`](DONNEES_PERSONNELLES.md).
+
+- **Copie des données** : seulement celles du compte (l'autre partie en prénom et initiale) ; archive en
+  stockage privé, lien signé de 10 minutes, demandé par le compte lui-même (404 pour un autre compte),
+  effacée après 7 jours ; une demande par 24 heures (testé).
+- **Suppression** : confirmée par le mot de passe (5 erreurs en 15 minutes) ou par un code e-mail ;
+  refusée tant qu'une location, un litige ou de l'argent est en cours ; sessions fermées et connexion
+  refusée aussitôt (testé). L'opératrice ne supprime pas son propre compte par l'administration.
+- **Effacement** : identité, fichiers personnels, sessions et moyens de contact effacés 30 jours après ;
+  numéros masqués dans les pièces comptables ; adresse IP et navigateur retirés du journal (testé).
+- **Purges** : la purge du journal d'audit garde les entrées liées à de l'argent. Corrigé pendant la
+  revue : un filtre `NOT IN` sur la cible écartait toutes les entrées sans cible (NULL en SQL), qui
+  n'auraient jamais été purgées (testé).
+
 ## Secrets et configuration
 
 - Configuration validée au démarrage (Zod) ; `.env` jamais versionné, seuls les `.env.example` le sont.
@@ -304,7 +321,8 @@ Ces points sont planifiés dans la phase 10 : [`MISE_EN_PRODUCTION.md`](MISE_EN_
 - Surveillance des pics d'envoi de SMS et alertes.
 - Mise en cache des réponses publiques à étudier avec les journaux de la bêta.
 - Rattachement de Google depuis un compte connecté (prévu plus tard).
-- Revue des données personnelles (durée de conservation, droit d'accès et d'effacement).
+- Durées de conservation et contrats gardés tels quels à faire valider par un juriste ; déclaration à
+  l'APDP ([`DONNEES_PERSONNELLES.md`](DONNEES_PERSONNELLES.md)).
 - Paiements : adresse IP fixe du serveur déclarée à FeexPay (virements), clés de production et secret du
   webhook dans le coffre de secrets, alerte de l'opératrice sur les virements en attente de solde ou « À
   corriger » (écran en phase 9), cadre BCEAO / UEMOA pour la conservation des fonds.

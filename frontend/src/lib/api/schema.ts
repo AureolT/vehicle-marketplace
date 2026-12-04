@@ -2327,6 +2327,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * État de « Mes données »
+         * @description Dernière copie demandée, et si le compte peut être supprimé (avec ce qui bloque) et comment confirmer.
+         */
+        get: operations["PersonalDataController_status_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/data/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demander une copie de ses données
+         * @description Archive ZIP préparée en arrière-plan (JSON lisible et fichiers) ; un e-mail et une notification préviennent quand elle est prête. Téléchargeable 7 jours. 409 si une copie est déjà en préparation, 429 si une copie a été demandée ces dernières 24 heures.
+         */
+        post: operations["PersonalDataController_requestExport_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/data/exports/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lien de téléchargement d’une copie
+         * @description Lien signé valable 10 minutes. 404 si la copie a expiré ou appartient à un autre compte.
+         */
+        get: operations["PersonalDataController_link_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/data/deletion/request-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recevoir un code pour supprimer son compte
+         * @description Pour un compte sans mot de passe (Google) : code envoyé à l’adresse du compte. 409 si quelque chose bloque la suppression.
+         */
+        post: operations["PersonalDataController_requestDeletionCode_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/data/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Supprimer son compte
+         * @description Confirmé par le mot de passe (ou le code e-mail d’un compte Google). Refusé (409, `ACCOUNT_DELETION_BLOCKED`) tant qu’une réservation acceptée ou en cours, une mission, un litige ouvert, un virement en attente ou une dette existe, ou pour le titulaire d’une agence qui a d’autres membres. Ferme les sessions, refuse ou retire les demandes en attente ; connexion impossible ensuite. Données personnelles effacées après 30 jours ; pièces comptables conservées 10 ans, anonymisées.
+         */
+        post: operations["PersonalDataController_deleteAccount_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/data-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Préparer la copie des données d’un compte
+         * @description Rôle requis : ADMIN, après vérification de l’identité du demandeur. Le compte est prévenu par e-mail quand l’archive est prête. 409 si une copie est déjà en préparation.
+         */
+        post: operations["AdminPersonalDataController_requestExport_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Supprimer un compte à sa demande
+         * @description Rôle requis : ADMIN, après vérification de l’identité du demandeur ; motif conservé dans le journal d’audit. Mêmes conditions et mêmes effets que la suppression par le compte.
+         */
+        post: operations["AdminPersonalDataController_deleteAccount_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/deletion/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Annuler la suppression d’un compte
+         * @description Rôle requis : ADMIN. Possible tant que l’effacement n’a pas eu lieu : le compte redevient actif. 409 si le compte n’est pas supprimé ou déjà effacé.
+         */
+        post: operations["AdminPersonalDataController_cancelDeletion_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bookings/{id}/inspections/{kind}": {
         parameters: {
             query?: never;
@@ -3169,12 +3329,22 @@ export interface components {
             hasPassword: boolean;
             /** Format: date-time */
             createdAt: string;
-            /** @enum {string} */
-            status: "ACTIVE" | "SUSPENDED";
+            /**
+             * @description DELETED : suppression demandée, données effacées après 30 jours
+             * @enum {string}
+             */
+            status: "ACTIVE" | "SUSPENDED" | "DELETED";
             /** Format: date-time */
             suspendedAt: string | null;
             /** @description Motif communiqué au compte */
             suspensionReason: string | null;
+            /** Format: date-time */
+            deletionRequestedAt: string | null;
+            /**
+             * Format: date-time
+             * @description Données personnelles effacées : la suppression ne peut plus être annulée
+             */
+            erasedAt: string | null;
         };
         /** @description Fiche d’un compte */
         AdminUserDetail: {
@@ -3205,12 +3375,22 @@ export interface components {
             hasPassword: boolean;
             /** Format: date-time */
             createdAt: string;
-            /** @enum {string} */
-            status: "ACTIVE" | "SUSPENDED";
+            /**
+             * @description DELETED : suppression demandée, données effacées après 30 jours
+             * @enum {string}
+             */
+            status: "ACTIVE" | "SUSPENDED" | "DELETED";
             /** Format: date-time */
             suspendedAt: string | null;
             /** @description Motif communiqué au compte */
             suspensionReason: string | null;
+            /** Format: date-time */
+            deletionRequestedAt: string | null;
+            /**
+             * Format: date-time
+             * @description Données personnelles effacées : la suppression ne peut plus être annulée
+             */
+            erasedAt: string | null;
             verification: {
                 /** @enum {string|null} */
                 identity: "PENDING" | "APPROVED" | "REJECTED" | null;
@@ -5426,6 +5606,79 @@ export interface components {
             available: boolean | null;
         };
         CityList: components["schemas"]["City"][];
+        /** @description « Mes données » : copie et suppression */
+        PersonalDataStatus: {
+            latestExport: components["schemas"]["DataExport"] | null;
+            deletion: {
+                allowed: boolean;
+                blockers: components["schemas"]["DeletionBlocker"][];
+                /**
+                 * @description Mot de passe, ou code par e-mail pour un compte Google sans mot de passe
+                 * @enum {string}
+                 */
+                confirmation: "PASSWORD" | "EMAIL_CODE";
+                /** @description Délai avant l’effacement, en jours */
+                erasureDays: number;
+            };
+        };
+        /** @description Copie des données du compte (archive ZIP) */
+        DataExport: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description PENDING : en préparation ; READY : téléchargeable jusqu’à expiresAt ; FAILED : à redemander ; EXPIRED : effacée
+             * @enum {string}
+             */
+            status: "PENDING" | "READY" | "FAILED" | "EXPIRED";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            readyAt: string | null;
+            /** Format: date-time */
+            expiresAt: string | null;
+            /** @description Taille de l’archive en octets */
+            size: number | null;
+        };
+        DeletionBlocker: {
+            /** @enum {string} */
+            code: "BOOKINGS" | "MISSIONS" | "DISPUTES" | "TRANSFERS" | "DEBT" | "AGENCY_MEMBERS";
+            message: string;
+        };
+        DataExportLink: {
+            /** @description Lien signé vers l’archive ZIP */
+            url: string;
+            /**
+             * Format: date-time
+             * @description Fin de validité du lien (10 minutes)
+             */
+            expiresAt: string;
+        };
+        AccountDeletionRequest: {
+            /**
+             * @description Mot de passe du compte, s’il en a un
+             * @example MonVoyage2026!
+             */
+            password?: string;
+            /**
+             * @description Code reçu par e-mail (compte Google)
+             * @example 482915
+             */
+            code?: string;
+        };
+        AccountDeletionResult: {
+            /**
+             * Format: date-time
+             * @description Date à partir de laquelle les données personnelles sont effacées
+             */
+            erasureAfter: string;
+        };
+        OperatorDeletionRequest: {
+            /**
+             * @description Comment la demande a été reçue et l’identité vérifiée (journal d’audit)
+             * @example Demande par e-mail du 4 décembre, identité vérifiée par appel
+             */
+            reason: string;
+        };
         InspectionState: {
             /** @enum {string} */
             kind: "DEPARTURE" | "RETURN";
@@ -12992,6 +13245,454 @@ export interface operations {
             };
             /** @description Requête invalide */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    PersonalDataController_status_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalDataStatus"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    PersonalDataController_requestExport_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Copie demandée */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExport"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    PersonalDataController_link_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la copie */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lien */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExportLink"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    PersonalDataController_requestDeletionCode_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code envoyé */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeRequestAccepted"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    PersonalDataController_deleteAccount_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeletionRequest"];
+            };
+        };
+        responses: {
+            /** @description Compte supprimé */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionResult"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Trop de requêtes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AdminPersonalDataController_requestExport_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du compte */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Copie demandée */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExport"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AdminPersonalDataController_deleteAccount_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du compte */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatorDeletionRequest"];
+            };
+        };
+        responses: {
+            /** @description Compte supprimé */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionResult"];
+                };
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AdminPersonalDataController_cancelDeletion_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du compte */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Suppression annulée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requête invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentification requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Accès refusé */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l’état actuel de la ressource */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

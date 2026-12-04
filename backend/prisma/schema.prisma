@@ -14,9 +14,11 @@ enum Role {
   ADMIN
 }
 
+// DELETED : suppression demandée (CU-DON-01) ; connexion impossible, effacement après le délai.
 enum UserStatus {
   ACTIVE
   SUSPENDED
+  DELETED
 }
 
 enum AuthProvider {
@@ -42,6 +44,7 @@ enum OtpPurpose {
   AGENCY_OWNERSHIP_TRANSFER
   PAYOUT_ACCOUNT_CHANGE
   INSPECTION_SIGNATURE
+  ACCOUNT_DELETION
 }
 
 enum OtpChannel {
@@ -50,22 +53,25 @@ enum OtpChannel {
 }
 
 model User {
-  id               String     @id @default(uuid(7)) @db.Uuid
-  phone            String?    @unique @db.VarChar(16)
-  phoneVerifiedAt  DateTime?  @map("phone_verified_at") @db.Timestamptz(3)
-  email            String     @unique @db.VarChar(254)
-  emailVerifiedAt  DateTime?  @map("email_verified_at") @db.Timestamptz(3)
-  passwordHash     String?    @map("password_hash")
-  firstName        String     @map("first_name") @db.VarChar(80)
-  lastName         String     @map("last_name") @db.VarChar(80)
-  countryCode      String     @default("BJ") @map("country_code") @db.Char(2)
-  locale           String     @default("fr") @db.VarChar(5)
-  status           UserStatus @default(ACTIVE)
+  id                  String     @id @default(uuid(7)) @db.Uuid
+  phone               String?    @unique @db.VarChar(16)
+  phoneVerifiedAt     DateTime?  @map("phone_verified_at") @db.Timestamptz(3)
+  email               String     @unique @db.VarChar(254)
+  emailVerifiedAt     DateTime?  @map("email_verified_at") @db.Timestamptz(3)
+  passwordHash        String?    @map("password_hash")
+  firstName           String     @map("first_name") @db.VarChar(80)
+  lastName            String     @map("last_name") @db.VarChar(80)
+  countryCode         String     @default("BJ") @map("country_code") @db.Char(2)
+  locale              String     @default("fr") @db.VarChar(5)
+  status              UserStatus @default(ACTIVE)
   // Suspension par l'opératrice (phase 9) : motif communiqué au compte.
-  suspendedAt      DateTime?  @map("suspended_at") @db.Timestamptz(3)
-  suspensionReason String?    @map("suspension_reason") @db.VarChar(500)
-  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  suspendedAt         DateTime?  @map("suspended_at") @db.Timestamptz(3)
+  suspensionReason    String?    @map("suspension_reason") @db.VarChar(500)
+  // Suppression du compte (CU-DON-01) : demandée, puis données personnelles effacées après le délai.
+  deletionRequestedAt DateTime?  @map("deletion_requested_at") @db.Timestamptz(3)
+  erasedAt            DateTime?  @map("erased_at") @db.Timestamptz(3)
+  createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   roles      UserRole[]
   sessions   Session[]
@@ -101,7 +107,10 @@ model User {
   disputesOpened        Dispute[]               @relation("DisputeOpener")
   disputesResolved      Dispute[]               @relation("DisputeResolver")
   disputeMessages       DisputeMessage[]
+  dataExports           DataExport[]            @relation("DataExportUser")
+  dataExportsRequested  DataExport[]            @relation("DataExportRequester")
 
+  @@index([status, deletionRequestedAt])
   @@map("users")
 }
 
@@ -396,6 +405,9 @@ enum NotificationType {
   VEHICLE_REINSTATED
   ACCOUNT_SUSPENDED
   ACCOUNT_REACTIVATED
+  DATA_EXPORT_READY
+  ACCOUNT_DELETION_REQUESTED
+  ACCOUNT_DELETION_CANCELLED
 }
 
 model Notification {
@@ -1277,4 +1289,34 @@ model DisputeFile {
 
   @@index([messageId])
   @@map("dispute_files")
+}
+
+// Copie des données d'un compte (CU-DON-01) : archive ZIP préparée en arrière-plan, lisible 7 jours par
+// un lien signé, puis effacée du stockage.
+enum DataExportStatus {
+  PENDING
+  READY
+  FAILED
+  EXPIRED
+}
+
+model DataExport {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  userId        String           @map("user_id") @db.Uuid
+  // L'opératrice, pour une demande reçue hors de l'application ; null si le compte l'a demandée.
+  requestedById String?          @map("requested_by_id") @db.Uuid
+  status        DataExportStatus @default(PENDING)
+  storageKey    String?          @unique @map("storage_key") @db.VarChar(255)
+  size          Int?
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  readyAt       DateTime?        @map("ready_at") @db.Timestamptz(3)
+  expiresAt     DateTime?        @map("expires_at") @db.Timestamptz(3)
+  downloadedAt  DateTime?        @map("downloaded_at") @db.Timestamptz(3)
+
+  user        User  @relation("DataExportUser", fields: [userId], references: [id], onDelete: Cascade)
+  requestedBy User? @relation("DataExportRequester", fields: [requestedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status, expiresAt])
+  @@map("data_exports")
 }

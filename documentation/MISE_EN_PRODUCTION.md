@@ -48,6 +48,9 @@ flowchart LR
 
 ## Durées de conservation (proposées, à valider par un juriste)
 
+Appliquées chaque nuit par l'API depuis la tâche 10.4 : [`DONNEES_PERSONNELLES.md`](DONNEES_PERSONNELLES.md).
+Les contrats restent tels quels (empreinte SHA-256) pendant 10 ans : point à confirmer avec le juriste.
+
 | Données | Conservation |
 | --- | --- |
 | Compte actif | Tant que le compte existe |

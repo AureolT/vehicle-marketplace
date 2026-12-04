@@ -8,8 +8,8 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
-import type { OtpChannel } from '../generated/prisma/client.js';
-import { EMAIL_NOT_VERIFIED } from '../common/http/error-codes.js';
+import type { OtpChannel, UserStatus } from '../generated/prisma/client.js';
+import { ACCOUNT_DELETED, EMAIL_NOT_VERIFIED } from '../common/http/error-codes.js';
 import { OTP_POLICY, OtpService } from '../otp/otp.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RateLimiter } from '../redis/rate-limiter.service.js';
@@ -35,6 +35,16 @@ export const CODE_SENT_MESSAGE = 'Si un compte correspond, un code vient de lui 
 const INVALID_CREDENTIALS = 'Identifiant ou mot de passe incorrect.';
 const INVALID_CODE = 'Code invalide ou expiré.';
 const SUSPENDED = 'Ce compte est suspendu. Contactez le support.';
+
+// Compte suspendu, ou supprimé (CU-DON-01) : la connexion est refusée avec un message adapté.
+const inactiveAccount = (status: UserStatus) =>
+  status === 'DELETED'
+    ? new ForbiddenException({
+        message:
+          'Ce compte a été supprimé. Pour annuler la suppression, écrivez-nous dans les 30 jours.',
+        code: ACCOUNT_DELETED,
+      })
+    : new ForbiddenException(SUSPENDED);
 
 export interface AuthResult {
   user: AuthenticatedUser;
@@ -136,7 +146,7 @@ export class AuthService {
       purpose: 'EMAIL_VERIFICATION',
       code: input.code,
     });
-    if (found.status !== 'ACTIVE') throw new ForbiddenException(SUSPENDED);
+    if (found.status !== 'ACTIVE') throw inactiveAccount(found.status);
 
     const user = await this.prisma.user.update({
       where: { id: found.id },
@@ -163,7 +173,7 @@ export class AuthService {
       await this.recordLoginFailure(identifier, context);
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
-    if (user.status !== 'ACTIVE') throw new ForbiddenException(SUSPENDED);
+    if (user.status !== 'ACTIVE') throw inactiveAccount(user.status);
     await this.rateLimiter.reset(loginKey(identifier));
 
     if (!user.emailVerifiedAt) {

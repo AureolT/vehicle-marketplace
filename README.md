@@ -55,6 +55,9 @@ docker compose -f devops/docker/docker-compose.yml up -d
 
 Détails et commandes utiles : [`devops/docker/README.md`](devops/docker/README.md).
 
+Pile de production (images Docker, Caddy, PostgreSQL, Redis) et son essai sur un poste :
+[`devops/deployment/README.md`](devops/deployment/README.md).
+
 ### Backend (API NestJS)
 
 ```bash

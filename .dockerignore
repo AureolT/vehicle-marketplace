@@ -1,0 +1,20 @@
+# Contexte des images Docker (backend/Dockerfile, frontend/Dockerfile) : le dépôt entier, sans ce qui
+# est installé, construit ou secret.
+**/node_modules
+**/dist
+**/.next
+**/.next-e2e
+**/*.tsbuildinfo
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+**/test-results
+**/playwright-report
+e2e/.outbox
+.git
+.githooks
+designer
+documentation
+project-management
+devops

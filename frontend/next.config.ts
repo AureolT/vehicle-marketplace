@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 
 // Politique de contenu minimale : pas d'affichage dans un cadre d'un autre site, formulaires et base
@@ -17,6 +18,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Les tests du navigateur compilent le site à part (.next-e2e) pour ne pas toucher au site de développement.
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
+  // Image Docker (frontend/Dockerfile) : serveur autonome, avec les dépendances suivies depuis la racine
+  // du dépôt pnpm.
+  ...(process.env.NEXT_OUTPUT === 'standalone'
+    ? { output: 'standalone' as const, outputFileTracingRoot: path.join(import.meta.dirname, '..') }
+    : {}),
   poweredByHeader: false,
   agentRules: false,
   cacheComponents: true,

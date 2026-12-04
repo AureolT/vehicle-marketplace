@@ -70,6 +70,12 @@ test('une annonce créée par un propriétaire vérifié, publiée après l’ex
   await expect(guest).toHaveURL(/\/recherche\?ville=cotonou/);
   const searchUrl = guest.url();
   const card = guest.getByRole('link', { name: /Toyota RAV4/ });
+  // Recherche sans dates gardée 30 s par le site (documentation/PERFORMANCES.md) : une annonce publiée à
+  // l'instant peut n'apparaître qu'après ce délai, si un autre parcours a déjà cherché à Cotonou.
+  await expect(async () => {
+    await guest.reload();
+    await expect(card).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 60_000, intervals: [5_000] });
   await expect(card).toContainText(
     `Identité vérifiée · ${koffi.firstName} ${koffi.lastName.charAt(0)}.`,
   );

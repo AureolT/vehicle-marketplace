@@ -1,0 +1,151 @@
+name: Livraison
+
+# Publication des images dans le registre GitHub (ghcr.io) et déploiement par SSH (documentation/EXPLOITATION.md) :
+# - recette : chaque push sur develop dont la CI a réussi, version develop-<commit> ;
+# - production : chaque tag vX.Y.Z posé sur main, version X.Y.Z, puis le serveur frontal.
+# Sans la variable DEPLOY_HOST, les images sont publiées mais rien n'est déployé.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [develop]
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Version à livrer
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      target: ${{ steps.version.outputs.target }}
+      version: ${{ steps.version.outputs.version }}
+      sha: ${{ steps.version.outputs.sha }}
+      registry: ${{ steps.version.outputs.registry }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          echo "registry=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = push ]; then
+            if ! [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Tag de version attendu (vX.Y.Z) : $TAG"
+              exit 1
+            fi
+            # La production ne reçoit que des versions publiées sur main.
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "::error::Le tag $TAG ne désigne pas un commit de main"
+              exit 1
+            fi
+            { echo "target=production"; echo "version=${TAG#v}"; echo "sha=$GITHUB_SHA"; } >> "$GITHUB_OUTPUT"
+          else
+            { echo "target=recette"; echo "version=develop-${RUN_SHA:0:7}"; echo "sha=$RUN_SHA"; } >> "$GITHUB_OUTPUT"
+          fi
+
+  images:
+    name: Images ${{ needs.prepare.outputs.version }}
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    env:
+      DOCKER_BUILDKIT: "1"
+      REGISTRY: ${{ needs.prepare.outputs.registry }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - name: Construire les images
+        run: |
+          docker build -f backend/Dockerfile --target runtime -t "$REGISTRY/api:$VERSION" .
+          docker build -f backend/Dockerfile --target migrate -t "$REGISTRY/migrate:$VERSION" .
+          docker build -f frontend/Dockerfile -t "$REGISTRY/site:$VERSION" .
+          docker build -t "$REGISTRY/backup:$VERSION" devops/deployment/backup
+          # Caddy du serveur frontal : mis à jour avec la production, publié aussi pour sa première mise en
+          # route depuis une version de develop.
+          docker build -t "$REGISTRY/caddy:$VERSION" devops/deployment/caddy
+      - name: Analyser les images (production)
+        if: needs.prepare.outputs.target == 'production'
+        run: |
+          for image in api migrate site backup caddy; do
+            docker save "$REGISTRY/$image:$VERSION" -o "$RUNNER_TEMP/$image.tar"
+            docker run --rm -v "$RUNNER_TEMP:/images" -v trivy-cache:/root/.cache \
+              aquasec/trivy:0.69.1 image --input "/images/$image.tar" --scanners vuln \
+              --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress
+            rm "$RUNNER_TEMP/$image.tar"
+          done
+      - name: Publier les images
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for image in api migrate site backup caddy; do
+            docker push --quiet "$REGISTRY/$image:$VERSION"
+          done
+          docker logout ghcr.io
+
+  deploy:
+    name: Déploiement ${{ needs.prepare.outputs.target }}
+    needs: [prepare, images]
+    if: vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Règles de chaque environnement (relecteurs, branches) dans Settings > Environments.
+    environment: ${{ needs.prepare.outputs.target }}
+    concurrency:
+      group: deploy-${{ needs.prepare.outputs.target }}
+      cancel-in-progress: false
+    env:
+      TARGET: ${{ needs.prepare.outputs.target }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER || 'deploy' }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - name: Clé SSH du déploiement
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Déployer la pile
+        run: |
+          tar -czf - -C devops/deployment compose.yml |
+            ssh -i ~/.ssh/deploy -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" "$TARGET $VERSION"
+      - name: Mettre à jour le serveur frontal
+        if: needs.prepare.outputs.target == 'production'
+        run: |
+          tar -czf - -C devops/deployment/edge compose.yml Caddyfile |
+            ssh -i ~/.ssh/deploy -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" "edge $VERSION"
+      - name: Vérifier le site
+        if: env.SITE_URL != ''
+        run: |
+          curl -fsS --retry 6 --retry-delay 10 --retry-all-errors "$SITE_URL/api/v1/health"
+          if [ "$TARGET" = production ]; then
+            curl -fsS --retry 3 --retry-delay 10 --retry-all-errors -o /dev/null "$SITE_URL/"
+          fi
+      - name: Effacer la clé
+        if: always()
+        run: rm -f ~/.ssh/deploy

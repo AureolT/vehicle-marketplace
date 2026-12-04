@@ -1,31 +1,13 @@
-# Pile de production de Dohoun (documentation/MISE_EN_PRODUCTION.md).
-# Sur le serveur, depuis ce dossier, avec .env, api.env et backup.env remplis :
-#   docker compose up -d
-# Seul Caddy écoute sur Internet. PostgreSQL et Redis sont sur un réseau interne, sans accès extérieur.
+# Pile de Dohoun (documentation/MISE_EN_PRODUCTION.md), la même pour la production et la recette : une copie
+# par environnement sur le serveur (/srv/dohoun/production, /srv/dohoun/recette), avec ses .env, api.env et
+# backup.env. Déployée par dohoun-deploy (documentation/EXPLOITATION.md) ; à la main :
+#   docker compose up -d --wait
+# Aucun port publié : le serveur frontal (edge/compose.yml) joint le site par le réseau « dohoun-edge ».
+# PostgreSQL et Redis sont sur un réseau interne, sans accès extérieur.
 
 name: ${COMPOSE_PROJECT_NAME:-dohoun}
 
 services:
-  caddy:
-    # Caddy avec le module de limite de débit (caddy/Dockerfile).
-    image: ${IMAGE_REGISTRY:-ghcr.io/aureolt/vehicle-marketplace}/caddy:${VERSION:?VERSION est obligatoire}
-    restart: unless-stopped
-    ports:
-      - "${HTTP_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
-      - "${HTTPS_PORT:-443}:443/udp"
-    environment:
-      DOMAIN: ${DOMAIN:?DOMAIN est obligatoire}
-      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL est obligatoire}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
-    depends_on:
-      site:
-        condition: service_healthy
-    networks: [web]
-
   site:
     image: ${IMAGE_REGISTRY:-ghcr.io/aureolt/vehicle-marketplace}/site:${VERSION:?VERSION est obligatoire}
     restart: unless-stopped
@@ -42,7 +24,11 @@ services:
     depends_on:
       api:
         condition: service_healthy
-    networks: [web, app]
+    networks:
+      edge:
+        # Nom joint par le serveur frontal : dohoun-site, dohoun-recette-site…
+        aliases: ["${COMPOSE_PROJECT_NAME:-dohoun}-site"]
+      app: {}
 
   api:
     image: ${IMAGE_REGISTRY:-ghcr.io/aureolt/vehicle-marketplace}/api:${VERSION:?VERSION est obligatoire}
@@ -139,7 +125,10 @@ services:
     networks: [data, egress]
 
 networks:
-  web: {}
+  # Réseau partagé avec le serveur frontal, créé une fois sur le serveur : docker network create dohoun-edge
+  edge:
+    name: dohoun-edge
+    external: true
   app: {}
   data:
     internal: true
@@ -147,7 +136,5 @@ networks:
   egress: {}
 
 volumes:
-  caddy-data: {}
-  caddy-config: {}
   postgres-data: {}
   redis-data: {}

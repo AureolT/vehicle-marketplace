@@ -24,7 +24,7 @@ flowchart LR
 | Service | Format | Contenu |
 | --- | --- | --- |
 | API | Une ligne JSON par événement (`LOG_FORMAT=json`, par défaut en production) : `level`, `pid`, `timestamp`, `context`, `message` | Démarrage, travaux planifiés, erreurs, et une ligne par requête (contexte `HTTP`) |
-| Caddy | JSON (`Caddyfile`) | Requêtes reçues, refus des limites de débit |
+| Caddy | JSON (`edge/Caddyfile`) | Requêtes reçues, refus des limites de débit |
 | Sauvegardes | JSON (`level`, `time`, `job`, `message`) | Début, fin et durée de chaque travail, échecs |
 
 Une requête de l'API est journalisée avec sa **méthode**, son **chemin sans paramètres** (`?…` retiré), son
@@ -39,7 +39,7 @@ docker compose logs --since 1h api | grep '"level":"error"'  # erreurs de la der
 En développement, `LOG_FORMAT=text` (par défaut hors production) garde les journaux en couleur.
 
 Les journaux Docker tournent avec le pilote par défaut du serveur : régler `log-opts` (`max-size`,
-`max-file`) dans `/etc/docker/daemon.json` à la préparation du serveur (tâche 10.9).
+`max-file`) dans `/etc/docker/daemon.json` à la préparation du serveur ([`EXPLOITATION.md`](EXPLOITATION.md#préparer-le-serveur-une-fois)).
 
 ## Suivi des erreurs (Sentry)
 

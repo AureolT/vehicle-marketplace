@@ -1,7 +1,10 @@
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  moduleFormat = "esm"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  // Imports en .js, compilés tels quels par tsc. Sans ce réglage, l'extension dépend des fichiers présents
+  // au moment de la génération (dans l'image Docker, avant tsconfig.json : .ts, introuvable à l'exécution).
+  importFileExtension = "js"
 }
 
 datasource db {

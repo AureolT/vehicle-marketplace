@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { ReviewList } from '@/components/reviews/review-list';
 import { RatingBadge } from '@/components/reviews/stars';
 import { buttonClasses } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { TextField } from '@/components/ui/text-field';
-import { type ListingDetail, serverApi } from '@/lib/api/server';
+import { cachedAvailability, cachedListing, orUnavailable } from '@/lib/api/public-data';
+import type { ListingDetail } from '@/lib/api/server';
 import { reservationHref } from '@/lib/bookings';
 import { dayLabel, todayIso } from '@/lib/calendar';
 import type { RawParams } from '@/lib/listing-search';
@@ -29,11 +31,9 @@ async function loadListing(
   query: { startsOn?: string; endsOn?: string; withDriver?: 'true' | 'false' } = {},
 ) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { listing: null, problem: null };
-  const result = await serverApi
-    .GET('/api/v1/listings/{id}', { params: { path: { id }, query } })
-    .catch(() => ({ data: undefined, error: undefined, response: undefined }));
-  if (result.data) return { listing: result.data, problem: null };
-  const error = result.error as { statusCode?: number; message?: string | string[] } | undefined;
+  const result = await orUnavailable(cachedListing(id, query));
+  if (result?.data) return { listing: result.data, problem: null };
+  const error = result?.error;
   if (error?.statusCode === 400 && (query.startsOn || query.endsOn)) {
     const message = Array.isArray(error.message) ? error.message[0] : error.message;
     return { listing: null, problem: message?.replace(/^\w+: /, '') ?? null };
@@ -91,9 +91,7 @@ function Gallery({ listing }: { listing: ListingDetail }) {
 }
 
 async function Unavailable({ id }: { id: string }) {
-  const { data } = await serverApi
-    .GET('/api/v1/vehicles/{id}/availability', { params: { path: { id } } })
-    .catch(() => ({ data: undefined }));
+  const data = (await orUnavailable(cachedAvailability(id)))?.data;
   if (!data || data.unavailable.length === 0) return null;
   return (
     <section className="flex flex-col gap-2">
@@ -225,6 +223,8 @@ async function Listing({
   params: Promise<{ id: string }>;
   searchParams: Promise<RawParams>;
 }) {
+  // Rendu à chaque requête : les données viennent d'un cache court, les dates du jour sont calculées ici.
+  await connection();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const startsOn = first(query.debut);
   const endsOn = first(query.fin);
@@ -347,7 +347,9 @@ async function Listing({
 
 export default function ListingPage({ params, searchParams }: PageProps<'/vehicules/[id]'>) {
   return (
-    <Suspense fallback={<p className="text-body text-secondary">Chargement de l’annonce…</p>}>
+    <Suspense
+      fallback={<p className="min-h-svh text-body text-secondary">Chargement de l’annonce…</p>}
+    >
       <Listing params={params} searchParams={searchParams} />
     </Suspense>
   );

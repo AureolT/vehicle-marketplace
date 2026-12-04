@@ -13,12 +13,6 @@ export type ListingDetail = components['schemas']['ListingDetail'];
 export type ListingPage = components['schemas']['ListingPage'];
 export type City = components['schemas']['City'];
 
-// Une API momentanément injoignable ne doit pas faire échouer la page : la liste reste simplement vide.
-export async function loadCities(): Promise<City[]> {
-  const { data } = await serverApi.GET('/api/v1/cities').catch(() => ({ data: undefined }));
-  return data ?? [];
-}
-
 export type BetaStatus = components['schemas']['BetaStatus'];
 
 export const OPEN_BETA: BetaStatus = { inviteOnly: false, contactEmail: null };

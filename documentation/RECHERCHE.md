@@ -82,4 +82,7 @@ Le parcours du visiteur est rejoué sur un téléphone simulé (Pixel 7, `e2e/te
   compressés), avec un plafond de 300 Ko vérifié par le test (`e2e/support/mobile.ts`) ;
 - accueil et recherche ne chargent que des **miniatures** (480 px), en chargement différé ; la fiche charge
   une seule photo en grand format, la principale, en priorité, et des miniatures pour les autres ;
-- photos servies avec un cache d'un an : une photo déjà vue n'est plus téléchargée.
+- photos servies avec un cache d'un an : une photo déjà vue n'est plus téléchargée ;
+- photos d'annonce réduites à 960 px avant l'envoi : la fiche s'affiche en moins de 2,5 s en 4G lente.
+
+Budgets Lighthouse, tests de charge et cache des pages publiques : [`PERFORMANCES.md`](PERFORMANCES.md).

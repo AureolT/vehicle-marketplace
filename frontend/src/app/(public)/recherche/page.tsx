@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { ListingCard } from '@/components/listings/listing-card';
 import { SearchForm } from '@/components/listings/search-form';
 import { FormAlert } from '@/components/ui/form-alert';
-import { loadCities, serverApi } from '@/lib/api/server';
+import { cachedListings, loadCities, orUnavailable } from '@/lib/api/public-data';
 import { dayLabel } from '@/lib/calendar';
 import {
   CATEGORY_VALUES,
@@ -119,21 +120,20 @@ function Filters({ state }: { state: SearchState }) {
 }
 
 async function Results({ searchParams }: { searchParams: Promise<RawParams> }) {
+  // Rendu à chaque requête : les données viennent d'un cache court, les dates du jour sont calculées ici.
+  await connection();
   const [cities, state] = await Promise.all([
     loadCities(),
     searchParams.then((p) => readSearch(p)),
   ]);
   const city = cities.find((item) => item.slug === state.city);
-  const result = await serverApi
-    .GET('/api/v1/listings', { params: { query: toApiQuery(state) } })
-    .catch(() => ({ data: undefined, error: undefined }));
-  const page = result.data;
-  const problem =
-    !page && result.error && typeof result.error === 'object' && 'message' in result.error
-      ? String(
-          Array.isArray(result.error.message) ? result.error.message[0] : result.error.message,
-        ).replace(/^\w+: /, '')
-      : null;
+  const result = await orUnavailable(cachedListings(toApiQuery(state)));
+  const page = result?.data;
+  const problem = result?.error
+    ? String(
+        Array.isArray(result.error.message) ? result.error.message[0] : result.error.message,
+      ).replace(/^\w+: /, '')
+    : null;
   const pages = page ? Math.ceil(page.total / page.pageSize) : 0;
   const dates =
     state.startsOn && state.endsOn ? { startsOn: state.startsOn, endsOn: state.endsOn } : undefined;
@@ -213,7 +213,8 @@ async function Results({ searchParams }: { searchParams: Promise<RawParams> }) {
 
 export default function SearchPage({ searchParams }: PageProps<'/recherche'>) {
   return (
-    <Suspense fallback={<p className="text-body text-secondary">Recherche en cours…</p>}>
+    // Hauteur d'un écran pendant le chargement : le pied de page ne remonte pas puis ne saute pas.
+    <Suspense fallback={<p className="min-h-svh text-body text-secondary">Recherche en cours…</p>}>
       <Results searchParams={searchParams} />
     </Suspense>
   );

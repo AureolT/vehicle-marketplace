@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { ListingCard } from '@/components/listings/listing-card';
-import { serverApi } from '@/lib/api/server';
+import { cachedProfile, orUnavailable } from '@/lib/api/public-data';
 import type { components } from '@/lib/api/schema';
 import { ReviewList } from './review-list';
 import { RatingBadge } from './stars';
@@ -12,13 +12,7 @@ const monthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'num
 
 export async function loadProfile(kind: 'owner' | 'agency', id: string) {
   if (!UUID.test(id)) return null;
-  const path = { id };
-  const { data } = await (
-    kind === 'owner'
-      ? serverApi.GET('/api/v1/profiles/owners/{id}', { params: { path } })
-      : serverApi.GET('/api/v1/profiles/agencies/{id}', { params: { path } })
-  ).catch(() => ({ data: undefined }));
-  return data ?? null;
+  return (await orUnavailable(cachedProfile(kind, id)))?.data ?? null;
 }
 
 // Profil public d'un loueur (CU-AVI-02) : jamais de nom complet, téléphone, e-mail ni plaque.

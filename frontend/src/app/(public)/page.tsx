@@ -1,8 +1,9 @@
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
-import { ListingCard } from '@/components/listings/listing-card';
+import { ListingCard, ListingCardSkeleton } from '@/components/listings/listing-card';
 import { SearchForm } from '@/components/listings/search-form';
-import { loadCities, serverApi } from '@/lib/api/server';
+import { cachedListings, loadCities, orUnavailable } from '@/lib/api/public-data';
 
 const engagements = [
   {
@@ -27,25 +28,45 @@ const steps = [
 ];
 
 async function HeroSearch() {
+  await connection();
   return <SearchForm compact cities={await loadCities()} />;
 }
 
+function RecentHeader() {
+  return (
+    <div className="flex items-end justify-between gap-4">
+      <h2 id="recentes" className="text-h2">
+        Nouveautés à Cotonou
+      </h2>
+      <Link href="/recherche?ville=cotonou" className="text-small font-medium text-brand">
+        Tout voir
+      </Link>
+    </div>
+  );
+}
+
+// Même hauteur que la section chargée : les sections suivantes ne bougent pas à son arrivée.
+function RecentFallback() {
+  return (
+    <section aria-labelledby="recentes" aria-busy="true" className="flex flex-col gap-4">
+      <RecentHeader />
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ListingCardSkeleton />
+        <ListingCardSkeleton />
+        <ListingCardSkeleton />
+      </ul>
+    </section>
+  );
+}
+
 async function Recent() {
-  const { data } = await serverApi
-    .GET('/api/v1/listings', { params: { query: { city: 'cotonou', sort: 'recent' } } })
-    .catch(() => ({ data: undefined }));
-  const listings = data?.data.slice(0, 3) ?? [];
+  await connection();
+  const result = await orUnavailable(cachedListings({ city: 'cotonou', sort: 'recent' }));
+  const listings = result?.data?.data.slice(0, 3) ?? [];
   if (listings.length === 0) return null;
   return (
     <section aria-labelledby="recentes" className="flex flex-col gap-4">
-      <div className="flex items-end justify-between gap-4">
-        <h2 id="recentes" className="text-h2">
-          Nouveautés à Cotonou
-        </h2>
-        <Link href="/recherche?ville=cotonou" className="text-small font-medium text-brand">
-          Tout voir
-        </Link>
-      </div>
+      <RecentHeader />
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {listings.map((listing) => (
           <ListingCard key={listing.id} listing={listing} />
@@ -70,7 +91,7 @@ export default function HomePage() {
         </Suspense>
       </section>
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<RecentFallback />}>
         <Recent />
       </Suspense>
 

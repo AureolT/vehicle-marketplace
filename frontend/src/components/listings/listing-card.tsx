@@ -77,3 +77,25 @@ export function ListingCard({
     </li>
   );
 }
+
+// Emplacement d'une carte pendant le chargement, de la même hauteur : la page ne saute pas quand les
+// annonces arrivent (décalage de mise en page, mesuré par Lighthouse).
+export function ListingCardSkeleton() {
+  return (
+    <li aria-hidden="true">
+      <div className="flex h-full flex-col overflow-hidden rounded-lg border border-default bg-surface">
+        <div className="aspect-[4/3] w-full bg-subtle" />
+        <div className="flex flex-1 flex-col gap-2 p-4">
+          <div className="h-6 w-3/4 rounded-sm bg-subtle" />
+          <div className="h-5 w-1/2 rounded-sm bg-subtle" />
+          <div className="h-5 w-1/3 rounded-sm bg-subtle" />
+          <div className="h-[1.375rem] w-2/3 rounded-sm bg-subtle" />
+          <div className="mt-auto flex flex-col gap-1 border-t border-default pt-3">
+            <div className="h-6 w-1/3 rounded-sm bg-subtle" />
+            <div className="h-4 w-1/2 rounded-sm bg-subtle" />
+          </div>
+        </div>
+      </div>
+    </li>
+  );
+}

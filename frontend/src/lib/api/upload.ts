@@ -1,4 +1,4 @@
-import { compressImage, createThumbnail } from '@/lib/image-compression';
+import { compressImage, compressListingPhoto, createThumbnail } from '@/lib/image-compression';
 import { api, call, type CallResult } from './client';
 import type { components } from './schema';
 
@@ -38,7 +38,10 @@ export async function uploadVehiclePhoto(
   file: File,
   view: components['schemas']['UploadVehiclePhotoFields']['view'],
 ): Promise<CallResult<VehiclePhotoUpload>> {
-  const [content, thumbnail] = await Promise.all([compressImage(file), createThumbnail(file)]);
+  const [content, thumbnail] = await Promise.all([
+    compressListingPhoto(file),
+    createThumbnail(file),
+  ]);
   if (content.size > MAX_UPLOAD_BYTES) {
     return {
       ok: false,

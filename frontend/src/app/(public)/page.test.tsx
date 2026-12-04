@@ -1,9 +1,11 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/api/server', () => ({
+vi.mock('next/server', () => ({ connection: vi.fn(async () => undefined) }));
+vi.mock('@/lib/api/public-data', () => ({
   loadCities: vi.fn(async () => []),
-  serverApi: { GET: vi.fn(async () => ({ data: undefined })) },
+  cachedListings: vi.fn(async () => ({ data: { data: [], page: 1, pageSize: 20, total: 0 } })),
+  orUnavailable: vi.fn(async (load: Promise<unknown>) => load),
 }));
 
 const { default: HomePage } = await import('./page');

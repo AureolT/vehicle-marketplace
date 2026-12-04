@@ -272,7 +272,7 @@ testée ; cibles de performance mesurées sur la recette.
 - [ ] 10.0 Décisions, cas d'utilisation CU-BETA-01 (inscription sur invitation) et CU-DON-01 (copie des données et suppression du compte), plan
 - [ ] 10.1 Images Docker de l'API et du site, pile de production (Caddy, PostgreSQL, Redis, stockage S3), migrations au démarrage, pile complète lancée en local
 - [ ] 10.2 Fournisseurs réels : e-mails par Brevo, SMS par l'agrégateur retenu après comparaison, SPF, DKIM et DMARC ; tests sans envoi réel
-- [ ] 10.3 Durcissement : politique de contenu stricte (nonces), limites de débit au serveur frontal, proxy et cookies, secrets, revue des dépendances et des images
+- [ ] 10.3 Durcissement : politique de contenu, limites de débit au serveur frontal, proxy et cookies, secrets, revue des dépendances et des images
 - [ ] 10.4 Données personnelles côté API : copie des données, suppression du compte (anonymisation), durées de conservation et purges planifiées
 - [ ] 10.5 Bêta fermée côté API : codes d'invitation, inscription par e-mail et par Google réservée aux invités, pages non indexées
 - [ ] 10.6 Écrans : code d'invitation à l'inscription, codes de l'opératrice, « Mes données », pages légales, bandeau bêta

@@ -7,8 +7,27 @@ test('le site envoie les en-têtes de sécurité HTTP', async ({ request }) => {
   expect(headers['x-frame-options']).toBe('DENY');
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
-  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+  const csp = headers['content-security-policy'];
+  expect(csp).toContain("default-src 'self'");
+  expect(csp).toContain("connect-src 'self'");
+  expect(csp).toContain("object-src 'none'");
+  expect(csp).toContain("frame-ancestors 'none'");
   expect(headers['x-powered-by']).toBeUndefined();
+});
+
+test('la politique de contenu laisse les pages s’hydrater sans violation', async ({ page }) => {
+  const violations: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' && /Content Security Policy/i.test(message.text())) {
+      violations.push(message.text());
+    }
+  });
+  for (const path of ['/', '/recherche', '/connexion', '/inscription']) {
+    await page.goto(path);
+    await expect(page.locator('body')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+  }
+  expect(violations).toEqual([]);
 });
 
 test('l’API relayée par le site garde ses propres protections', async ({ request }) => {

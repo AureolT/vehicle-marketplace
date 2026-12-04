@@ -160,11 +160,14 @@ jobs:
         run: docker build -f backend/Dockerfile --target migrate -t dohoun-local/migrate:local .
       - name: Construire l'image du site
         run: docker build -f frontend/Dockerfile -t dohoun-local/site:local .
+      - name: Construire l'image de Caddy (limites de débit)
+        run: docker build -t dohoun-local/caddy:local devops/deployment/caddy
       - name: Lancer la pile et vérifier le site et l'API à travers Caddy
         working-directory: devops/deployment
         run: |
           docker compose -f compose.yml -f compose.local.yml --env-file local.env.example up -d --no-build --wait
           curl -fsSk -o /dev/null https://localhost:8443/
+          curl -fsSkI https://localhost:8443/ | grep -i "^content-security-policy: default-src 'self'"
           curl -fsSk https://localhost:8443/api/v1/health
       - name: Journaux de la pile
         if: failure()

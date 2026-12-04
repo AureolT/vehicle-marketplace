@@ -26,6 +26,12 @@ ENV API_URL=${API_URL} \
 RUN pnpm --filter frontend build
 
 FROM ${NODE_IMAGE} AS runtime
+# Mises à jour de sécurité Debian ; npm, npx et corepack ne servent pas à l'exécution (et embarquent
+# des dépendances signalées par les analyses d'images) : ils sont retirés.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+        /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ARG API_URL=http://api:4000
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

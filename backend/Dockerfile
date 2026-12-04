@@ -45,6 +45,12 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --prod --ignore-scripts --filter backend
 
 FROM ${NODE_IMAGE} AS runtime
+# Mises à jour de sécurité Debian ; npm, npx et corepack ne servent pas à l'exécution (et embarquent
+# des dépendances signalées par les analyses d'images) : ils sont retirés.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+        /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ENV NODE_ENV=production \
     PORT=4000
 WORKDIR /app

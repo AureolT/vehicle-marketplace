@@ -6,6 +6,10 @@
 # signés visent rustfs:9000, joignable par l'API seulement.
 
 services:
+  caddy:
+    build:
+      context: caddy
+
   site:
     build:
       context: ../..

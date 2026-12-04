@@ -26,8 +26,9 @@ flowchart LR
 | Fichier | Rôle |
 | --- | --- |
 | `compose.yml` | Pile de production : `caddy`, `site`, `api`, `migrate`, `postgres`, `redis` |
-| `Caddyfile` | HTTPS automatique (Let's Encrypt), `www` redirigé vers le domaine, compression, journaux JSON |
-| `.env.example` | Variables de la pile : domaine, version déployée, mots de passe de PostgreSQL et Redis |
+| `Caddyfile` | HTTPS automatique (Let's Encrypt), `www` redirigé vers le domaine, limites de débit par visiteur, compression, journaux JSON |
+| `caddy/Dockerfile` | Caddy avec le module `caddy-ratelimit` (absent de l'image officielle) |
+| `.env.example` | Variables de la pile : domaine, version déployée, origine du stockage (`FILES_ORIGIN`), mots de passe de PostgreSQL et Redis |
 | `api.env.example` | Configuration de l'API en production : secrets, fournisseurs, stockage, FeexPay |
 | `compose.local.yml`, `local.env.example`, `api.local.env.example` | La même pile lancée sur un poste, pour l'essayer |
 
@@ -37,7 +38,12 @@ Les images sont construites depuis la racine du dépôt :
 | --- | --- | --- |
 | `api` | `backend/Dockerfile` (cible `runtime`) | API compilée et dépendances de production ; utilisateur `node` ; contrôle de santé sur `/api/v1/health` |
 | `migrate` | `backend/Dockerfile` (cible `migrate`) | `prisma migrate deploy`, lancé à chaque démarrage de la pile avant l'API |
-| `site` | `frontend/Dockerfile` | Next.js en mode autonome (`NEXT_OUTPUT=standalone`) ; `/maquettes` et `/design-system` renvoient 404 |
+| `site` | `frontend/Dockerfile` | Next.js en mode autonome (`NEXT_OUTPUT=standalone`) ; `/maquettes` et `/design-system` renvoient 404 ; politique de contenu posée par `src/proxy.ts` |
+| `caddy` | `devops/deployment/caddy/Dockerfile` (contexte `devops/deployment/caddy`) | Caddy 2.11 et `caddy-ratelimit` |
+
+Les images `api`, `migrate` et `site` partent de `node:26-trixie-slim` mis à jour ; les images `api` et `site`
+n'embarquent ni npm ni corepack, inutiles à l'exécution. Analyse avant chaque version, sans accès au démon
+Docker : `docker save` de l'image puis `trivy image --input` (vulnérabilités hautes et critiques corrigées).
 
 ## Essayer la pile sur un poste
 
@@ -57,7 +63,7 @@ docker compose -f compose.yml -f compose.local.yml --env-file local.env.example 
 docker compose -f compose.yml -f compose.local.yml --env-file local.env.example down -v   # tout effacer
 ```
 
-La CI construit les trois images et lance cette pile à chaque Pull Request (job « Images Docker et pile de
+La CI construit les quatre images et lance cette pile à chaque Pull Request (job « Images Docker et pile de
 production »).
 
 ## Sur le serveur
@@ -95,4 +101,15 @@ docker compose exec postgres psql -U dohoun -d dohoun  # console SQL
   images.
 - **Image `migrate`** : environ 1,4 Go, car elle reprend les dépendances de développement pour le CLI
   Prisma. À alléger si le temps de téléchargement gêne.
-- **Limites de débit et politique de contenu stricte** : tâche 10.3 (module `rate_limit` de Caddy, nonces).
+- **Limites de débit** : par adresse vue par Caddy (`{remote_host}`), décrites dans
+  [`SECURITE.md`](../../documentation/SECURITE.md#limites-de-débit-au-serveur-frontal). Sur le serveur, vérifier
+  que Docker transmet la vraie adresse des visiteurs (en IPv6, le relais de ports de Docker peut la remplacer
+  par celle de la passerelle : activer IPv6 sur le réseau `web` ou désactiver `userland-proxy`). Sinon tous
+  les visiteurs partagent une seule limite.
+- **Politique de contenu** : `FILES_ORIGIN` (dans `.env`) doit être l'origine des liens signés du stockage,
+  sinon les photos ne s'affichent pas. Elle est lue au démarrage du site : redémarrer `site` après un
+  changement.
+- **Redis** : le mot de passe passe par la ligne de commande du conteneur (`--requirepass`), visible par
+  `docker inspect` ; seul root y accède sur le serveur.
+- **Utilisateurs** : `api` et `site` tournent en `node` ; Caddy en root dans son conteneur, pour ouvrir les
+  ports 80 et 443.

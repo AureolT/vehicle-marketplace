@@ -101,8 +101,8 @@ La purge de la nuit efface les comptes supprimés depuis plus de 30 jours (`user
   parties et sert en cas de litige ou de contrôle. Il garde donc les noms et numéros au moment de la
   location pendant les 10 ans de conservation des pièces comptables. Point à faire confirmer par le juriste.
 - L'adresse e-mail et le numéro redeviennent libres pour un nouveau compte.
-- L'effacement retire les fichiers du stockage ; ils disparaissent des sauvegardes à leur rotation
-  (12 mois au plus).
+- L'effacement retire les fichiers du stockage ; ils disparaissent de la copie des fichiers après 30 jours
+  et des sauvegardes de la base à leur rotation, 12 mois au plus ([`SAUVEGARDES.md`](SAUVEGARDES.md)).
 
 ## Purges de conservation
 

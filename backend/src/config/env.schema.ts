@@ -32,6 +32,11 @@ const rawEnvSchema = z.object({
   S3_ACCESS_KEY_ID: z.string().min(1).optional(),
   S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   S3_FORCE_PATH_STYLE: z.stringbool().default(true),
+  // Surveillance (MISE_EN_PRODUCTION.md, « Surveillance ») : journaux, suivi des erreurs, alertes.
+  LOG_FORMAT: z.enum(['json', 'text']).optional(),
+  SENTRY_DSN: z.url({ protocol: /^https$/ }).optional(),
+  SENTRY_ENVIRONMENT: z.string().min(1).max(64).optional(),
+  APP_VERSION: z.string().min(1).max(64).optional(),
   // Bêta fermée (CU-BETA-01) : création de compte sur invitation, adresse pour demander un code.
   BETA_INVITE_ONLY: z.stringbool().default(false),
   CONTACT_EMAIL: z.email().optional(),

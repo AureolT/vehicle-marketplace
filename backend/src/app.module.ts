@@ -11,6 +11,7 @@ import { VerificationModule } from './verification/verification.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { HttpExceptionFilter } from './common/http/http-exception.filter.js';
 import { validateEnv } from './config/env.schema.js';
+import { ErrorTrackingShutdown } from './observability/error-tracking.js';
 import { HealthModule } from './health/health.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
@@ -58,6 +59,6 @@ import { UsersModule } from './users/users.module.js';
     VerificationModule,
     HealthModule,
   ],
-  providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],
+  providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }, ErrorTrackingShutdown],
 })
 export class AppModule {}

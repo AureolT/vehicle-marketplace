@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { type JobsOptions, Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import type { Env } from '../config/env.schema.js';
+import { reportError } from '../observability/error-tracking.js';
 
 export const PAYMENT_QUEUE = 'payments';
 
@@ -10,6 +11,8 @@ export const PAYMENT_JOBS_POLICY = {
   sweepEveryMinutes: 2,
   // Purges de conservation : chaque nuit à 3 h 30, heure du Bénin.
   retentionCron: '30 3 * * *',
+  // Files du tableau de bord en retard : vérifiées chaque heure (alerte de l'opératrice).
+  operatorAlertsCron: '10 * * * *',
   timeZone: 'Africa/Porto-Novo',
   attempts: 5,
   firstRetryDelayMs: 30_000,
@@ -31,6 +34,8 @@ export interface PaymentJobData {
   // Copie des données d'un compte et purges des durées de conservation (CU-DON-01).
   'data-export': { exportId: string };
   retention: Record<string, never>;
+  // Alerte de l'opératrice quand une file du tableau de bord est en retard.
+  'operator-alerts': Record<string, never>;
   sweep: Record<string, never>;
 }
 
@@ -73,11 +78,16 @@ export class PaymentJobs implements OnModuleInit, OnApplicationShutdown {
       (job) => this.run(job.name as PaymentJobName, job.data as never),
       { connection: workerConnection },
     );
-    this.worker.on('failed', (job, error) =>
+    this.worker.on('failed', (job, error) => {
       this.logger.error(
         `Travail ${job?.name} ${JSON.stringify(job?.data)} en échec : ${error.message}`,
-      ),
-    );
+      );
+      // Remonté au suivi des erreurs à la dernière tentative seulement : les essais suivants corrigent
+      // souvent une panne passagère.
+      if (!job || job.attemptsMade >= (job.opts.attempts ?? 1)) {
+        reportError(error, { source: 'job', job: job?.name ?? 'inconnu' });
+      }
+    });
     await this.queue.upsertJobScheduler(
       'sweep',
       { every: PAYMENT_JOBS_POLICY.sweepEveryMinutes * 60_000 },
@@ -87,6 +97,11 @@ export class PaymentJobs implements OnModuleInit, OnApplicationShutdown {
       'retention',
       { pattern: PAYMENT_JOBS_POLICY.retentionCron, tz: PAYMENT_JOBS_POLICY.timeZone },
       { name: 'retention', data: {}, opts: { removeOnComplete: 30, removeOnFail: 100 } },
+    );
+    await this.queue.upsertJobScheduler(
+      'operator-alerts',
+      { pattern: PAYMENT_JOBS_POLICY.operatorAlertsCron, tz: PAYMENT_JOBS_POLICY.timeZone },
+      { name: 'operator-alerts', data: {}, opts: { removeOnComplete: 48, removeOnFail: 100 } },
     );
   }
 

@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
   ...(process.env.NEXT_OUTPUT === 'standalone'
     ? { output: 'standalone' as const, outputFileTracingRoot: path.join(import.meta.dirname, '..') }
     : {}),
+  // Suivi des erreurs (src/instrumentation.ts) : chargé tel quel par Node, pas regroupé par Turbopack.
+  serverExternalPackages: ['@sentry/node'],
   poweredByHeader: false,
   agentRules: false,
   cacheComponents: true,

@@ -1,0 +1,10 @@
+# Calendrier des sauvegardes, à l'heure de Cotonou (TZ=Africa/Porto-Novo).
+# Base toutes les 6 heures.
+0 0,6,12,18 * * * backup-database
+# Rotation des sauvegardes de la base : 7 jours toutes les 6 heures, 30 quotidiennes, 12 mensuelles.
+30 3 * * * prune-backups
+# Copie chiffrée du bucket des fichiers.
+0 2 * * * sync-files
+# Vérification du dépôt (10 % des données relues) le dimanche, restauration complète le 1er du mois.
+0 4 * * 0 prune-backups --check
+0 5 1 * * restore-check

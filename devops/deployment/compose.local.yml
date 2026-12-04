@@ -31,6 +31,14 @@ services:
       dockerfile: backend/Dockerfile
       target: migrate
 
+  backup:
+    build:
+      context: backup
+    env_file: !override backup.local.env.example
+    depends_on:
+      rustfs-init:
+        condition: service_completed_successfully
+
   rustfs:
     image: rustfs/rustfs:1.0.6
     restart: unless-stopped
@@ -60,6 +68,8 @@ services:
         rc alias set local http://rustfs:9000 local-s3-access local-s3-secret-not-for-production
         rc bucket create --ignore-existing local/dohoun-local
         rc bucket anonymous set private local/dohoun-local
+        rc bucket create --ignore-existing local/dohoun-local-sauvegardes
+        rc bucket anonymous set private local/dohoun-local-sauvegardes
     restart: "no"
     networks: [data]
 

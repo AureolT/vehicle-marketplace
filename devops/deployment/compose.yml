@@ -1,5 +1,5 @@
 # Pile de production de Dohoun (documentation/MISE_EN_PRODUCTION.md).
-# Sur le serveur, depuis ce dossier, avec .env et api.env remplis :
+# Sur le serveur, depuis ce dossier, avec .env, api.env et backup.env remplis :
 #   docker compose up -d
 # Seul Caddy écoute sur Internet. PostgreSQL et Redis sont sur un réseau interne, sans accès extérieur.
 
@@ -35,6 +35,10 @@ services:
       FILES_ORIGIN: ${FILES_ORIGIN:-}
       # Bêta fermée : pages exclues des moteurs de recherche tant que ce n'est pas « true ».
       ALLOW_INDEXING: ${ALLOW_INDEXING:-false}
+      # Suivi des erreurs du serveur du site (documentation/SURVEILLANCE.md) ; vide : désactivé.
+      SENTRY_DSN: ${SITE_SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      APP_VERSION: ${VERSION}
     depends_on:
       api:
         condition: service_healthy
@@ -51,6 +55,9 @@ services:
       PORT: "4000"
       # Caddy puis le site relaient la requête ; voir documentation/SECURITE.md.
       TRUST_PROXY: "1"
+      # Suivi des erreurs : SENTRY_DSN dans api.env (documentation/SURVEILLANCE.md).
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      APP_VERSION: ${VERSION}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -115,11 +122,29 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD}
     networks: [data]
 
+  # Sauvegardes (documentation/SAUVEGARDES.md) : base toutes les 6 heures et fichiers chaque nuit, chiffrés,
+  # vers un second stockage ; restauration vérifiée chaque mois.
+  backup:
+    image: ${IMAGE_REGISTRY:-ghcr.io/aureolt/vehicle-marketplace}/backup:${VERSION:?VERSION est obligatoire}
+    restart: unless-stopped
+    env_file: backup.env
+    environment:
+      PGHOST: postgres
+      PGUSER: dohoun
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: dohoun
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [data, egress]
+
 networks:
   web: {}
   app: {}
   data:
     internal: true
+  # Sortie vers le second stockage, pour le service de sauvegarde seulement.
+  egress: {}
 
 volumes:
   caddy-data: {}

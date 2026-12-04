@@ -76,6 +76,11 @@ const sections: LegalSection[] = [
         <p>Prestataires qui traitent des données pour Dohoun :</p>
         <ul>
           <li>hébergement du site et des fichiers, en France ;</li>
+          <li>un second hébergeur, pour des copies de sauvegarde chiffrées ;</li>
+          <li>
+            Sentry, pour le suivi des erreurs techniques, sans donnée personnelle (Union européenne)
+            ;
+          </li>
           <li>Brevo, pour l’envoi des e-mails (Union européenne) ;</li>
           <li>BulkGate, pour l’envoi des SMS ;</li>
           <li>FeexPay, pour les paiements et les versements ;</li>

@@ -159,4 +159,86 @@ describe('Formulaire d’inscription', () => {
       '/api/v1/auth/google',
     );
   });
+
+  describe('pendant la bêta fermée', () => {
+    const beta = { inviteOnly: true, contactEmail: 'beta@dohoun.bj' };
+
+    it('demande le code, repris du lien d’invitation, et le transmet aussi à Google', async () => {
+      navigation.search = new URLSearchParams('invitation=DHN-7K4Q-2MXA');
+      const { calls } = mockApi({ 'POST /api/v1/auth/signup': codeSent });
+      renderWithToasts(<SignupForm beta={beta} />);
+      expect(screen.getByLabelText(/Code d’invitation/)).toHaveValue('DHN-7K4Q-2MXA');
+      expect(screen.getByRole('link', { name: 'Écrivez-nous' })).toHaveAttribute(
+        'href',
+        'mailto:beta@dohoun.bj',
+      );
+      fill(/Code d’invitation/, 'dhn-7k4q-2mxb');
+      expect(screen.getByRole('link', { name: 'Continuer avec Google' })).toHaveAttribute(
+        'href',
+        '/api/v1/auth/google?invitation=dhn-7k4q-2mxb',
+      );
+      fillAndSubmit();
+      await screen.findByLabelText(/Code reçu par e-mail/);
+      expect(calls[0]?.body).toMatchObject({ invitationCode: 'dhn-7k4q-2mxb' });
+      expect(calls[0]?.body).not.toHaveProperty('invitationPhone');
+    });
+
+    it('accepte le numéro invité par une agence à la place du code', async () => {
+      const { calls } = mockApi({ 'POST /api/v1/auth/signup': codeSent });
+      renderWithToasts(<SignupForm beta={beta} />);
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Invité par une agence ? Utiliser mon numéro' }),
+      );
+      expect(screen.queryByLabelText(/Code d’invitation/)).toBeNull();
+      fill(/Numéro invité par l’agence/, '0197000000');
+      expect(screen.getByRole('link', { name: 'Continuer avec Google' })).toHaveAttribute(
+        'href',
+        '/api/v1/auth/google?invitationPhone=%2B2290197000000',
+      );
+      fillAndSubmit();
+      await screen.findByLabelText(/Code reçu par e-mail/);
+      expect(calls[0]?.body).toMatchObject({ invitationPhone: '+2290197000000' });
+      expect(calls[0]?.body).not.toHaveProperty('invitationCode');
+    });
+
+    it('affiche le refus du code sous le champ', async () => {
+      mockApi({
+        'POST /api/v1/auth/signup': {
+          status: 400,
+          body: {
+            statusCode: 400,
+            error: 'Bad Request',
+            message: 'Code d’invitation invalide ou expiré.',
+            code: 'INVITATION_INVALID',
+          },
+        },
+      });
+      renderWithToasts(<SignupForm beta={beta} />);
+      fill(/Code d’invitation/, 'DHN-0000-0000');
+      fillAndSubmit();
+      expect(await screen.findByText('Code d’invitation invalide ou expiré.')).toBeVisible();
+      expect(screen.getByLabelText(/Code d’invitation/)).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    it('fait apparaître le champ si l’API demande un code', async () => {
+      mockApi({
+        'POST /api/v1/auth/signup': {
+          status: 400,
+          body: {
+            statusCode: 400,
+            error: 'Bad Request',
+            message: 'Un code d’invitation est nécessaire pendant la bêta.',
+            code: 'INVITATION_REQUIRED',
+          },
+        },
+      });
+      renderWithToasts(<SignupForm />);
+      expect(screen.queryByLabelText(/Code d’invitation/)).toBeNull();
+      fillAndSubmit();
+      expect(await screen.findByLabelText(/Code d’invitation/)).toBeVisible();
+      expect(
+        screen.getByText('Un code d’invitation est nécessaire pendant la bêta.'),
+      ).toBeVisible();
+    });
+  });
 });

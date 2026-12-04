@@ -14,7 +14,27 @@ export type AdminTransfer = Schemas['AdminTransfer'];
 export type ActionRequiredTransfer = AdminMoney['actionRequired'][number];
 export type SetAsidePayment = AdminMoney['setAsidePayments'][number];
 
+export type Invitation = Schemas['Invitation'];
+export type CreatedInvitation = Schemas['CreatedInvitation'];
+export type InvitationDetail = Schemas['InvitationDetail'];
+
 export const ADMIN_HOME = '/compte/administration';
+export const adminInvitationPath = (id: string) => `/compte/administration/invitations/${id}`;
+
+// Codes d'invitation de la bêta (CU-BETA-01).
+export const invitationStatusLabels: Record<Invitation['status'], string> = {
+  ACTIVE: 'Actif',
+  DISABLED: 'Désactivé',
+  EXPIRED: 'Expiré',
+  USED_UP: 'Épuisé',
+};
+
+// Lien d'inscription qui pré-remplit le code.
+export const invitationLink = (origin: string, code: string) =>
+  `${origin}/inscription?invitation=${encodeURIComponent(code)}`;
+
+// Fin de validité : la date choisie, à 23 h 59 heure du Bénin (UTC+1, sans heure d'été).
+export const invitationExpiry = (date: string) => `${date}T23:59:00+01:00`;
 export const adminDisputePath = (id: string) => `/compte/administration/litiges/${id}`;
 
 // Les valeurs de l'API arrivent en texte libre dans le dossier : une valeur inconnue reste affichée.

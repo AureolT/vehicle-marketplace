@@ -42,21 +42,23 @@ visiteurs ; l'API la lit avec `TRUST_PROXY=1` (voir `backend/README.md`).
 
 ## Pages
 
-| Adresse                    | Contenu                                                                                                  |
-| -------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `/connexion`               | Connexion (e-mail ou numéro + mot de passe, ou Google)                                                   |
-| `/inscription`             | Inscription (nom, e-mail, mot de passe), puis code reçu par e-mail                                       |
-| `/inscription/google`      | Prénom et nom, si Google ne les fournit pas                                                              |
-| `/mot-de-passe-oublie`     | Réinitialisation par code reçu par e-mail ou par SMS                                                     |
-| `/compte`                  | Espace personnel (connexion exigée), vérification du numéro par SMS                                      |
-| `/compte/bienvenue`        | « Que souhaitez-vous faire ? » après une inscription directe                                             |
-| `/compte/profil`           | Nom, e-mail (changement par code), téléphone (ajout et vérification), mot de passe, devenir propriétaire |
-| `/compte/agences`          | Choix de l’agence (membres de plusieurs agences), invitations reçues                                     |
-| `/compte/agences/[id]`     | Fiche agence : informations, membres, invitations et transfert (titulaire)                               |
-| `/compte/agences/nouvelle` | Création d’une agence (« Gérerez-vous vous-même l’agence ? »)                                            |
-| `/compte/reservations`     | Réservations du locataire, détail et annulation (`documentation/RESERVATIONS.md`)                        |
-| `/compte/demandes`         | Demandes reçues par un propriétaire ou une agence : réponse, chauffeur, annulation                       |
-| `/compte/missions`         | Missions d’un chauffeur d’agence                                                                         |
+| Adresse                                                         | Contenu                                                                                                  |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `/connexion`                                                    | Connexion (e-mail ou numéro + mot de passe, ou Google)                                                   |
+| `/inscription`                                                  | Inscription (nom, e-mail, mot de passe ; code d’invitation pendant la bêta), puis code reçu par e-mail   |
+| `/inscription/google`                                           | Prénom et nom, si Google ne les fournit pas                                                              |
+| `/mot-de-passe-oublie`                                          | Réinitialisation par code reçu par e-mail ou par SMS                                                     |
+| `/compte`                                                       | Espace personnel (connexion exigée), vérification du numéro par SMS                                      |
+| `/compte/bienvenue`                                             | « Que souhaitez-vous faire ? » après une inscription directe                                             |
+| `/compte/profil`                                                | Nom, e-mail (changement par code), téléphone (ajout et vérification), mot de passe, devenir propriétaire |
+| `/compte/agences`                                               | Choix de l’agence (membres de plusieurs agences), invitations reçues                                     |
+| `/compte/agences/[id]`                                          | Fiche agence : informations, membres, invitations et transfert (titulaire)                               |
+| `/compte/agences/nouvelle`                                      | Création d’une agence (« Gérerez-vous vous-même l’agence ? »)                                            |
+| `/compte/reservations`                                          | Réservations du locataire, détail et annulation (`documentation/RESERVATIONS.md`)                        |
+| `/compte/demandes`                                              | Demandes reçues par un propriétaire ou une agence : réponse, chauffeur, annulation                       |
+| `/compte/missions`                                              | Missions d’un chauffeur d’agence                                                                         |
+| `/compte/profil/donnees`                                        | « Mes données » : copie des données et suppression du compte (`documentation/DONNEES_PERSONNELLES.md`)   |
+| `/aide`, `/conditions`, `/confidentialite`, `/mentions-legales` | Aide et pages légales (textes de travail), liées en pied de page                                         |
 
 Le menu de l’espace compte suit les rôles : un locataire seul ne voit que _Mon compte_, _Mes réservations_ et _Profil_ ;
 un propriétaire ou un gérant voit aussi _Demandes reçues_, un chauffeur _Mes missions_ ;

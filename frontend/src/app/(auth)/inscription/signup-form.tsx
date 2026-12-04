@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { GoogleLink } from '@/components/auth/auth-fields';
+import { InvitationFields, type InvitationMode } from '@/components/auth/invitation-fields';
 import { EmailCodeStep } from '@/components/auth/email-code-step';
 import { Button } from '@/components/ui/button';
 import { EmailField } from '@/components/ui/email-field';
@@ -13,15 +14,23 @@ import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
 import { api, call } from '@/lib/api/client';
 import { type FormErrors, safeRedirect, toFormErrors } from '@/lib/api/errors';
+import type { BetaStatus } from '@/lib/api/server';
 
 const fields = ['firstName', 'lastName', 'email', 'password'] as const;
 type Values = Record<(typeof fields)[number], string>;
+const INVITATION_ERRORS = new Set(['INVITATION_REQUIRED', 'INVITATION_INVALID']);
 
-export function SignupForm() {
+export function SignupForm({ beta }: { beta?: BetaStatus }) {
   const router = useRouter();
   const toast = useToast();
   const params = useSearchParams();
   const returnTo = params.get('suite') ? safeRedirect(params.get('suite')) : null;
+  // Bêta fermée (CU-BETA-01) : un code, ou le numéro invité par une agence. Le champ s'affiche aussi
+  // si l'API le demande alors que l'état de la bêta n'a pas pu être lu.
+  const [inviteOnly, setInviteOnly] = useState(beta?.inviteOnly ?? false);
+  const [mode, setMode] = useState<InvitationMode>('code');
+  const [invitationCode, setInvitationCode] = useState(params.get('invitation') ?? '');
+  const [invitationPhone, setInvitationPhone] = useState('');
   const [errors, setErrors] = useState<FormErrors>({ fields: {} });
   const [pending, setPending] = useState(false);
   const [values, setValues] = useState<Values | null>(null);
@@ -35,10 +44,23 @@ export function SignupForm() {
     ) as Values;
     setValues(body);
     setPending(true);
-    const result = await call(api.POST('/api/v1/auth/signup', { body }));
+    const invitation = !inviteOnly
+      ? {}
+      : mode === 'code'
+        ? { invitationCode: invitationCode.trim() || undefined }
+        : { invitationPhone: invitationPhone || undefined };
+    const result = await call(
+      api.POST('/api/v1/auth/signup', { body: { ...body, ...invitation } }),
+    );
     setPending(false);
     if (!result.ok) {
-      setErrors(toFormErrors(result.error, fields));
+      const failure = result.error as { code?: string; message?: string } | undefined;
+      if (failure?.code && INVITATION_ERRORS.has(failure.code)) {
+        setInviteOnly(true);
+        setErrors({ fields: { invitation: String(failure.message) } });
+        return;
+      }
+      setErrors(toFormErrors(result.error, [...fields, 'invitationCode', 'invitationPhone']));
       return;
     }
     setErrors({ fields: {} });
@@ -71,6 +93,21 @@ export function SignupForm() {
         <>
           <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
             {errors.form && <FormAlert>{errors.form}</FormAlert>}
+            {inviteOnly && (
+              <InvitationFields
+                mode={mode}
+                onModeChange={setMode}
+                code={invitationCode}
+                onCodeChange={setInvitationCode}
+                onPhoneChange={setInvitationPhone}
+                contactEmail={beta?.contactEmail ?? null}
+                error={
+                  errors.fields.invitation ??
+                  errors.fields.invitationCode ??
+                  errors.fields.invitationPhone
+                }
+              />
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 label="Prénom"
@@ -106,11 +143,37 @@ export function SignupForm() {
               required
               error={errors.fields.password}
             />
+            <p className="text-small text-secondary">
+              En créant un compte, vous acceptez les{' '}
+              <Link
+                href="/conditions"
+                className="font-medium text-brand underline underline-offset-4"
+              >
+                conditions d’utilisation
+              </Link>{' '}
+              et la{' '}
+              <Link
+                href="/confidentialite"
+                className="font-medium text-brand underline underline-offset-4"
+              >
+                politique de confidentialité
+              </Link>
+              .
+            </p>
             <Button type="submit" fullWidth loading={pending}>
               Créer mon compte
             </Button>
           </form>
-          <GoogleLink returnTo={returnTo} />
+          <GoogleLink
+            returnTo={returnTo}
+            invitation={
+              !inviteOnly
+                ? undefined
+                : mode === 'code'
+                  ? { code: invitationCode }
+                  : { phone: invitationPhone }
+            }
+          />
         </>
       )}
 

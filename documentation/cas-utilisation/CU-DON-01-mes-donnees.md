@@ -93,7 +93,12 @@ effectué (sans données personnelles).
 
 ## Critères d'acceptation
 
-Côté API en 10.4 ([`DONNEES_PERSONNELLES.md`](../DONNEES_PERSONNELLES.md)) ; écrans « Mes données » en 10.6.
+Côté API en 10.4, écrans en 10.6 ([`DONNEES_PERSONNELLES.md`](../DONNEES_PERSONNELLES.md)).
+
+- [x] Depuis « Mes données », l'utilisateur demande une copie, la voit en préparation puis la télécharge par un lien signé ; une seule copie en préparation et une par 24 heures.
+- [x] La suppression dit ce qui est effacé et gardé, refuse avec la liste de ce qui bloque, et se confirme par le mot de passe ou un code e-mail ; la connexion est ensuite refusée.
+- [x] L'opératrice prépare une copie, supprime un compte à la demande de la personne avec un motif, et annule la suppression tant que l'effacement n'a pas eu lieu.
+- [x] Les données personnelles sont effacées 30 jours après la suppression ; les pièces comptables restent, anonymisées, et les purges suivent les durées de conservation.
 
 - [x] Un utilisateur connecté obtient une archive de ses seules données (JSON et fichiers), préparée en arrière-plan, téléchargeable 7 jours par un lien signé ; une demande au plus par 24 heures.
 - [x] La suppression est refusée (409) tant qu'une réservation, un litige, un versement ou une dette est en cours, avec ce qui bloque.

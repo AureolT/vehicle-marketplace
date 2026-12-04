@@ -18,6 +18,17 @@ elles restent à valider par un juriste avant l'ouverture. Le code est dans `bac
 | `POST` | `/api/v1/admin/users/{id}/deletion` | Opératrice : suppression à la demande de la personne, avec un motif |
 | `POST` | `/api/v1/admin/users/{id}/deletion/cancel` | Opératrice : annuler une suppression tant que l'effacement n'a pas eu lieu |
 
+## Écrans (tâche 10.6)
+
+- **« Mes données »** (`/compte/profil/donnees`, lien depuis le profil) : demander une copie, la voir en
+  préparation, la télécharger tant qu'elle est disponible ; ce que la suppression efface et garde ; ce qui
+  la bloque, ou la confirmation par mot de passe (ou code e-mail pour un compte Google). Après la
+  suppression, retour à l'accueil.
+- **Fiche d'un compte** dans l'administration : « Préparer une copie des données », « Supprimer à sa
+  demande » (motif) et « Annuler la suppression » tant que l'effacement n'a pas eu lieu.
+- **Politique de confidentialité** (`/confidentialite`) : données, finalités, prestataires, durées,
+  droits, cookies. Texte de travail à faire relire par un juriste.
+
 ## Copie des données
 
 - Préparée par la file des travaux (`data-export`), puis rangée dans le stockage privé

@@ -60,6 +60,19 @@ utilisations consommées). Un code sert de 1 à 1 000 fois et 365 jours au plus.
   l'invitation (risque accepté, [`SECURITE.md`](SECURITE.md#bêta-fermée-phase-10)).
 - Le code ne donne aucun droit : le compte créé est un compte locataire ordinaire.
 
+## Écrans (tâche 10.6)
+
+| Écran | Chemin | Contenu |
+| --- | --- | --- |
+| Inscription | `/inscription` | Pendant la bêta, champ « Code d'invitation » au-dessus du formulaire, pré-rempli par le lien `/inscription?invitation=DHN-…` ; « Invité par une agence ? Utiliser mon numéro » le remplace par le numéro invité. « Continuer avec Google » emporte le code ou le numéro. Refus affiché sous le champ ; « Pas de code ? Écrivez-nous » avec `CONTACT_EMAIL` |
+| Connexion | `/connexion` | Messages pour `erreur=invitation-requise`, `invitation-invalide` et `trop-de-tentatives` au retour de Google |
+| Bandeau | toutes les pages | « Bêta privée · Dohoun est en test à Cotonou, sur invitation », avec l'adresse de contact |
+| Invitations | `/compte/administration/invitations` | Voir [`ADMINISTRATION.md`](ADMINISTRATION.md#écrans-tâches-94-à-97) |
+
+L'état de la bêta est lu par le serveur du site (`GET /api/v1/beta`, gardé une minute) : changer
+`BETA_INVITE_ONLY` ne demande pas de recompiler le site. Si l'API ne répond pas, le champ apparaît quand
+l'inscription le demande (`INVITATION_REQUIRED`).
+
 ## Moteurs de recherche
 
 Tant que `ALLOW_INDEXING` ne vaut pas `true` :
